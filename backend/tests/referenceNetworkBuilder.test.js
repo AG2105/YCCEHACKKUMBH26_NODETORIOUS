@@ -1,5 +1,4 @@
-import test from 'node:test';
-import assert from 'node:assert/strict';
+import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -42,42 +41,44 @@ const SAMPLE_GMT = [
   'DNA Repair\tR-HSA-73894\tBRCA2\tRAD51C\tRAD51',
 ].join('\n');
 
-test('parseStringLinks filters by minCombinedScore and deduplicates undirected edges', () => {
-  const idToGene = parseStringProteinInfo(SAMPLE_INFO);
-  const { edges } = parseStringLinks(SAMPLE_LINKS, idToGene, 700);
-  assert.equal(edges.length, 1);
-  assert.equal(edges[0].sourceGene, 'BRCA2');
-  assert.equal(edges[0].targetGene, 'RAD51');
-  assert.equal(edges[0].combinedScore, 999);
-});
-
-test('parseReactomeMetadata filters Homo sapiens and resolves top-level hierarchy', () => {
-  const meta = parseReactomeMetadata(SAMPLE_PATHWAYS, SAMPLE_RELATIONS);
-  assert.equal(meta.size, 2);
-  assert.equal(meta.get('R-HSA-5693571').topLevelPathwayId, 'R-HSA-73894');
-  assert.equal(meta.get('R-HSA-5693571').topLevelPathwayName, 'DNA Repair');
-});
-
-test('buildHandoverPayload satisfies PathwayNetworkHandover schema required fields', () => {
-  const payload = buildHandoverPayload({
-    stringInfoText: SAMPLE_INFO,
-    stringLinksText: SAMPLE_LINKS,
-    reactomePathwaysText: SAMPLE_PATHWAYS,
-    reactomeRelationsText: SAMPLE_RELATIONS,
-    reactomeGmtText: SAMPLE_GMT,
-    minCombinedScore: 700,
+describe('reference network builder', () => {
+  it('filters by minCombinedScore and deduplicates undirected edges', () => {
+    const idToGene = parseStringProteinInfo(SAMPLE_INFO);
+    const { edges } = parseStringLinks(SAMPLE_LINKS, idToGene, 700);
+    expect(edges).toHaveLength(1);
+    expect(edges[0].sourceGene).toBe('BRCA2');
+    expect(edges[0].targetGene).toBe('RAD51');
+    expect(edges[0].combinedScore).toBe(999);
   });
 
-  const schema = JSON.parse(
-    fs.readFileSync(
-      path.join(ROOT, 'contracts/biological/pathway-network-handover.schema.json'),
-      'utf8'
-    )
-  );
+  it('filters Homo sapiens pathways and resolves top-level hierarchy', () => {
+    const meta = parseReactomeMetadata(SAMPLE_PATHWAYS, SAMPLE_RELATIONS);
+    expect(meta.size).toBe(2);
+    expect(meta.get('R-HSA-5693571').topLevelPathwayId).toBe('R-HSA-73894');
+    expect(meta.get('R-HSA-5693571').topLevelPathwayName).toBe('DNA Repair');
+  });
 
-  for (const key of schema.required) {
-    assert.ok(Object.hasOwn(payload, key), `missing required key ${key}`);
-  }
-  assert.equal(payload.edges.length, 1);
-  assert.deepEqual(payload.geneToPathways.BRCA2, ['R-HSA-5693571', 'R-HSA-73894']);
+  it('satisfies PathwayNetworkHandover schema required fields', () => {
+    const payload = buildHandoverPayload({
+      stringInfoText: SAMPLE_INFO,
+      stringLinksText: SAMPLE_LINKS,
+      reactomePathwaysText: SAMPLE_PATHWAYS,
+      reactomeRelationsText: SAMPLE_RELATIONS,
+      reactomeGmtText: SAMPLE_GMT,
+      minCombinedScore: 700,
+    });
+
+    const schema = JSON.parse(
+      fs.readFileSync(
+        path.join(ROOT, 'contracts/biological/pathway-network-handover.schema.json'),
+        'utf8'
+      )
+    );
+
+    for (const key of schema.required) {
+      expect(Object.hasOwn(payload, key), `missing required key ${key}`).toBe(true);
+    }
+    expect(payload.edges).toHaveLength(1);
+    expect(payload.geneToPathways.BRCA2).toEqual(['R-HSA-5693571', 'R-HSA-73894']);
+  });
 });

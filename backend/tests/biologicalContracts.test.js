@@ -1,5 +1,4 @@
-import test from 'node:test';
-import assert from 'node:assert/strict';
+import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -45,30 +44,27 @@ const PAIRS = [
   },
 ];
 
-for (const pair of PAIRS) {
-  test(`${pair.name}: schema and fixture are valid JSON with required top-level fields`, () => {
+describe('biological contracts and fixtures', () => {
+  it.each(PAIRS)('$name: schema and fixture are valid JSON with required top-level fields', (pair) => {
     const schema = readJson(pair.schema);
     const fixture = readJson(pair.fixture);
 
-    assert.equal(typeof schema, 'object');
-    assert.ok(Array.isArray(schema.required), `${pair.schema} missing required array`);
+    expect(typeof schema).toBe('object');
+    expect(Array.isArray(schema.required)).toBe(true);
 
     for (const key of schema.required) {
-      assert.ok(
-        Object.hasOwn(fixture, key),
-        `${pair.fixture} missing required key "${key}"`
-      );
+      expect(Object.hasOwn(fixture, key), `${pair.fixture} missing required key "${key}"`).toBe(true);
     }
   });
-}
 
-test('BiologicalKnowledgeGraph fixture stats match nodes and edges counts', () => {
-  const graph = readJson('contracts/biological/fixtures/biological-knowledge-graph.fixture.json');
-  assert.equal(graph.stats.nodeCount, graph.nodes.length);
-  assert.equal(graph.stats.edgeCount, graph.edges.length);
-});
+  it('BiologicalKnowledgeGraph fixture stats match nodes and edges counts', () => {
+    const graph = readJson('contracts/biological/fixtures/biological-knowledge-graph.fixture.json');
+    expect(graph.stats.nodeCount).toBe(graph.nodes.length);
+    expect(graph.stats.edgeCount).toBe(graph.edges.length);
+  });
 
-test('VariantAnnotationResult fixture summary matches annotatedMutations count', () => {
-  const result = readJson('contracts/biological/fixtures/variant-annotation.fixture.json');
-  assert.equal(result.summary.totalMutations, result.annotatedMutations.length);
+  it('VariantAnnotationResult fixture summary matches annotatedMutations count', () => {
+    const result = readJson('contracts/biological/fixtures/variant-annotation.fixture.json');
+    expect(result.summary.totalMutations).toBe(result.annotatedMutations.length);
+  });
 });
