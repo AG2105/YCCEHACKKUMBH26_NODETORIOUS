@@ -229,6 +229,7 @@ test('FE-06: Simulation Lab validates explicit inputs, launches child run, and r
   await login(page);
 
   await page.goto(`/app/analyses/${analysisId}/simulator`, { waitUntil: 'domcontentloaded' });
+  await page.getByText("Advanced numerical inputs and saved runs").click();
   await expect(page.getByRole('heading', { name: 'Simulation Laboratory' })).toBeVisible();
   await expect(page.getByText('RESEARCH ONLY · HYPOTHETICAL')).toBeVisible();
 

@@ -1,6 +1,6 @@
 # Integrated drug whiteboard
 
-Open /twin-demo or the Digital Twin section of an analyzed sample. Expand Drug experimentation whiteboard. Search the current analysis drug IDs, drag a card onto the canvas or combination drop zone, or click Add. Each drug is connected to the treatment plan automatically. Drag nodes to rearrange them. Select a drug to replace it or edit its start/end days. Remove a drug or its edge to change the experiment. Connect handles to restore a deleted edge.
+Open the Simulator section of an analyzed sample. The 3D tumor and whiteboard are embedded in the workspace. Choose Current analysis or Synthetic development example in its data source selector. There is no separate Digital Twin tab. Expand Drug experimentation whiteboard. Search the current analysis drug IDs, drag a card onto the canvas or combination drop zone, or click Add. Each drug is connected to the treatment plan automatically. Drag nodes to rearrange them. Select a drug to replace it or edit its start/end days. Remove a drug or its edge to change the experiment. Connect handles to restore a deleted edge.
 
 Set the duration and provide explicit growth and drug-loss rates for every clone. Rates are hypothetical per day. Sharing an interval creates a simultaneous additive-loss combination. Nonoverlapping intervals create a sequence. Adding another nonoverlapping instance of the same drug creates rotation. Invalid graphs, cycles, overlapping duplicates, missing rates and out-of-range intervals disable execution. No synergy or IC50 mapping is inferred.
 

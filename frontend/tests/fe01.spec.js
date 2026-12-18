@@ -416,7 +416,7 @@ test('live twin loads real contract shapes and submits a scenario without demo f
   test.setTimeout(90000)
   await setupMockBackend(page)
   await loginAs(page,userA.email)
-  const root='/app/analyses/'+analysisA.analysisId+'/digital-twin'
+  const root='/app/analyses/'+analysisA.analysisId+'/simulator'
   await page.route('**/api/v1/**',route=>{
     const req=route.request()
     const path=decodeURIComponent(new URL(req.url()).pathname)
@@ -426,6 +426,7 @@ test('live twin loads real contract shapes and submits a scenario without demo f
       {cloneId:'lineage',exclusivePopulationFraction:.8,cellularPrevalence:.8,mutationIds:['m1']}
     ]}}})
     if(path.endsWith('/mutations'))return send({items:[{mutationId:'m1',gene:'BRAF',vaf:.2}],pagination:{total:1}})
+    if(path.endsWith('/simulations') && req.method()==='GET')return send({items:[]});
     if(path.endsWith('/simulations')){
       expect(req.postDataJSON().configuration.scenarioConfiguration.netGrowthRatesPerDay.lineage).toBe(.02)
       return send({simulationId:'child'})
@@ -446,6 +447,9 @@ test('live twin loads real contract shapes and submits a scenario without demo f
   await page.locator('input[name=d0-0]').fill('0.05')
   await page.getByText('Run simulation',{exact:true}).click()
   await expect(page.locator('.tt-caption')).toContainText('Switch',{timeout:15000})
+  await expect(page.getByRole('navigation',{name:'Analysis sections'}).getByText('Digital Twin',{exact:true})).toHaveCount(0)
+  await expect(page.locator('.tt').first()).toHaveCSS('color-scheme','light')
+  await page.screenshot({path:'test-results/integrated-simulator.png',fullPage:true})
   await page.route('**/results?limit=50',route=>route.fulfill({json:{success:true,data:{items:[]}}}))
   await page.reload()
   await expect(page.getByText(/no completed clonal/)).toBeVisible({timeout:20000})
