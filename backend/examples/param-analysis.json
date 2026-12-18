@@ -1,0 +1,27 @@
+{
+  "modules": ["simulation"],
+  "parameters": {
+    "clonalEvolution": {
+      "mutationMultiplicity": 1,
+      "reconstructPhylogeny": true
+    },
+    "resistanceForecast": {
+      "drugIds": ["synthetic:agent"]
+    },
+    "simulation": {
+      "scenarioConfiguration": {
+        "parameterProvenance": "hypothetical",
+        "netGrowthRatesPerDay": {"clone-1": 0.1, "clone-2": 0.2},
+        "drugKillRatesPerDay": {
+          "synthetic:agent": {"clone-1": 0.3, "clone-2": 0}
+        }
+      },
+      "hypotheticalTherapySchedule": [
+        {"drugId": "synthetic:agent", "startTime": 0, "endTime": 2,
+         "exposure": null, "exposureUnit": null}
+      ],
+      "timePoints": [0, 1, 2],
+      "timeUnit": "days"
+    }
+  }
+}

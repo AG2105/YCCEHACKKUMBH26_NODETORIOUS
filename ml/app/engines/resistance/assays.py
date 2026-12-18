@@ -5,18 +5,10 @@ import numpy as np
 from scipy.stats import t
 
 
-def summarize(assay: dict[str, Any]) -> dict[str, float | None]:
-    """Mean paired log treated/control ratio, with conditional replicate CI.
-
-    Score exp(mean log ratio) is a measured relative-population ratio.
-    It is not a resistance probability or a clinical effectiveness score.
-    """
-    duration = assay.get("durationDays")
-    control, treated = assay.get("controlPopulations"), assay.get("treatedPopulations")
-    if isinstance(duration, bool) or not isinstance(duration, (int, float)):
-        raise ValueError("Assay duration must be numeric")
-    if not np.isfinite(duration) or duration <= 0:
-        raise ValueError("Assay duration must be positive and finite")
+def relative_population_summary(
+    control: list[float], treated: list[float],
+) -> dict[str, float | None]:
+    """Duration-independent paired population ratio and replicate interval."""
     for values in (control, treated):
         if not isinstance(values, list) or not values:
             raise ValueError("Paired assay replicates required")
@@ -39,17 +31,31 @@ def summarize(assay: dict[str, Any]) -> dict[str, float | None]:
         if abs(mean-half) > 600 or abs(mean+half) > 600:
             raise ValueError("Numerically unsupported assay uncertainty")
         lower, upper = float(np.exp(mean-half)), float(np.exp(mean+half))
+    return {"ratio": float(np.exp(mean)), "lower": lower, "upper": upper,
+            "meanLogRatio": mean}
+
+
+def summarize(assay: dict[str, Any]) -> dict[str, float | None]:
+    """Paired assay ratio, plus rates only when measured duration is supplied."""
+    duration = assay.get("durationDays")
+    if isinstance(duration, bool) or not isinstance(duration, (int, float)):
+        raise ValueError("Assay duration must be numeric")
+    if not np.isfinite(duration) or duration <= 0:
+        raise ValueError("Assay duration must be positive and finite")
+    summary = relative_population_summary(
+        assay.get("controlPopulations"), assay.get("treatedPopulations"),
+    )
     initial = assay.get("initialPopulation")
     growth = None
     if initial is not None:
         if (isinstance(initial, bool) or not isinstance(initial, (int, float))
                 or not np.isfinite(initial) or initial <= 0):
             raise ValueError("Initial assay population must be positive and finite")
-        growth = float((np.log(control) - np.log(initial)).mean() / duration)
+        growth = float((np.log(assay["controlPopulations"]) - np.log(initial)).mean() / duration)
     return {
         "controlGrowthRatePerDay": growth,
-        "ratio": float(np.exp(mean)), "lower": lower, "upper": upper,
-        "netKillRatePerDay": -mean / duration,
+        "ratio": summary["ratio"], "lower": summary["lower"], "upper": summary["upper"],
+        "netKillRatePerDay": -summary["meanLogRatio"] / duration,
     }
 
 

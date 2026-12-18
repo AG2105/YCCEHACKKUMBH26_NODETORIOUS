@@ -1,14 +1,15 @@
+import { registerClonalAdapters } from './clonal.adapters.js';
 import { ModuleRegistry } from './registry.js';
 import { createClinicalPipeline } from '../evidence/evidence.pipeline.js';
 import { ExecutionFailure } from './state.js';
 
-export function createProductionRegistry(models, { pipeline = createClinicalPipeline(models) } = {}) {
+export function createProductionRegistry(models, { pipeline = createClinicalPipeline(models), clonalClient } = {}) {
   const registry = new ModuleRegistry();
   registry.register('clinicalEvidence', {
     moduleVersion: 'clinical-pipeline-1',
     description: 'Stored canonical profile → Ensembl annotation for missing fields → CIViC evidence',
     // Annotation is performed inside this adapter because Vedansh's rich result differs
-    // from the frozen AnnotationResult envelope. Other modules remain explicitly unregistered.
+    // from the frozen AnnotationResult envelope. Other unimplemented modules remain unregistered.
     hardDependencies: [], optionalDependencies: [],
     idempotent: true, maxAttempts: 1, timeoutMs: 300000,
     readiness: ({ profile }) => ({ ready: profile.mutations.length > 0, reason: 'MISSING_INPUT_FIELDS' }),
@@ -31,5 +32,6 @@ export function createProductionRegistry(models, { pipeline = createClinicalPipe
       };
     },
   });
+  registerClonalAdapters(registry, clonalClient ? { client: clonalClient } : {});
   return registry;
 }

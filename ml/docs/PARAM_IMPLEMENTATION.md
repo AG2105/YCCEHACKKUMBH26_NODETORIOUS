@@ -9,7 +9,7 @@ Run from ml with the existing Python 3.11 environment.
 .\.venv\Scripts\python.exe -m uvicorn app.clonal_main:app --host 127.0.0.1 --port 8002
 ```
 
-On Linux use .venv/bin/python. No data downloads occur at startup. Canonical JSON Schema files under ../contracts/v1 and the existing Python semantic validator validate requests and results. jsonschema and referencing are approved supporting dependencies. Existing backend and shared schemas are unchanged.
+On Linux use .venv/bin/python. No data downloads occur at startup. Canonical JSON Schema files under ../contracts/v1 and the existing Python semantic validator validate requests and results. jsonschema and referencing are approved supporting dependencies. Shared schemas are retained. The existing backend now registers Param HTTP adapters; see ../../docs/PARAM_INTEGRATION.md.
 
 | Route | Canonical request | Result |
 |---|---|---|
@@ -89,3 +89,5 @@ Generate independent synthetic read-count cases with python -m evaluation.genera
 Additional methods use [Jeffreys beta quantiles](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.beta.html) and the [phylogenetic sum rule](https://pmc.ncbi.nlm.nih.gov/articles/PMC3922638/). CIViC [evidence direction](https://docs.civicdb.org/en/latest/model/evidence/direction.html) does not itself encode resistance or sensitivity.
 
 See [observed validation results](PARAM_VALIDATION.md).
+
+The independent public-data audit and backend integration are documented in ../../docs/PARAM_INTEGRATION.md and ../../docs/PARAM_PUBLIC_DATA_VALIDATION.json. Raw published tables are available locally under data/validation/param after explicit download. These sources do not establish patient-clone CCF accuracy or clinically calibrated response predictions.

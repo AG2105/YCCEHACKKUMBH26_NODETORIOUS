@@ -69,3 +69,5 @@ For future analysis, POST JSON using the documented schemas. Handle non-success 
 - tests uses a loopback Uvicorn server and synthetic data. notebooks is for exploration. Keep exports and private data out of version control.
 
 See [architecture](docs/ARCHITECTURE.md), [tree](docs/TREE.md) and [editable work plan](docs/WORK_DIVISION.md). The merged team plan assigns Param clonality, resistance and simulation, and Anuj signature, pathway and prediction analysis. See [Param implementation](docs/PARAM_IMPLEMENTATION.md) for the separate canonical service on port 8002. Start on separate branches, agree on shared schema changes first and add fixtures alongside each implementation. Replace each skipped specification with a deterministic test as its engine becomes available.
+
+The Node analysis registry now calls Param through the canonical HTTP adapters. See [integration and independent public-data audit](../docs/PARAM_INTEGRATION.md) for workflow configuration, isolated end-to-end tests, reproducible dataset acquisition and remaining clinical validation limits.
