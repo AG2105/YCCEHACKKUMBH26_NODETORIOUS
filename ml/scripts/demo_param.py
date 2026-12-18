@@ -1,19 +1,19 @@
 """Create a verified synthetic JSON/Postman demo against the live clonal API."""
 import argparse
-from copy import deepcopy
 import json
-from pathlib import Path
 import socket
 import subprocess
 import sys
 import time
+from copy import deepcopy
+from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.request import ProxyHandler, Request, build_opener
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from app.services.clonal_analysis import infer, phylogeny, resistance  # noqa: E402
-from app.services.contract_validation import validate  # noqa: E402
+from app.services.clonal_analysis import infer, phylogeny, resistance
+from app.services.contract_validation import validate
 
 
 def build():
@@ -37,8 +37,8 @@ def build():
     profile["mutations"] = rows
     profile["dataQuality"].update(recordCount=36, acceptedCount=36)
     inferred = infer(request)
-    tree_request = dict(schemaVersion="1.0.0", analysisId=request["analysisId"],
-                        profile=profile, clonalResult=inferred)
+    tree_request = {"schemaVersion": "1.0.0", "analysisId": request["analysisId"],
+                        "profile": profile, "clonalResult": inferred}
     tree = phylogeny(tree_request)
     evidence_template = json.loads((fixtures/"ClinicalEvidence.valid.json").read_text())
     evidence, assays = [], []
@@ -49,23 +49,23 @@ def build():
                      publicationIds=["synthetic:publication"], datasetVersion="synthetic-demo-v1")
         entry["molecularProfile"]["mutationIds"] = [clone["mutationIds"][0]]
         evidence.append(entry)
-        assays.append(dict(cloneId=clone["cloneId"], drugId="synthetic:agent", durationDays=2,
-                           initialPopulation=1, controlPopulations=[2, 2, 2],
-                           treatedPopulations=[1, 1, 1] if i == 0 else [2, 2, 2],
-                           evidenceIds=[entry["evidenceId"]]))
+        assays.append({"cloneId": clone["cloneId"], "drugId": "synthetic:agent", "durationDays": 2,
+                           "initialPopulation": 1, "controlPopulations": [2, 2, 2],
+                           "treatedPopulations": [1, 1, 1] if i == 0 else [2, 2, 2],
+                           "evidenceIds": [entry["evidenceId"]]})
     response_profile = deepcopy(profile)
     response_profile["sampleMetadata"][0]["metadata"]["quantitativeResponseAssays"] = assays
-    response_request = dict(schemaVersion="1.0.0", analysisId=request["analysisId"],
-                            profile=response_profile, clonalResult=tree,
-                            drugIds=["synthetic:agent"], clinicalEvidence=evidence)
-    simulation = dict(
-        schemaVersion="1.0.0", analysisId=request["analysisId"], clonalResult=tree,
-        resistanceResult=resistance(response_request), researchOnly=True,
-        scenarioConfiguration={"parameterProvenance": "assay-derived", "assayCalibration": {
+    response_request = {"schemaVersion": "1.0.0", "analysisId": request["analysisId"],
+                            "profile": response_profile, "clonalResult": tree,
+                            "drugIds": ["synthetic:agent"], "clinicalEvidence": evidence}
+    simulation = {
+        "schemaVersion": "1.0.0", "analysisId": request["analysisId"], "clonalResult": tree,
+        "resistanceResult": resistance(response_request), "researchOnly": True,
+        "scenarioConfiguration": {"parameterProvenance": "assay-derived", "assayCalibration": {
             "resistanceRequest": response_request, "baselineDrugId": "synthetic:agent"}},
-        hypotheticalTherapySchedule=[dict(drugId="synthetic:agent", startTime=0, endTime=2,
-                                         exposure=None, exposureUnit=None)],
-        timePoints=[0, 1, 2], timeUnit="days")
+        "hypotheticalTherapySchedule": [{"drugId": "synthetic:agent", "startTime": 0, "endTime": 2,
+                                         "exposure": None, "exposureUnit": None}],
+        "timePoints": [0, 1, 2], "timeUnit": "days"}
     missing = deepcopy(request)
     missing["profile"]["sampleMetadata"][0]["tumourPurity"] = None
     return [

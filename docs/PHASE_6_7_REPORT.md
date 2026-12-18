@@ -95,3 +95,12 @@ See `EVAL_REPORT.md`. Official-matrix spectrum benchmark:180 mixtures; mean expo
 Predictive lift, trained prediction/feature attribution, matched quantitative response cohorts, actual reference-genome signature recovery, indel signatures, calibrated pathway severity, genome-wide network coverage, complete reference-aware derived-profile lifecycle, PDF export, similar-tumour/literature/trial/counterfactual workflows remain unavailable or incomplete. Do not present UNKNOWN resistance or hypothetical simulations as patient response/treatment recommendations.
 
 Frontend readiness: authenticated upload, queue/status/SSE, available module artifacts, bounded JSON report/graph, proteins/tracks and explicitly hypothetical scenarios can be integrated now using documented states. The complete mandatory MED-03 scientific/evaluation milestone cannot be declared finished until the above resource/model/target blockers are resolved.
+
+
+## Push synchronization follow-up
+
+Before publication, fetched and merged origin/main through `739ec18`, preserving the three teammate commits for standalone pathways/prediction, explanations/counterfactuals and verified Param demos. Git auto-merged the shared clonal services without conflicts. The original implementation/audit sections above describe the earlier `64caff5` baseline.
+
+New `ml/pathways` and `ml/prediction` implementations, including the frozen METABRIC gene-panel model, are now present. They are not silently substituted for the canonical signature/pathway prediction task or enabled as new production handlers by this merge. Owner-reported study metrics and dataset prerequisites are documented in `ml/prediction/EVALUATION.md` and associated validation reports; this push did not reproduce the dataset-dependent evaluation.
+
+Post-merge checks:235 backend tests,121 existing Python/signature tests and59 new standalone pathway/prediction tests passed (415 total). Six resource-dependent tests remain explicitly skipped. Node/Python lint and both contract validators pass. Eight style-only findings in the incoming Param demo generator were cleaned; its generated request payload fingerprint was identical before/after. All teammate implementations and demo assets were preserved.

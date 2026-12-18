@@ -50,3 +50,8 @@ Live Ensembl/CIViC/STRING/UniProt/Reactome-backed worker results and source refe
 ## Automated and process validation
 
 Node: 235 passing tests. Python: 121 passing tests, 2 explicit skips. Canonical Node/Python schema/fixture suites: 28 schemas / 66 expected outcomes. Both linters pass with existing rules; no test suites were disabled. Exact final checks and worker outcomes are recorded in `docs/PHASE_6_7_REPORT.md`.
+
+
+## Newly merged teammate evaluation
+
+The publication merge brought in the standalone frozen METABRIC gene-panel model and owner evaluation at `ml/prediction/EVALUATION.md`, plus explanations/counterfactuals. That report describes a different feature/task pipeline; it does not establish the signature/pathway predictive target above. Its dataset-dependent results were not reproduced during this push. New standalone suites passed59 tests with4 resource-dependent skips, in addition to the existing235 Node/121 Python passes and2 existing skips. Production prediction/explainability registration remains unchanged pending a compatible, reviewed adapter.
