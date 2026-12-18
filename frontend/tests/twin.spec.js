@@ -1,3 +1,4 @@
+import {openTwin} from './twinWorkspace.js'
 import { test,expect } from '@playwright/test'
 import { allocate,sites,sample,normalize } from '../src/components/twin/model.js'
 test.use({launchOptions:{args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']}})
@@ -24,7 +25,7 @@ test('cell inspection, camera, charts, playback and synchronized comparison',asy
   const errors=[]
   page.on('pageerror',e=>errors.push(e.message))
   page.on('console',e=>{if(e.text().includes('Shader Error'))errors.push(e.text())})
-  await page.goto('/twin-demo')
+  await openTwin(page)
   const canvas=page.locator('.tt-view canvas').first()
   await expect(canvas).toBeVisible({timeout:40000})
   await expect(page.locator('.tt-fps')).toContainText('FPS',{timeout:30000})
@@ -85,7 +86,7 @@ test('phone layout with WebGL unavailable',async({page})=>{
     const original=HTMLCanvasElement.prototype.getContext
     HTMLCanvasElement.prototype.getContext=function(type,...args){return type==='webgl2'?null:original.call(this,type,...args)}
   })
-  await page.goto('/twin-demo')
+  await openTwin(page)
   await expect(page.getByText(/WebGL 2 unavailable/)).toBeVisible({timeout:30000})
   await expect(page.locator('.tt-plot .main-svg').first()).toBeVisible({timeout:20000})
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)

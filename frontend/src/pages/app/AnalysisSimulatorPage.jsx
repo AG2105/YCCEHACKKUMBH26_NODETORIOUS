@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { useOutletContext, useParams } from 'react-router-dom';
 import { FlaskConical, Play, Plus, Trash2 } from 'lucide-react';
 import { Badge, Button, Empty, ErrorNotice } from '../../components/ui';
@@ -12,7 +12,21 @@ import {
   useCreateSimulationMutation,
 } from '../../lib/query/hooks';
 
+const Twin = lazy(() => import('../../components/twin/Twin'));
 export default function AnalysisSimulatorPage() {
+  const [demo,setDemo]=useState(false);
+  return <div className="page-stack">
+    <div className="panel" style={{padding:16}}>
+      <div className="section-header"><div><h2>Tumor simulation workspace</h2><p>Explore tumor populations and treatment experiments.</p></div>
+        <label>Data source<select aria-label="Simulation data source" value={demo?'demo':'live'} onChange={e=>setDemo(e.target.value==='demo')}>
+          <option value="live">Current analysis</option><option value="demo">Synthetic development example</option>
+        </select></label></div>
+    </div>
+    <Suspense fallback={<SkeletonBlock height={400}/>}><Twin key={String(demo)} demo={demo}/></Suspense>
+    <details className="panel" style={{padding:16}}><summary>Advanced numerical inputs and saved runs</summary><AdvancedSimulator/></details>
+  </div>;
+}
+function AdvancedSimulator() {
   const { analysisId } = useParams();
   const { analysis } = useOutletContext() || {};
   const slots = analysis?.slots || analysis?.modules || [];
@@ -151,7 +165,7 @@ export default function AnalysisSimulatorPage() {
         name: 'Total tumour burden',
         x: simData.timePoints,
         y: simData.totalTumourBurden,
-        line: { dash: 'dot', width: 2.5, color: '#263c2e' },
+        line: { dash: 'dot', width: 2.5, color: '#183c61' },
       });
     }
     return traces;

@@ -21,9 +21,9 @@ export default function Chart({model,day,selected,choose,seek}){
           opacity:!selected||c.cloneId===selected?1:.28}
       })
     Plotly.newPlot(node,traces,{margin:{l:43,r:18,b:28,t:8},showlegend:false,
-      font:{color:'#9eafbe',size:11},paper_bgcolor:'transparent',plot_bgcolor:'transparent',
-      xaxis:{fixedrange:true,range:[0,model.end],ticksuffix:'d',gridcolor:'#233241'},
-      yaxis:{fixedrange:true,range:mode==='Fishplot'?[0,peak]:undefined,visible:mode!=='Fishplot',rangemode:'tozero',ticksuffix:mode==='Composition'?'%':'',gridcolor:'#233241'}},
+      font:{color:'#6c829d',size:11},paper_bgcolor:'transparent',plot_bgcolor:'transparent',
+      xaxis:{fixedrange:true,range:[0,model.end],ticksuffix:'d',gridcolor:'#e2eaf3'},
+      yaxis:{fixedrange:true,range:mode==='Fishplot'?[0,peak]:undefined,visible:mode!=='Fishplot',rangemode:'tozero',ticksuffix:mode==='Composition'?'%':'',gridcolor:'#e2eaf3'}},
       {displayModeBar:false,responsive:true})
     node.on('plotly_click',e=>{
       if(mode==='Fishplot')return

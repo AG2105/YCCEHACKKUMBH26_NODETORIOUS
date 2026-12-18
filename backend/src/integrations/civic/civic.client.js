@@ -1,6 +1,6 @@
 import { requestJson } from '../../clients/http.js';
 import {
-  SEARCH_VARIANTS, GET_VARIANT, GET_EVIDENCE, GET_ASSERTIONS,
+  SEARCH_VARIANTS, GET_VARIANT, GET_EVIDENCE, GET_ASSERTIONS, GET_RECORDS,
 } from './civic.queries.js';
 
 export class CivicError extends Error {
@@ -17,7 +17,7 @@ export class CivicClient {
     apiKey = process.env.CIVIC_API_KEY,
     timeoutMs = Number(process.env.CIVIC_TIMEOUT_MS || 10000),
     fetchImpl = globalThis.fetch,
-    intervalMs = 400,
+    intervalMs = Number(process.env.CIVIC_INTERVAL_MS ?? 80),
     maxPages = 100,
     sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
   } = {}) {
@@ -101,10 +101,43 @@ export class CivicClient {
     },options);
   }
 
-  async getRecords(id,options={}) {
-    // Sequential calls share one throttle. Assertion evidence links are an unpaginated list in CIViC.
-    const evidence = await this.paginate(GET_EVIDENCE, { id }, (data) => data.evidenceItems,options);
-    const assertions = await this.paginate(GET_ASSERTIONS, { id }, (data) => data.assertions,options);
+  async paginateConnection(initialConnection, query, variables, select, options = {}) {
+    if (!initialConnection || !Array.isArray(initialConnection.nodes)
+      || typeof initialConnection.pageInfo?.hasNextPage !== 'boolean') {
+      throw new CivicError('PROVIDER_SCHEMA_ERROR', 'CIViC returned an unexpected response shape.');
+    }
+    const nodes = [...initialConnection.nodes];
+    if (!initialConnection.pageInfo.hasNextPage) return nodes;
+    const cursors = new Set();
+    let after = initialConnection.pageInfo.endCursor;
+    if (!after) {
+      throw new CivicError('PROVIDER_PAGINATION_ERROR', 'CIViC pagination did not advance.');
+    }
+    cursors.add(after);
+    for (let page = 1; page < this.maxPages; page += 1) {
+      const connection = select(await this.request(query, { ...variables, after }, options));
+      if (!connection || !Array.isArray(connection.nodes)
+        || typeof connection.pageInfo?.hasNextPage !== 'boolean') {
+        throw new CivicError('PROVIDER_SCHEMA_ERROR', 'CIViC returned an unexpected response shape.');
+      }
+      nodes.push(...connection.nodes);
+      if (!connection.pageInfo.hasNextPage) return nodes;
+      after = connection.pageInfo.endCursor;
+      if (!after || cursors.has(after)) {
+        throw new CivicError('PROVIDER_PAGINATION_ERROR', 'CIViC pagination did not advance.');
+      }
+      cursors.add(after);
+    }
+    throw new CivicError('PROVIDER_LIMIT_EXCEEDED', 'CIViC lookup exceeded the page limit; results were not returned as complete.');
+  }
+
+  async getRecords(id, options = {}) {
+    // Fetch page 1 of both evidenceItems and assertions in a single GraphQL round trip.
+    const page1 = await this.request(GET_RECORDS, { id }, options);
+    const [evidence, assertions] = await Promise.all([
+      this.paginateConnection(page1.evidenceItems, GET_EVIDENCE, { id }, (data) => data.evidenceItems, options),
+      this.paginateConnection(page1.assertions, GET_ASSERTIONS, { id }, (data) => data.assertions, options),
+    ]);
     return { evidence, assertions };
   }
 }

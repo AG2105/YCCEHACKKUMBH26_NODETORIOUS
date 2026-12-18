@@ -38,7 +38,7 @@ export function PathwayResultView({ data, envelope }) {
         orientation: 'h',
         x: top15.map(p => p.disruptionScore ?? p.score ?? 0),
         y: top15.map(p => p.name || p.pathwayId),
-        marker: { color: '#284e3a' },
+        marker: { color: '#298ff0' },
       },
     ],
     [top15],

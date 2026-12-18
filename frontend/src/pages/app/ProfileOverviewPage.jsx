@@ -1,13 +1,10 @@
 import { useEffect } from 'react';
 import { Link, useLocation, useNavigate, useOutletContext, useParams } from 'react-router-dom';
 import {
-  Activity,
   AlertTriangle,
-  ArrowRight,
   Dna,
   FileCheck2,
   FolderOpen,
-  Microscope,
   Play,
   SlidersHorizontal,
 } from 'lucide-react';
@@ -61,7 +58,7 @@ export default function ProfileOverviewPage() {
             Sample <code>{sample.sampleId || 'Unspecified'}</code> · {profile.mutationCount} normalized mutations
           </p>
         </div>
-        <Button loading={launchMutation.isPending} onClick={handleRunClinical}>
+        <Button className="button-outline" loading={launchMutation.isPending} onClick={handleRunClinical}>
           <Play size={16} /> Run clinical pipeline
         </Button>
       </div>
@@ -117,7 +114,7 @@ export default function ProfileOverviewPage() {
         </div>
       </div>
 
-      <section className="panel compact-panel">
+      <details className="panel compact-panel record-details"><summary>Sample details</summary>
         <div className="panel-title">
           <div>
             <h2>Sample & provenance metadata</h2>
@@ -177,7 +174,7 @@ export default function ProfileOverviewPage() {
             </div>
           </div>
         )}
-      </section>
+      </details>
 
       {warnings.length > 0 && (
         <section className="panel compact-panel">
@@ -195,7 +192,7 @@ export default function ProfileOverviewPage() {
         </section>
       )}
 
-      <section className="panel cases-panel">
+      <details className="panel cases-panel record-details"><summary><span>Analysis readiness</span><Badge tone={readinessQuery.isError?'amber':'neutral'}>{readinessQuery.isLoading?'Checking…':readinessQuery.isError?'Unavailable':`${Object.values(readinessQuery.data||{}).filter(module=>module.status==='READY').length} modules ready`}</Badge></summary>
         <div className="panel-title">
           <div>
             <h2>Profile-specific module readiness</h2>
@@ -239,25 +236,9 @@ export default function ProfileOverviewPage() {
             </table>
           </div>
         )}
-      </section>
+      </details>
 
-      <section className="panel compact-panel">
-        <div className="eyebrow">EXPLORE & ANALYZE</div>
-        <div className="profile-nav-cards">
-          <Link to={`/app/profiles/${profileId}/mutations`} className="button button-outline">
-            <Microscope size={15} /> Mutation Explorer <ArrowRight size={14} />
-          </Link>
-          <Link to={`/app/profiles/${profileId}/quality`} className="button button-outline">
-            <FileCheck2 size={15} /> Data Quality <ArrowRight size={14} />
-          </Link>
-          <Link to={`/app/profiles/${profileId}/analyses`} className="button button-outline">
-            <Activity size={15} /> Analysis History <ArrowRight size={14} />
-          </Link>
-          <Link to={`/app/profiles/${profileId}/analyze`} className="button button-outline">
-            <Play size={15} /> Configure Analysis <ArrowRight size={14} />
-          </Link>
-        </div>
-      </section>
+
 
       <ScientificLimitationNote title="Research use only">
         A persisted profile is syntactically normalized, not independently validated for clinical use. Missing metadata

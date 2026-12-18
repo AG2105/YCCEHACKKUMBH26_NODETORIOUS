@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Archive, ArrowRight, Dna, FileUp, FolderOpen, Pencil } from 'lucide-react';
+import ResearchWorkflow from '../../components/navigation/ResearchWorkflow';
 import { Badge, Button, Empty } from '../../components/ui';
 import { ApiErrorState, PageLoading, ResourceNotFound, SkeletonBlock } from '../../components/common/StateViews';
 import CaseEditModal from '../../features/cases/CaseEditModal';
@@ -73,7 +74,79 @@ export default function CaseDetailPage() {
         </div>
       </div>
 
-      <section className="panel compact-panel">
+      <ResearchWorkflow current="case" caseId={caseId}/>
+      <div className="case-next-step"><strong>{profilesQuery.isLoading?'Loading mutation profiles…':profiles.length?'Next: Open a mutation profile':'Next: Import your mutation data'}</strong><span>{profiles.length?'Choose a profile below to review its data or start an analysis.':'Upload a MAF or VCF file to create the first profile in this case.'}</span></div>
+
+      <section className="panel cases-panel">
+        <div className="panel-title">
+          <div>
+            <h2>
+              Mutation profiles <span className="count-pill">{profiles.length}</span>
+            </h2>
+            <p>Open a profile to review mutations and run an analysis.</p>
+          </div>
+          {!isArchived && (
+            <Link to={`/app/cases/${caseId}/upload`} className="source-link">
+              Import profile <ArrowRight size={14} />
+            </Link>
+          )}
+        </div>
+
+        {profilesQuery.isLoading ? (
+          <SkeletonBlock rows={3} />
+        ) : profilesQuery.isError ? (
+          <ApiErrorState error={profilesQuery.error} onRetry={() => profilesQuery.refetch()} />
+        ) : !profiles.length ? (
+          <Empty icon={FolderOpen} title="No profiles imported yet">
+            {isArchived
+              ? 'This case is archived and has no persisted profiles.'
+              : 'Upload a MAF, VCF, or VCF.GZ file to inspect, normalize, and persist a mutation profile.'}
+          </Empty>
+        ) : (
+          <div className="table-scroll">
+            <table className="case-table">
+              <thead>
+                <tr>
+                  <th>MUTATION PROFILE</th>
+                  <th>MUTATIONS</th>
+                  <th>BUILD</th>
+                  <th>CREATED</th>
+                  <th />
+                </tr>
+              </thead>
+              <tbody>
+                {profiles.map(p => (
+                  <tr key={p.profileId}>
+                    <td>
+                      <Link to={`/app/profiles/${p.profileId}`} className="case-name">
+                        <span className="case-folder">
+                          <Dna size={17} />
+                        </span>
+                        <span>
+                          {p.displayLabel||p.sampleMetadata?.[0]?.sampleId||`Profile ${p.profileId.slice(-6)}`}
+                          <small title={p.profileId}>Imported {new Date(p.createdAt).toLocaleDateString()}</small>
+                        </span>
+                      </Link>
+                    </td>
+                    <td>{p.mutationCount}</td>
+                    <td>
+                      <Badge>{p.genomeBuild || 'Unspecified'}</Badge>
+                    </td>
+                    <td>{new Date(p.createdAt).toLocaleDateString()}</td>
+                    <td>
+                      <Link to={`/app/profiles/${p.profileId}`} className="button button-outline button-small">
+                        Open profile <ArrowRight size={14} />
+                      </Link>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      <details className="panel compact-panel case-details"><summary>Case details</summary>
         <div className="eyebrow">CASE METADATA</div>
         <dl className="meta-grid">
           <div>
@@ -105,76 +178,7 @@ export default function CaseDetailPage() {
             <p className="notes-text">{c.researchNotes}</p>
           </div>
         )}
-      </section>
-
-      <section className="panel cases-panel">
-        <div className="panel-title">
-          <div>
-            <h2>
-              Mutation profiles <span className="count-pill">{profiles.length}</span>
-            </h2>
-            <p>Select a persisted profile to inspect its overview, readiness, or launch analyses.</p>
-          </div>
-          {!isArchived && (
-            <Link to={`/app/cases/${caseId}/upload`} className="source-link">
-              Import profile <ArrowRight size={14} />
-            </Link>
-          )}
-        </div>
-
-        {profilesQuery.isLoading ? (
-          <SkeletonBlock rows={3} />
-        ) : profilesQuery.isError ? (
-          <ApiErrorState error={profilesQuery.error} onRetry={() => profilesQuery.refetch()} />
-        ) : !profiles.length ? (
-          <Empty icon={FolderOpen} title="No profiles imported yet">
-            {isArchived
-              ? 'This case is archived and has no persisted profiles.'
-              : 'Upload a MAF, VCF, or VCF.GZ file to inspect, normalize, and persist a mutation profile.'}
-          </Empty>
-        ) : (
-          <div className="table-scroll">
-            <table className="case-table">
-              <thead>
-                <tr>
-                  <th>PROFILE ID</th>
-                  <th>MUTATIONS</th>
-                  <th>BUILD</th>
-                  <th>CREATED</th>
-                  <th />
-                </tr>
-              </thead>
-              <tbody>
-                {profiles.map(p => (
-                  <tr key={p.profileId}>
-                    <td>
-                      <Link to={`/app/profiles/${p.profileId}`} className="case-name">
-                        <span className="case-folder">
-                          <Dna size={17} />
-                        </span>
-                        <span>
-                          {p.profileId}
-                          <small>Persisted profile</small>
-                        </span>
-                      </Link>
-                    </td>
-                    <td>{p.mutationCount}</td>
-                    <td>
-                      <Badge>{p.genomeBuild || 'Unspecified'}</Badge>
-                    </td>
-                    <td>{new Date(p.createdAt).toLocaleDateString()}</td>
-                    <td>
-                      <Link to={`/app/profiles/${p.profileId}`} className="button button-outline button-small">
-                        Open profile <ArrowRight size={14} />
-                      </Link>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
+      </details>
 
       {editing && <CaseEditModal researchCase={c} onClose={() => setEditing(false)} />}
       {archiving && <CaseArchiveModal researchCase={c} onClose={() => setArchiving(false)} />}

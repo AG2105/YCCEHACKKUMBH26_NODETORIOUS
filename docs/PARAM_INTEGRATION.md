@@ -13,7 +13,7 @@ cd ml
 
 From backend, use the existing .env and MongoDB configuration. Confirm CLONAL_ML_SERVICE_URL=http://127.0.0.1:8002 and ML_REQUEST_TIMEOUT_MS=120000. Run npm start in one terminal and npm run worker in another. Set PORT=8000 for the requested Node port. No database connection details enter Python.
 
-Create a case and upload a MAF/VCF plus a copy-number CSV through POST /api/v1/cases/:caseId/profiles. Preserve declared assembly and provide measured tumour purity in upload options metadata. Multiplicity must be explicitly supplied at analysis time or already in sample metadata. This service does not infer missing purity, copy number or allele multiplicity.
+Create a case and upload a MAF/VCF plus an optional copy-number CSV through POST /api/v1/cases/:caseId/profiles. Preserve declared assembly and provide measured purity in upload options metadata. For multi-sample files, inspect first, then specify `selectedSamples` and provide `metadataBySample` keyed by sample ID; this stores distinct observations in one canonical profile. Multiplicity may be supplied or explicitly inferred from read counts with a uniform discrete genotype prior. Missing purity and copy number are not imputed.
 
 POST /api/v1/profiles/:profileId/analyses with the configuration in backend/examples/param-analysis.json. That example is entirely hypothetical, using clone-1 and clone-2 as expected for the synthetic demo. Real analyses need the actual inferred clone IDs and explicit measured or hypothetical parameters. The worker must be running for queued jobs to execute.
 
@@ -21,7 +21,7 @@ Poll /api/v1/analyses/:analysisId/status or use the existing events endpoint. Re
 
 ## Module behavior
 
-- clonalEvolution accepts mutationMultiplicity as an explicitly declared common assumption, or mutationMultiplicities keyed by normalized mutation IDs. It calls inference and then conditional tree reconstruction by default. The stored profile remains unchanged. Readiness requires a single sample, VAF, purity, local copy numbers and multiplicities.
+- clonalEvolution accepts one or multiple samples (maximum 16), `mutationMultiplicity` as an explicitly declared common assumption, or `mutationMultiplicities` keyed by normalized mutation IDs. Multi-sample inference requires a focus sample, one reference build, allele counts at every represented locus in every sample, positive purity and unambiguous local CN. It can infer multiplicity, consume explicit CN-state mixtures and model X/Y normal-copy baselines. It calls inference and then conditional tree reconstruction by default. The stored profile remains unchanged.
 - resistanceForecast accepts drugIds. Canonical evidence comes from the optional clinicalEvidence artifact when that module is selected. Quantitative assays must already be in the profile's sample metadata with matching source, molecular and disease context. Without measurements, results contain UNKNOWN scores with explicit warnings.
 - simulation requires scenarioConfiguration, hypotheticalTherapySchedule, timePoints and timeUnit=days. It requires clonal exclusive population fractions and a resistance result. Hypothetical parameters remain labelled as such. In assay-derived mode, the adapter constructs the canonical resistance request from the stored profile and dependency artifacts, so callers do not duplicate full profiles in configuration.
 - Missing prerequisites skip honestly. Invalid outputs cannot be published as successful artifacts. Transport failures are sanitized. Deadlines, cancellation and response-size caps are enforced.
@@ -58,7 +58,9 @@ The downloader verifies commit-pinned URLs, sizes and SHA-256 hashes. It fetches
 
 See PARAM_PUBLIC_DATA_VALIDATION.json for observed aggregate results and source metadata.
 
-The SciClone publication companion contains a real AML case with read counts and model-derived clustering labels. On 804 eligible mutations, the one-dimensional primary-sample algorithm selected three groups versus five in the published multisample reference. Adjusted Rand agreement was 0.5042443785859014. This is an independent biological-data comparison, but it is not CCF or true-clone accuracy. Measured purity and mutation multiplicity are not supplied, so no such values were invented.
+The SciClone publication companion contains a real AML case with paired primary/relapse VAFs and model-derived clustering labels. On 804 eligible mutations, joint clustering selected five groups versus five published groups; adjusted Rand agreement was 0.9960470445820153. This compares VAF clustering only. It is not CCF accuracy, ancestry validation or proof of true clone labels. Measured purity and mutation multiplicity are not supplied, so no patient CCF values were invented.
+
+The public [Zenodo AML WES/scDNA-seq dataset](https://zenodo.org/records/17742256) contains paired samples with single-cell genotype and clone annotations. A linkage audit matched 26 of 30 filtered-WES sample-mutation records to the same gene and protein substitution in the single-cell variant catalogs (14 distinct patient-mutation pairs across eight bulk samples). This confirms partial assay overlap only. The distributed files do not include per-sample WES purity estimates, so this dataset does not establish absolute CCF accuracy or calibrated biological ancestry confidence.
 
 The GRcalculator Heiser companion table contains real paired drug-response observations. Excluding nonmalignant cell lines left 1,044 rows, 48 cancer cell lines and 432 dose/cell-line groups. All paired geometric-mean population ratios were independently checked algebraically. The local export preserves controls, treated values, initial counts, biological replicate labels and source hashes.
 
@@ -69,8 +71,6 @@ Source repositories do not provide a clear dataset-specific redistribution grant
 
 ## Observed verification
 
-The full backend run passed 263 tests across 19 files. This includes actual multipart upload, isolated MongoDB persistence, the Python HTTP service, worker publication, missing-input behavior and safe dependency re-execution on retry.
-
-The merged ML suite, including signature tests, passed 121 tests with five existing skips for pending recovery checks or unavailable reference datasets. Canonical validation passed 28 schemas and 66 shared fixtures. Changed JavaScript and Python files passed ESLint and Ruff. npm ls and pip check found no dependency conflicts.
+The current focused backend run passed 61 tests across clonal-client, ingestion and persistence files using the installed MongoDB binary. Targeted ESLint passed for changed JavaScript files; the repository-wide lint reports three existing errors in assistant modules. The ML suite passed 126 tests with `tests/test_prediction_scientific_api.py` excluded because `httpx2` is unavailable; the 22 focused clonal tests and Ruff checks on changed Python files passed. Canonical validation passed 29 schemas and 68 shared fixtures. The repository-wide Ruff run reports 32 diagnostics outside the changed Python files.
 
 Existing Windows test-fixture URL paths were corrected using fileURLToPath. The cross-language persistence test now supports PARAM_TEST_PYTHON and the existing local ML virtual environment, with a bounded integration-test startup timeout. Assertions were retained. The dedicated worker smoke test allows a bounded 15-second startup window under concurrent suite load. Python test imports and the SBS96 fixture path work when tests run from the ml directory.

@@ -22,4 +22,6 @@ export const queryKeys = {
   analysisKnowledgeGraph: (scope, analysisId) => ['analysis', scope, analysisId, 'knowledge-graph'],
   analysisSimulations: (scope, analysisId) => ['analysis', scope, analysisId, 'simulations'],
   analysisReport: (scope, analysisId) => ['analysis', scope, analysisId, 'report'],
+  assistantContext: (scope, caseId, analysisId = null) => ['assistant', scope, caseId, 'context', analysisId],
+  assistantHistory: (scope, caseId) => ['assistant', scope, caseId, 'history'],
 };

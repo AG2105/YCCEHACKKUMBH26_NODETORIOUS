@@ -415,7 +415,9 @@ test('ingestion wizard: validates files, multi-sample, purity, CN, multiplicitie
   await expect(page).toHaveURL(new RegExp(`/app/profiles/${persistedProfile.profileId}$`));
   await expect(page.getByRole('heading', { name: 'Profile overview' })).toBeVisible();
   await expect(page.getByText('80%')).toBeVisible();
+  await page.locator('summary').filter({hasText:'Sample details'}).click();
   await expect(page.getByText('Not specified (null)').first()).toBeVisible();
+  await page.locator('summary').filter({hasText:'Analysis readiness'}).click();
   await expect(page.getByText('mutationMultiplicities')).toBeVisible();
   expect(tracker.wasAnalysisRequested()).toBe(false);
 });

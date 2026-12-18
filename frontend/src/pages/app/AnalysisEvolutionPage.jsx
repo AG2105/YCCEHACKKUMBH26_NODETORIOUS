@@ -26,7 +26,7 @@ export function EvolutionResultView({ data, envelope }) {
         type: 'bar',
         x: clones.map(c => c.cloneId),
         y: clones.map(c => c.cellularPrevalence),
-        marker: { color: clones.map(c => (c.classification === 'TRUNK' ? '#284e3a' : '#7c9b57')) },
+        marker: { color: clones.map(c => (c.classification === 'TRUNK' ? '#176ab5' : '#298ff0')) },
       },
     ],
     [clones],

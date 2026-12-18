@@ -29,6 +29,25 @@ describe('case management',()=>{
 describe('persistence lifecycle',()=>{
  it.each(['standard.maf','standard.vcf'])('persists %s and exactly reconstructs the canonical payload',async name=>{const c=await newCase(),result=await upload(c.caseId,name);expect(result.duplicate).toBe(false);const canonical=await profiles.getCanonicalMutationProfile(result.profile.profileId);expect(validateContract('MutationProfile',canonical).valid).toBe(true);expect(canonical.mutations).toHaveLength(1);expect(canonical.caseId).toBe(c.caseId);expect(canonical.mutations[0].totalCopyNumber).toBeNull();expect((await cases.getCase(c.caseId)).profileCount).toBe(1);expect((await profiles.listProvenance(result.profile.profileId)).items[0].records[0].sourceRecordId).toBe(canonical.mutations[0].sourceRecordId);});
  it('persists CN, quality, readiness and validates the reconstructed profile in Python',async()=>{const c=await newCase(),r=await upload(c.caseId,'standard.vcf',{copyNumberInput:input('segments.csv')});const canonical=await profiles.getCanonicalMutationProfile(r.profile.profileId);expect(canonical.mutations[0].totalCopyNumber).toBe(3);expect((await profiles.listSegments(r.profile.profileId)).items).toHaveLength(1);expect((await profiles.getReadiness(r.profile.profileId)).clonalEvolution.status).toBe('BLOCKED');expect((await profiles.getQuality(r.profile.profileId)).normalizedMutations).toBe(1);const path=join(tmpdir(),`phase2-synthetic-${randomUUID()}.json`);await writeFile(path,JSON.stringify(canonical));try{const python=spawnSync(process.env.PARAM_TEST_PYTHON??(existsSync(localPython)?localPython:'python3'),['-B','-c',"import importlib.util,json,sys; s=importlib.util.spec_from_file_location('v','../contracts/python/validate.py'); m=importlib.util.module_from_spec(s); s.loader.exec_module(m); assert not m.validate_contract('MutationProfile',json.load(open(sys.argv[1])))",path],{encoding:'utf8'});expect(python.status,python.stderr).toBe(0);}finally{const {unlink}=await import('node:fs/promises');await unlink(path);}},30000);
+ it('persists joint profiles with per-sample purity, mutations and copy-number segments',async()=>{
+  const c=await newCase();
+  const r=await upload(c.caseId,'multi-sample.vcf',{
+   selectedSamples:['SYNTHETIC_T','SYNTHETIC_N'],
+   metadataBySample:{SYNTHETIC_T:{tumourPurity:.8},SYNTHETIC_N:{tumourPurity:.6}},
+   copyNumberInput:input('multi-sample-segments.csv'),
+  });
+  const canonical=await profiles.getCanonicalMutationProfile(r.profile.profileId);
+  expect(canonical.sampleMetadata.map(sample=>sample.sampleId)).toEqual([
+   'SYNTHETIC_T','SYNTHETIC_N',
+  ]);
+  expect(canonical.mutations.map(mutation=>mutation.sampleId)).toEqual([
+   'SYNTHETIC_T','SYNTHETIC_N',
+  ]);
+  expect(canonical.copyNumberSegments.map(segment=>segment.sampleId)).toEqual([
+   'SYNTHETIC_T','SYNTHETIC_N',
+  ]);
+  expect(validateContract('MutationProfile',canonical).valid).toBe(true);
+ });
  it('deduplicates exact uploads but not changed metadata, sample, or CN',async()=>{const c=await newCase(),first=await upload(c.caseId);expect((await upload(c.caseId)).duplicate).toBe(true);expect((await upload(c.caseId)).profile.profileId).toBe(first.profile.profileId);const changed=await upload(c.caseId,'standard.vcf',{metadata:{tumourPurity:0.6}});expect(changed.duplicate).toBe(false);const t=await upload(c.caseId,'multi-sample.vcf',{selectedSample:'SYNTHETIC_T'}),n=await upload(c.caseId,'multi-sample.vcf',{selectedSample:'SYNTHETIC_N'});expect(t.profile.profileId).not.toBe(n.profile.profileId);expect((await upload(c.caseId,'standard.vcf',{copyNumberInput:input('segments.csv')})).duplicate).toBe(false);});
  it('rejects missing/archived cases and invalid data before any writes',async()=>{await expect(upload(`case:${randomUUID()}`)).rejects.toThrow('not found');const c=await newCase();await expect(upload(c.caseId,'empty.maf')).rejects.toThrow();await expect(upload(c.caseId,'standard.vcf',{metadata:{caseId:'wrong'}})).rejects.toThrow('conflicts');expect(await db.models.MutationProfile.countDocuments({caseId:c.caseId})).toBe(0);});
  it('cleans partial batch writes, hides failed profiles and supports retry',async()=>{const c=await newCase();const original=db.models.Mutation.insertMany.bind(db.models.Mutation);let calls=0;const mock=vi.spyOn(db.models.Mutation,'insertMany').mockImplementation(async(...args)=>{calls++;if(calls===2)throw new Error('injected partial write failure');return original(...args);});await expect(upload(c.caseId,'multi-allelic.vcf')).rejects.toThrow('persistence failed');mock.mockRestore();const failed=await db.models.MutationProfile.findOne({caseId:c.caseId}).lean();expect(failed.status).toBe('FAILED');expect(failed.cleanupComplete).toBe(true);expect(await db.models.Mutation.countDocuments({profileId:failed.profileId})).toBe(0);await expect(profiles.getProfile(failed.profileId)).rejects.toThrow('not found');expect((await upload(c.caseId,'multi-allelic.vcf')).profile.status).toBe('READY');});

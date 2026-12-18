@@ -59,6 +59,16 @@ async function mlStatus() {
 
 For future analysis, POST JSON using the documented schemas. Handle non-success responses before rendering results. Keep the service private. CORS is a browser policy and provides no authentication.
 
+## Clonal inference
+
+`POST /clonality/infer` keeps the baseline single-sample model; multi-sample profiles and advanced settings route to joint inference. `POST /clonality/joint-report` returns the canonical clonal result together with sample prevalences, read-count intervals and conditional topology support. For multiple samples, place `focusSampleId` in the first sample (by `sampleId`) under `metadata.clonality` to select which sample's prevalence is projected into the canonical clone fields. A single-sample request defaults its focus to that sample.
+
+The Node ingestion API can build a multi-sample profile from an explicitly selected VCF/MAF cohort using `selectedSamples` (maximum 16) and `metadataBySample` (per-sample purity and metadata). Supply copy-number segments with matching sample IDs. Analysis parameters also accept `focusSampleId`, `inferMultiplicity`, `normalCopyNumbersBySample`, `normalCopyNumbersByMutation` and per-mutation `copyNumberStates`. `normalCopyNumbersByMutation` is keyed by sample ID and then mutation ID, for example `{"tumour":{"mutation-1":1}}`.
+
+Joint inference requires one genome build, positive purity and allele counts for every represented locus in every sample. Missing observations are not treated as zero. Each locus needs local total copy number, either on the mutation or from exactly one covering segment. Multiplicity can be supplied under `metadata.clonality.mutationMultiplicities` or inferred by setting `inferMultiplicity` to `true`; genotype alternatives use a uniform discrete prior and remain visible in the report. Subclonal copy-number mixtures use `copyNumberStates` keyed by mutation ID, with each state specifying its fraction, total copy number and mutation multiplicity. X/Y observations require sample-specific `normalCopyNumbers` (`X` and/or `Y`); `normalCopyNumbersByMutation` can override loci such as pseudoautosomal regions.
+
+The joint engine is bounded to 16 samples, 5,000 loci and 7 inferred clones. Reported CCF intervals condition on fixed purity and supplied copy-number assumptions; topology support conditions on fixed cluster membership and is not calibrated ancestry confidence. Unique feasible trees and exclusive fractions are model-conditional, not independent biological validation. Patient-level CCF accuracy and biological ancestry still require appropriately matched external ground truth; this service does not claim either has been established.
+
 ## Development map
 
 - app/api and app/schemas define the HTTP surface and shared types. app/core holds settings, logging and exceptions.
