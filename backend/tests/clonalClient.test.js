@@ -46,7 +46,7 @@ describe('canonical Param HTTP client', () => {
       profile,configuration:{mutationMultiplicity:1},
     })).ready).toBe(true);
   });
-  it('requires complete per-locus observations and a focus sample for joint readiness', async () => {
+  it('requires a focus and one complete sample while permitting partial joint observations', async () => {
     const profile=structuredClone(fixture('ProfileAnalysisRequest').profile);
     const first=profile.sampleMetadata[0],mutation=profile.mutations[0];
     first.tumourPurity=.8;
@@ -68,8 +68,10 @@ describe('canonical Param HTTP client', () => {
     const configuration={inferMultiplicity:true,focusSampleId:first.sampleId};
     expect((await entry.readiness({profile,configuration})).ready).toBe(true);
     profile.mutations.pop();
-    expect((await entry.readiness({profile,configuration})).ready).toBe(false);
+    expect((await entry.readiness({profile,configuration})).ready).toBe(true);
     expect((await entry.readiness({profile,configuration:{inferMultiplicity:true}})).ready).toBe(false);
+    mutation.alternateReadCount=null;
+    expect((await entry.readiness({profile,configuration})).ready).toBe(false);
   });
   it('passes advanced clonality settings to the canonical Python request', async () => {
     const request=fixture('ProfileAnalysisRequest'),profile=structuredClone(request.profile);

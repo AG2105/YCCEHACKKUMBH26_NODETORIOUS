@@ -18,7 +18,7 @@ import { useAnalysisModuleResultQuery, useCapabilitiesQuery, useProfileMutations
 
 import { buildClonalTreeElements } from '../../features/science/chartTransforms';
 
-function JointDiagnostics({ analysisId, clones, trees }) {
+function JointDiagnostics({ analysisId, clones, trees, hasStoredDiagnostics }) {
   const report = useMutation({mutationFn:()=>api(`/analyses/${analysisId}/results/clonalEvolution/joint-report`,{method:'POST'})});
   const data = report.data;
   return <section className="panel compact-panel">
@@ -28,20 +28,56 @@ function JointDiagnostics({ analysisId, clones, trees }) {
     </button>}
     {report.isError && <p role="alert">{report.error.message}</p>}
     {data && <>
+      {!hasStoredDiagnostics && <>
       <p>Focus sample {data.focusSampleId} · Conditional inference · {data.truncated ? 'Topology enumeration truncated' : 'Topology enumeration complete'}</p>
       <div className="table-scroll"><table className="case-table" aria-label="Joint sample prevalence and intervals">
         <thead><tr><th>Clone</th><th>Sample</th><th>Mean CCF</th><th>Conditional 95% interval</th></tr></thead>
         <tbody>{data.prevalences.flatMap((values,index)=>values.map((value,sampleIndex)=><tr key={`${index}-${sampleIndex}`}>
-          <td>{clones[index]?.cloneId}</td><td>{data.sampleIds[sampleIndex]}</td><td>{value.toFixed(3)}</td>
+          <td>{clones[index]?.cloneId}</td><td>{data.sampleIds[sampleIndex]}</td><td>{value?.toFixed(3) ?? 'Unavailable'}</td>
           <td>{data.intervals[index]?.[0]?.[sampleIndex]?.toFixed(3) ?? '—'} to {data.intervals[index]?.[1]?.[sampleIndex]?.toFixed(3) ?? '—'}</td>
         </tr>))}</tbody>
       </table></div>
       {(data.topologyConditionalSupport.length > 0) && <details><summary>Conditional topology support</summary><ul>
-        {data.topologyConditionalSupport.map((support,index)=><li key={index}>{trees[index]?.treeId ?? `Tree ${index+1}`} · {(support*100).toFixed(2)}%</li>)}
+        {data.topologyConditionalSupport.map((support,index)=><li key={index}>{trees[index]?.treeId ?? `Tree ${index+1}`} · {supportLabel(support)}</li>)}
       </ul></details>}
+      </>}
+      {data.multiplicityWeighting && <p>{data.multiplicityWeighting}</p>}
       <details><summary>Per-mutation joint observations and multiplicity weights</summary><pre className="json-mini">{JSON.stringify(data.observations,null,2)}</pre></details>
       <p>Clinical validation {data.clinicalValidation ? 'available' : 'unavailable'}</p>
     </>}
+  </section>;
+}
+
+const supportLabel = value => typeof value === 'number' ? `${(value * 100).toFixed(1)}%` : 'Unavailable';
+
+const REJECTION_LABELS = {
+  parentPrevalenceEdges: 'Edges excluded by parent prevalence',
+  childSumsOrExclusiveFractions: 'Trees rejected by child sums or exclusive fractions',
+  rootMass: 'Trees rejected by total root prevalence',
+  cycles: 'Cyclic candidates rejected',
+};
+
+function TreeEvidence({ diagnostics }) {
+  const hasCounts = diagnostics.prevalences.some(row => row.observedMutations !== undefined);
+  return <section className="panel compact-panel">
+    <h2>Prevalence and tree feasibility by sample</h2>
+    <p>Focus sample {diagnostics.focusSampleId} · {diagnostics.enumerationTruncated
+      ? 'Search truncated. Additional candidate trees may exist.'
+      : 'Candidate search complete within the reported CCF bounds.'}</p>
+    <div className="table-scroll"><table className="case-table" aria-label="Per-sample clone prevalence">
+      <thead><tr><th>Clone</th><th>Sample</th><th>CCF</th><th>Conditional 95% interval</th>
+        {hasCounts && <th>Observed / missing mutations</th>}</tr></thead>
+      <tbody>{diagnostics.prevalences.map(row => <tr key={JSON.stringify([row.cloneId, row.sampleId])}>
+        <td>{row.cloneId}</td><td>{row.sampleId}</td><td>{row.cellularPrevalence?.toFixed(3) ?? 'Unavailable'}</td>
+        <td>{row.interval?.map(value => value.toFixed(3)).join(' to ') ?? 'Unavailable'}</td>
+        {hasCounts && <td>{row.observedMutations ?? '—'} / {row.missingMutations ?? '—'}</td>}
+      </tr>)}</tbody>
+    </table></div>
+    <p>Conditional support is the share of modeled read-count draws satisfying a tree’s constraints in every sample. Cluster membership, purity, and copy number are held fixed.</p>
+    {Object.keys(diagnostics.rejections).length > 0 && <details>
+      <summary>Why candidates were rejected</summary>
+      <ul>{Object.entries(diagnostics.rejections).map(([reason, count]) => <li key={reason}>{REJECTION_LABELS[reason]} · {count}</li>)}</ul>
+    </details>}
   </section>;
 }
 
@@ -53,8 +89,8 @@ function CloneInputs({ profile, inputs, clones }) {
   const total = variants.data?.pagination.total;
   return <section className="panel compact-panel">
     <h2>Clonality inputs</h2>
-    {[...samples.values()].map(sample=><p key={sample.sampleId}>{sample.sampleId} · Tumour purity {sample.tumourPurity ?? 'unavailable'}</p>)}
-    <p>Stored variant measurements and clone assignments for this analysis. <Link to={`/app/profiles/${profile.profileId}/quality`}>Copy-number segments and profile provenance</Link></p>
+    {[...samples.values()].map(sample=><p key={sample.sampleId}>{sample.sampleId} · Tumour purity {inputs?.tumourPurity ?? sample.tumourPurity ?? 'unavailable'}</p>)}
+    <p>Variant measurements and clone assignments for this analysis. <Link to={`/app/profiles/${profile.profileId}/quality`}>Copy-number segments and profile provenance</Link></p>
     {variants.isPending && <p role="status">Loading mutation inputs…</p>}
     {variants.isError && <p role="alert">Mutation inputs unavailable.</p>}
     {variants.data && <>
@@ -63,10 +99,11 @@ function CloneInputs({ profile, inputs, clones }) {
         <tbody>{variants.data.items.map(row=>{
           const options = samples.get(row.sampleId)?.metadata?.clonality;
           const multiplicity = inputs?.mutationMultiplicities?.[row.mutationId] ?? inputs?.mutationMultiplicity ?? options?.mutationMultiplicities?.[row.mutationId];
+          const measurements = { ...row, ...inputs?.mutationInputs?.[row.mutationId] };
           return <tr key={row.mutationId}>
             <td>{row.sampleId}</td><td>{row.gene ?? '—'} · {row.chromosome}:{row.position} {row.referenceAllele}→{row.alternateAllele}</td>
-            <td>{cloneByMutation.get(row.mutationId) ?? '—'}</td><td>{row.vaf?.toFixed(4) ?? '—'}</td>
-            <td>{row.alternateReadCount ?? '—'} / {row.totalReadDepth ?? '—'}</td><td>{row.totalCopyNumber ?? '—'} / {row.minorCopyNumber ?? '—'}</td>
+            <td>{cloneByMutation.get(row.mutationId) ?? '—'}</td><td>{measurements.vaf?.toFixed(4) ?? '—'}</td>
+            <td>{measurements.alternateReadCount ?? '—'} / {measurements.totalReadDepth ?? '—'}</td><td>{measurements.totalCopyNumber ?? '—'} / {measurements.minorCopyNumber ?? '—'}</td>
             <td>{multiplicity ?? '—'}</td>
           </tr>;
         })}</tbody>
@@ -84,6 +121,12 @@ function CloneInputs({ profile, inputs, clones }) {
 export function EvolutionResultView({ data, envelope, profile, analysisId }) {
   const clones = useMemo(() => data?.clones || [], [data]);
   const [treeIdx, setTreeIdx] = useState(0);
+  const selectedTree = data.alternativeTrees?.[treeIdx] ?? data.alternativeTrees?.[0];
+  const treeSupport = data.phylogenyDiagnostics?.topologySupport.find(row => row.treeId === selectedTree?.treeId);
+  const hasProjectedTopology = data.phylogenyDiagnostics && data.alternativeTrees?.length === 1
+    && !data.phylogenyDiagnostics.enumerationTruncated
+    && data.phylogenyDiagnostics.topologySupport[0]?.pointFeasible === true
+    && !data.phylogenyDiagnostics.prevalences.some(row => row.missingMutations > 0);
 
   const ccfPlot = useMemo(
     () => [
@@ -98,7 +141,7 @@ export function EvolutionResultView({ data, envelope, profile, analysisId }) {
   );
 
   const treeElements = useMemo(() => buildClonalTreeElements(clones), [clones]);
-  const unresolvedClones = clones.filter(c => !c.parentCloneId && c.classification !== 'TRUNK');
+  const unresolvedClones = clones.filter(c => !hasProjectedTopology && !c.parentCloneId && c.classification !== 'TRUNK');
 
   return (
     <div className="page-stack">
@@ -111,7 +154,7 @@ export function EvolutionResultView({ data, envelope, profile, analysisId }) {
         badgeText={`${clones.length} clones`}
       />
 
-      <UncertaintyNotice uncertainty={data.reconstructionConfidence} label="Tree reconstruction confidence" />
+      {!data.phylogenyDiagnostics && <UncertaintyNotice uncertainty={data.reconstructionConfidence} label="Tree reconstruction confidence" />}
       {profile?.sampleMetadata?.some(sample=>sample.metadata?.syntheticFixture === true || sample.cancerType === 'SYNTHETIC') && <p>Synthetic fixture</p>}
 
       {!clones.length ? (
@@ -156,22 +199,27 @@ export function EvolutionResultView({ data, envelope, profile, analysisId }) {
             <section className="panel compact-panel">
               <div className="panel-title">
                 <div>
-                  <h2>Alternative feasible trees ({data.alternativeTrees.length})</h2>
-                  <p>Multiple infinite-sites trees are compatible with these CCF estimates.</p>
+                  <h2>Feasible candidate trees ({data.alternativeTrees.length})</h2>
+                  {treeSupport && <p>Conditional support {supportLabel(treeSupport.conditionalSupport)} · {
+                    treeSupport.pointFeasible === null ? 'Some point CCFs unavailable'
+                      : treeSupport.pointFeasible ? 'Feasible at point CCFs' : 'Requires CCFs within the interval bounds'
+                  }</p>}
                 </div>
                 <select
                   aria-label="Alternative tree"
                   value={treeIdx}
                   onChange={e => setTreeIdx(Number(e.target.value))}
                 >
-                  {data.alternativeTrees.map((_, i) => (
-                    <option key={i} value={i}>
-                      Tree #{i + 1}
+                  {data.alternativeTrees.map((tree, i) => (
+                    <option key={tree.treeId} value={i}>
+                      {tree.treeId}
                     </option>
                   ))}
                 </select>
               </div>
-              <pre className="json-mini">{JSON.stringify(data.alternativeTrees[treeIdx], null, 2)}</pre>
+              {selectedTree.edges.length ? <ul>{selectedTree.edges.map(edge =>
+                <li key={edge.childCloneId}>{edge.parentCloneId} → {edge.childCloneId}</li>
+              )}</ul> : <p>All clones attach to the virtual root.</p>}
             </section>
           )}
 
@@ -191,7 +239,7 @@ export function EvolutionResultView({ data, envelope, profile, analysisId }) {
                     <th>EXCLUSIVE FRACTION</th>
                     <th>PARENT</th>
                     <th>MUTATIONS</th>
-                    <th>CONFIDENCE</th>
+                    <th>ASSIGNMENT STABILITY</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -211,9 +259,9 @@ export function EvolutionResultView({ data, envelope, profile, analysisId }) {
                           ? c.exclusivePopulationFraction.toFixed(3)
                           : '— (null)'}
                       </td>
-                      <td>{c.parentCloneId || 'Unresolved (null)'}</td>
+                      <td>{c.parentCloneId || (hasProjectedTopology ? 'Virtual root' : 'Unresolved')}</td>
                       <td>{c.mutationIds?.length ?? 0}</td>
-                      <td>{c.confidence ? JSON.stringify(c.confidence) : 'null'}</td>
+                      <td>{supportLabel(c.confidence)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -223,9 +271,10 @@ export function EvolutionResultView({ data, envelope, profile, analysisId }) {
         </>
       )}
 
+      {data.phylogenyDiagnostics && <TreeEvidence diagnostics={data.phylogenyDiagnostics} />}
       {profile?.profileId && <CloneInputs profile={profile} inputs={envelope?.clonalInputs} clones={clones} />}
       {analysisId && data.assumptions?.some(note=>note.startsWith('Joint GMM')) && <JointDiagnostics key={analysisId}
-        analysisId={analysisId} clones={clones} trees={data.alternativeTrees ?? []} />}
+        analysisId={analysisId} clones={clones} trees={data.alternativeTrees ?? []} hasStoredDiagnostics={Boolean(data.phylogenyDiagnostics)} />}
       <ProvenancePanel
         provenance={{ sources: envelope?.result?.provenance?.sources, notes: data.assumptions }}
         warnings={data.warnings}

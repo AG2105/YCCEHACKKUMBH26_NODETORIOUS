@@ -7,6 +7,7 @@ import { ApiErrorState, PageLoading, ResourceNotFound, SkeletonBlock } from '../
 import CaseEditModal from '../../features/cases/CaseEditModal';
 import CaseArchiveModal from '../../features/cases/CaseArchiveModal';
 import { useCaseProfilesQuery, useCaseQuery } from '../../lib/query/hooks';
+import CaseResearchBoard from './CaseResearchBoard';
 
 export default function CaseDetailPage() {
   const { caseId } = useParams();
@@ -43,7 +44,7 @@ export default function CaseDetailPage() {
   const isArchived = c.status === 'ARCHIVED';
 
   return (
-    <div className="page-stack">
+    <div className="page-stack" key={caseId}>
       <div className="page-title">
         <div>
           <div className="eyebrow">RESEARCH CASE</div>
@@ -75,6 +76,7 @@ export default function CaseDetailPage() {
       </div>
 
       <ResearchWorkflow current="case" caseId={caseId}/>
+      {profilesQuery.isSuccess && <CaseResearchBoard profiles={profiles} isArchived={isArchived} />}
       <div className="case-next-step"><strong>{profilesQuery.isLoading?'Loading mutation profiles…':profiles.length?'Next: Open a mutation profile':'Next: Import your mutation data'}</strong><span>{profiles.length?'Choose a profile below to review its data or start an analysis.':'Upload a MAF or VCF file to create the first profile in this case.'}</span></div>
 
       <section className="panel cases-panel">

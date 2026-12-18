@@ -14,9 +14,10 @@ const routes = {
 
 const jointDiagnostics = z.object({
   focusSampleId:z.string(), sampleIds:z.array(z.string()),
-  prevalences:z.array(z.array(z.number())), intervals:z.array(z.array(z.array(z.number()))),
-  topologyConditionalSupport:z.array(z.number()), truncated:z.boolean(),
+  prevalences:z.array(z.array(z.number().nullable())), intervals:z.array(z.array(z.array(z.number().nullable()))),
+  topologyConditionalSupport:z.array(z.number().min(0).max(1).nullable()), truncated:z.boolean(),
   observations:z.array(z.array(z.record(z.string(),z.unknown()))), clinicalValidation:z.literal(false),
+  multiplicityWeighting:z.string().optional(),
 });
 
 export function createClonalClient({

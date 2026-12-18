@@ -68,9 +68,7 @@ export default function CaseUploadPage() {
       <IngestionWizard
         researchCase={researchCase}
         onPersisted={res => {
-          navigate(`/app/profiles/${res.profile.profileId}`, {
-            state: { duplicate: Boolean(res.duplicate) },
-          });
+          navigate(`/app/cases/${caseId}?profile=${encodeURIComponent(res.profile.profileId)}`);
         }}
       />
     </div>

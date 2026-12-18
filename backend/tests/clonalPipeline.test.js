@@ -143,10 +143,11 @@ async function verifyDemoBrowser(app, analysisId, profileId, clones, relationshi
       await page.getByText('synthetic-demo-v1',{exact:true}).waitFor();
     }
     await page.goto(`${vite.resolvedUrls.local[0]}app/analyses/${jointId}/evolution`);
-    await page.getByRole('button',{name:'Compute joint diagnostics'}).click();
-    await page.getByText(`Focus sample ${joint.focusSampleId}`,{exact:false}).waitFor();
-    await page.getByRole('table',{name:'Joint sample prevalence and intervals'}).getByRole('row').nth(1)
+    await page.getByRole('heading',{name:'Prevalence and tree feasibility by sample'}).waitFor();
+    await page.getByRole('table',{name:'Per-sample clone prevalence'}).getByRole('row').nth(1)
       .getByRole('cell',{name:joint.prevalences[0][0].toFixed(3),exact:true}).waitFor();
+    await page.getByRole('button',{name:'Compute joint diagnostics'}).click();
+    await page.getByText(joint.multiplicityWeighting,{exact:true}).waitFor();
     await page.goto(`${base}/simulator`);
     await page.getByText('Advanced numerical inputs and saved runs',{exact:true}).click();
     const [treated,control]=scenarios;

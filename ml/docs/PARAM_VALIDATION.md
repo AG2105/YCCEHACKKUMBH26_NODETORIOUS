@@ -8,7 +8,7 @@ The ML suite passed 126 tests with `tests/test_prediction_scientific_api.py` exc
 
 ## Scientific checks
 
-- Joint synthetic two-sample inference recovers crossing prevalence patterns, retains ambiguity, and rejects incomplete locus-by-sample observations rather than treating missing calls as absence.
+- Joint synthetic two-sample inference recovers crossing prevalence patterns. Partial observations retain explicit missingness and null support. Clustering is unavailable when no sample supplies counts at every represented locus.
 - A commit-pinned AML primary/relapse VAF comparison selected five groups versus five published SciClone groups across 804 eligible mutations (adjusted Rand agreement 0.9960470445820153). This does not validate patient CCF accuracy or biological ancestry.
 - A linkage audit of the public Zenodo AML WES/scDNA-seq dataset (record 17742256) matched 26 of 30 timepoint-level filtered-WES mutation records to the same gene and protein substitution in the single-cell variant catalogs (14 distinct patient-mutation pairs across eight bulk samples). This establishes partial assay overlap only; it is not an inference-accuracy metric.
 - Read-count CCF intervals narrow with increasing depth and retain values exceeding one.
@@ -41,6 +41,23 @@ Run the evaluation from ml, choosing a new output directory.
 .\.venv\Scripts\python.exe -m evaluation.generate_clonal_cases tmp\new_param_cases --seed 731 --cases 6
 .\.venv\Scripts\python.exe run_eval.py clones tmp\new_param_cases\manifest.json
 ```
+
+## Synthetic topology recovery under read-count noise
+
+Run `python -m evaluation.phylogeny_validation` from `ml` with the clonal service dependencies. Seed 731 generated 12 independent replicates per truth and depth, with three bulk samples, three clones, 12 mutations per clone, binomial reads, purity 0.8, diploid CN and multiplicity 1. Clustering and tree inference received no truth labels. The evaluator requires exact mutation-cluster correspondence before crediting topology recovery. Read depth is per mutation per sample.
+
+| Ground-truth tree | Read depth | Exact clusters | Truth among feasible candidates | Truth selected |
+|---|---:|---:|---:|---:|
+| Linear | 4,096 | 12/12 | 12/12 | 12/12 |
+| Linear | 512 | 10/12 | 10/12 | 10/12 |
+| Linear | 96 | 0/12 | 0/12 | 0/12 |
+| Linear | 32 | 0/12 | 0/12 | 0/12 |
+| Branching | 4,096 | 12/12 | 12/12 | 12/12 |
+| Branching | 512 | 11/12 | 11/12 | 11/12 |
+| Branching | 96 | 10/12 | 10/12 | 6/12 |
+| Branching | 32 | 1/12 | 1/12 | 0/12 |
+
+At low depth the existing GMM frequently loses exact cluster membership. The branching cases also illustrate how interval-feasible alternatives can persist after the correct clusters are recovered. Two noiseless synthetic fixtures recover the linear and branching trees and their exclusive fractions. This evaluation uses synthetic truth only. Patient-level biological ancestry remains unvalidated.
 
 ## Remaining scientific boundaries
 

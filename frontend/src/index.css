@@ -114,6 +114,10 @@
 /* FE-04 Analysis Orchestration */
 .module-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
 .module-card{padding:18px;display:flex;flex-direction:column;gap:10px;transition:border-color .15s}
+.case-research-board .module-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+.case-research-board .field{display:grid;gap:6px;justify-items:start}
+.case-research-board select{max-width:100%}
+.case-research-board .module-card h4{margin:4px 0}
 .module-card-selected{border-color:#94c6f2;background:#f9fcff}
 .module-card-disabled{opacity:.62}
 .module-card-top{display:flex;align-items:center;justify-content:space-between;gap:10px}

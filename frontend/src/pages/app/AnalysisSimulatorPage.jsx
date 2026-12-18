@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
-import { useOutletContext, useParams } from 'react-router-dom';
+import { useOutletContext, useParams, useSearchParams } from 'react-router-dom';
 import { Box, FlaskConical, Play, Plus, Trash2 } from 'lucide-react';
 import { Badge, Button, Empty, ErrorNotice } from '../../components/ui';
 import { ApiErrorState, ModuleStatusNotice, ScientificLimitationNote, SkeletonBlock } from '../../components/common/StateViews';
@@ -17,6 +17,7 @@ import {
 const Twin = lazy(() => import('../../components/twin/Twin'));
 export default function AnalysisSimulatorPage() {
   const [demo, setDemo] = useState(false);
+  const [searchParams] = useSearchParams();
   const { analysis, profile, openVisualiserPanel } = useOutletContext() || {};
   const synthetic = profile?.sampleMetadata?.some(sample=>sample.metadata?.syntheticFixture === true || sample.cancerType === 'SYNTHETIC');
   const profileId = analysis?.profileId || profile?.profileId;
@@ -53,7 +54,7 @@ export default function AnalysisSimulatorPage() {
         </div>
       </>}
     </section> : <Suspense fallback={<SkeletonBlock height={400} />}><Twin key={String(demo)} demo={demo} /></Suspense>}
-    {analysis?.analysisId && (demo || clonalReady) && <details className="panel tumour-advanced"><summary>Advanced numerical inputs and saved runs</summary><AdvancedSimulator /></details>}
+    {analysis?.analysisId && (demo || clonalReady) && <details id="simulation-scenarios" className="panel tumour-advanced" open={searchParams.has('scenarios') || undefined}><summary>Advanced numerical inputs and saved runs</summary><AdvancedSimulator /></details>}
   </div>;
 }
 function AdvancedSimulator() {

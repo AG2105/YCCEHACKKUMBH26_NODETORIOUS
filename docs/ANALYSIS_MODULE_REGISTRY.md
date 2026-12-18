@@ -77,7 +77,7 @@ Param's adapters are registered by createProductionRegistry. See PARAM_INTEGRATI
 | pathways | Unit-seed weighted personalized PageRank baseline | Scientific service; bounded STRING/UniProt/Reactome network; genes or annotation prerequisite |
 | prediction | Unavailable | Approved labelled cohort, task, trained model and validated features absent |
 | explainability | Unavailable | Compatible trained model/attribution implementation absent |
-| clonalEvolution | Param infer + phylogeny | Healthy clonal service; one build, positive per-sample purity, local CN, and either supplied multiplicities or read-count-based genotype alternatives; joint profiles additionally need a focus sample and complete locus-by-sample counts |
+| clonalEvolution | Param infer + phylogeny | Healthy clonal service, one build, positive per-sample purity, local CN and supplied or explicitly modeled multiplicities. Joint profiles need a focus sample and at least one sample with complete locus-by-sample counts. Partial samples contribute measured CCFs with null conditional support. |
 | resistanceForecast | Param quantitative assay adapter | Completed clones; explicit drug IDs; matched quantitative observations/evidence for non-null support; otherwise UNKNOWN |
 | simulation | Param research population dynamics | Clones/resistance, explicit disjoint fractions and full valid scenario/rate configuration |
 | clinicalEvidence | Existing stored-profile CIViC pipeline | Variant context; real provider or correctly configured snapshot |

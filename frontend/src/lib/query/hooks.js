@@ -31,6 +31,24 @@ import { useAuth } from '../../features/auth/useAuth';
 import { z } from 'zod';
 
 const ModulesListSchema = z.array(ModuleDescriptorSchema);
+export const CASE_RESEARCH_MODULES = ['tumorResearch', 'clonalEvolution', 'resistanceForecast', 'clinicalEvidence'];
+
+function caseResearchOptions(scope, profileId) {
+  return {
+    queryKey: ['case-research', scope, profileId],
+    queryFn: () => api(`/profiles/${profileId}/analyses`, {
+      method: 'POST',
+      body: { modules: CASE_RESEARCH_MODULES, parameters: { tumorResearch: { network: true } } },
+      schema: AnalysisRunSchema,
+    }),
+    staleTime: Infinity,
+  };
+}
+
+export function useCaseResearchQuery(profileId, enabled) {
+  const scope = useUserScope();
+  return useQuery({ ...caseResearchOptions(scope, profileId), enabled: Boolean(enabled && profileId && scope !== 'anon') });
+}
 
 export function useUserScope() {
   const { user } = useAuth();
@@ -410,10 +428,11 @@ export function useUploadProfileMutation(caseId) {
         schema: ProfileUploadResponseSchema,
       });
     },
-    onSuccess: () => {
+    onSuccess: ({ profile }) => {
       qc.invalidateQueries({ queryKey: queryKeys.caseProfiles(scope, caseId) });
       qc.invalidateQueries({ queryKey: queryKeys.caseDetail(scope, caseId) });
       qc.invalidateQueries({ queryKey: ['cases', scope] });
+      void qc.prefetchQuery(caseResearchOptions(scope, profile.profileId));
     },
   });
 }

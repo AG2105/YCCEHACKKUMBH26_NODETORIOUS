@@ -1,7 +1,28 @@
 """Copy-number adjusted CCF under an explicit clonal copy-number model."""
 import math
 
+from app.core.exceptions import ResourceUnavailable
 from app.schemas.mutation import Mutation
+
+
+def local_copy_number(item, segments):
+    """Resolve a measured local CN and reject conflicting covering measurements."""
+    matches = [
+        segment for segment in segments
+        if segment["sampleId"] == item["sampleId"]
+        and segment["chromosome"].removeprefix("chr") == item["chromosome"].removeprefix("chr")
+        and segment["genomeBuild"] == item["genomeBuild"]
+        and segment["startPosition"] <= item["position"] <= item["endPosition"] <= segment["endPosition"]
+    ]
+    cn = item["totalCopyNumber"]
+    if len(matches) > 1 or cn is None and not matches:
+        raise ResourceUnavailable("Require one unambiguous local copy-number measurement")
+    if not matches:
+        return cn
+    segment_cn = matches[0]["totalCopyNumber"]
+    if cn is not None and not math.isclose(cn, segment_cn, abs_tol=1e-6):
+        raise ValueError("Mutation and segment copy numbers conflict")
+    return segment_cn
 
 
 def estimate(row: Mutation, *, normal_copy_number: float | None = None) -> float:

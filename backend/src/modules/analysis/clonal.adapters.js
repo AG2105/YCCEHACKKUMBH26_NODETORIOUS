@@ -10,6 +10,13 @@ const copyNumberState = z.object({
   mutationMultiplicity: positive.max(20).optional(),
 }).strict();
 const isRecord = value => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+function resistanceDrugIds(profile, configuration) {
+  if (configuration.drugIds?.length) return configuration.drugIds;
+  if (profile.sampleMetadata.length !== 1) return [];
+  const assays = profile.sampleMetadata[0].metadata.quantitativeResponseAssays;
+  if (!Array.isArray(assays)) return [];
+  return [...new Set(assays.map(assay => assay?.drugId).filter(id => typeof id === 'string' && id.trim()))].slice(0, 100);
+}
 const parameters = {
   clonalEvolution: z.object({
     mutationMultiplicity: positive.optional(),
@@ -44,12 +51,23 @@ const parameters = {
 export function configuredClonalProfile(source, configuration = {}) {
   const config = parameters.clonalEvolution.parse(configuration);
   const profile = structuredClone(source);
+  const ids = new Map(profile.mutations.map(mutation => [mutation.mutationId, mutation.sampleId]));
+  if ([config.mutationInputs, config.mutationMultiplicities, config.copyNumberStates]
+    .some(values => Object.keys(values ?? {}).some(id => !ids.has(id)))
+    || Object.entries(config.normalCopyNumbersByMutation ?? {}).some(([sampleId, values]) =>
+      Object.keys(values).some(id => ids.get(id) !== sampleId))) {
+    throw new ExecutionFailure('VALIDATION_ERROR', false);
+  }
   if (profile.sampleMetadata.length !== 1) return profile;
   if (config.tumourPurity !== undefined) profile.sampleMetadata[0].tumourPurity = config.tumourPurity;
-  const ids = new Set(profile.mutations.map(m => m.mutationId));
-  if (Object.keys(config.mutationInputs ?? {}).some(id => !ids.has(id)) || Object.keys(config.mutationMultiplicities ?? {}).some(id => !ids.has(id))) throw new ExecutionFailure('VALIDATION_ERROR', false);
   for (const mutation of profile.mutations) Object.assign(mutation, config.mutationInputs?.[mutation.mutationId] ?? {});
   return profile;
+}
+
+function measuredCounts(mutation) {
+  return Number.isInteger(mutation.totalReadDepth) && mutation.totalReadDepth > 0
+    && Number.isInteger(mutation.alternateReadCount)
+    && mutation.alternateReadCount >= 0 && mutation.alternateReadCount <= mutation.totalReadDepth;
 }
 
 function mutationReady(source, configuration = {}) {
@@ -68,10 +86,11 @@ function mutationReady(source, configuration = {}) {
       const key=[mutation.chromosome,mutation.position,mutation.endPosition,
         mutation.referenceAllele,mutation.alternateAllele].join(':');
       const observed=loci.get(key)??new Set();
-      observed.add(mutation.sampleId);
+      if (measuredCounts(mutation)) observed.add(mutation.sampleId);
       loci.set(key,observed);
     }
-    if (loci.size>5000 || [...loci.values()].some(observed=>observed.size!==sampleIds.size)) return false;
+    if (profile.mutations.length > 10000 || loci.size > 5000
+      || ![...sampleIds].some(id => [...loci.values()].every(observed => observed.has(id)))) return false;
     const builds=new Set(profile.mutations.map(mutation=>mutation.genomeBuild));
     if (builds.size!==1 || profile.sampleMetadata.some(sample=>sample.genomeBuild!==[...builds][0])) return false;
   }
@@ -90,9 +109,11 @@ function mutationReady(source, configuration = {}) {
       && segment.genomeBuild === mutation.genomeBuild
       && segment.startPosition <= mutation.position && segment.endPosition >= mutation.endPosition
     );
-    const cn = mutation.totalCopyNumber ?? (segments.length === 1 ? segments[0].totalCopyNumber : undefined);
     const states=configuration.copyNumberStates?.[mutation.mutationId]
       ??original.copyNumberStates?.[mutation.mutationId];
+    if (!states && (segments.length > 1 || (segments.length === 1 && mutation.totalCopyNumber != null
+      && Math.abs(mutation.totalCopyNumber - segments[0].totalCopyNumber) > 1e-6))) return false;
+    const cn = mutation.totalCopyNumber ?? segments[0]?.totalCopyNumber;
     const advanced=profile.sampleMetadata.length>1 || configuration.inferMultiplicity
       || original.inferMultiplicity || states
       || ['X','Y'].includes(mutation.chromosome.replace(/^chr/i,''));
@@ -104,9 +125,9 @@ function mutationReady(source, configuration = {}) {
         || configuration.normalCopyNumbersByMutation?.[sample.sampleId]?.[mutation.mutationId]!==undefined
         || original.normalCopyNumbersByMutation?.[mutation.mutationId]!==undefined
         || normalForSample?.[mutation.chromosome.replace(/^chr/i,'')]!==undefined;
-      return Number.isInteger(mutation.totalReadDepth) && mutation.totalReadDepth>0
-        && Number.isInteger(mutation.alternateReadCount)
-        && mutation.alternateReadCount>=0 && mutation.alternateReadCount<=mutation.totalReadDepth
+      const missingCounts = mutation.totalReadDepth == null || mutation.totalReadDepth === 0
+        || mutation.alternateReadCount == null;
+      return (measuredCounts(mutation) || (profile.sampleMetadata.length > 1 && missingCounts))
         && (cn!==null && cn!==undefined || states!==undefined) && hasSexCopyNumber;
     }
     const ccf = mutation.vaf * (sample.tumourPurity * cn + (1 - sample.tumourPurity) * 2) / (sample.tumourPurity * multiplicity);
@@ -221,14 +242,19 @@ export function registerClonalAdapters(registry, { client = createClonalClient()
     'clonalEvolution',
     [],
     [],
-    async ({profile, configuration}) => ({...await checkedReadiness(client, mutationReady(profile, configuration)), missingPrerequisites: ['consistent VAF, purity, copy number and multiplicity (CCF in [0,1])']}),
+    async ({profile, configuration}) => ({
+      ...await checkedReadiness(client, mutationReady(profile, configuration)),
+      missingPrerequisites: profile.sampleMetadata.length > 1
+        ? ['at least one complete locus-by-sample count column, focus sample, consistent purity, copy number and multiplicity']
+        : ['consistent VAF, purity, copy number and multiplicity (CCF in [0,1])'],
+    }),
     async context => {
       const config = parameters.clonalEvolution.parse(context.configuration);
       const profile = prepareClonalProfile(context.profile, config);
     const request = { schemaVersion:'1.0.0', analysisId:context.analysisId, profile };
     const options = { signal:context.signal };
     let result = await client.call('clonality', request, options);
-    if (config.reconstructPhylogeny) {
+    if (config.reconstructPhylogeny && !result.phylogenyDiagnostics) {
       result = await client.call('phylogeny', {...request, clonalResult:result}, options);
     }
     if (config.mutationMultiplicity !== undefined) {
@@ -253,12 +279,11 @@ export function registerClonalAdapters(registry, { client = createClonalClient()
     return client.call('jointReport', { schemaVersion:'1.0.0', analysisId, profile:prepared }, options);
   };
   register('resistanceForecast', ['clonalEvolution'], ['clinicalEvidence'],
-    ({configuration}) => ({ready:Array.isArray(configuration.drugIds)
-      && configuration.drugIds.length > 0, reason:'MISSING_INPUT_FIELDS'}),
+    ({profile, configuration}) => ({ready:resistanceDrugIds(profile, configuration).length > 0, reason:'MISSING_INPUT_FIELDS'}),
     context => client.call('resistance', {
       schemaVersion:'1.0.0', analysisId:context.analysisId, profile:context.profile,
       clonalResult:dependency(context,'clonalEvolution'),
-      drugIds:context.configuration.drugIds,
+      drugIds:resistanceDrugIds(context.profile, context.configuration),
       clinicalEvidence:context.dependencyArtifacts.clinicalEvidence
         ? dependency(context,'clinicalEvidence') : [],
     }, {signal:context.signal}));

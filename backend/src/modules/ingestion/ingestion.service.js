@@ -87,6 +87,19 @@ export async function normalizeMutationFile(input, options={}) {
     requireValue(validateContract('SampleMetadata',metadata).valid,'Invalid sample metadata');
     return metadata;
   });
+  if (sampleMetadata.length === 1 && !sampleMetadata[0].metadata.med03 && selectedRows.length) {
+    const explicitlySomatic = file.format === 'MAF'
+      ? selectedRows.every(entry => !entry.malformed && optional(entry.row.Mutation_Status)?.toLowerCase() === 'somatic')
+      : parsed.samples.length === 1 && /^##INFO=<ID=SOMATIC,Number=0,Type=Flag(?:,|>)/m.test(parsed.header)
+        && selectedRows.every(entry => !entry.malformed && entry.text.split('\t')[7].split(';').includes('SOMATIC'));
+    if (explicitlySomatic) {
+      const marker = file.format === 'MAF' ? 'Mutation_Status' : 'INFO/SOMATIC';
+      sampleMetadata[0].metadata = {
+        ...sampleMetadata[0].metadata,
+        med03: { somaticOnly: true, provenance: `${file.format} ${marker} in ${file.fileId}` },
+      };
+    }
+  }
   const warnings=[{code:'REFERENCE_UNVERIFIED',message:'No reference FASTA supplied. REF validation and indel left alignment remain unresolved.'}];
   const {anchored,unavailable}=file.format==='MAF'?await mafAnchors(selectedRows,build):{anchored:new Map(),unavailable:false};
   if(unavailable)warnings.push({code:'INDEL_ANCHOR_UNAVAILABLE',message:'Some native MAF indels could not be anchored using the indexed reference.'});

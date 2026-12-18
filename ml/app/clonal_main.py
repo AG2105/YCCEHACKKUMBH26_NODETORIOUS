@@ -9,7 +9,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from app.core.constants import VERSION
-from app.core.exceptions import ResourceUnavailable
+from app.core.exceptions import MissingJointObservations, ResourceUnavailable
 from app.services.clonal_analysis import infer, phylogeny, resistance
 from app.services.clonal_simulation import simulate
 from app.services.contract_validation import validate
@@ -33,6 +33,8 @@ async def correlation(request: Request, call_next):
 async def error(request: Request, exc: Exception):
     if isinstance(exc, ResourceUnavailable):
         status, code, message = 503, "SERVICE_UNAVAILABLE", "Required biological input unavailable"
+        if isinstance(exc, MissingJointObservations):
+            message = "Joint clustering needs at least one sample with alternate counts and positive depth at every represented locus."
     elif isinstance(exc, (ValueError, RequestValidationError)):
         status, code, message = 422, "VALIDATION_ERROR", "Invalid or unsupported biological input"
     else:

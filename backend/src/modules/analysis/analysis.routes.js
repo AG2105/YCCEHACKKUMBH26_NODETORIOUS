@@ -40,7 +40,7 @@ export function analysisRoutes(options={}){
   const profile=await service.profiles.getCanonicalMutationProfile(run.profileId,{maxRecords:service.settings.ANALYSIS_PROFILE_MAX_RECORDS,maxBytes:service.settings.ANALYSIS_PROFILE_MAX_BYTES});
   const report=await entry.jointReport({analysisId:canonical.result.analysisId,configuration:canonical.clonalInputs,profile});
   assertInput(report,'Joint diagnostics require a joint clonality run',404,'NOT_FOUND');
-  assertInput(digest(report.result.clones)===digest(canonical.result.data.clones),'Joint diagnostics differ from the stored result',409,'VALIDATION_ERROR');
+  assertInput(digest([report.result.clones,report.result.alternativeTrees])===digest([canonical.result.data.clones,canonical.result.data.alternativeTrees]),'Joint diagnostics differ from the stored result',409,'VALIDATION_ERROR');
   delete report.result;
   return report;
  }));

@@ -1,5 +1,6 @@
 """Conditional read-count uncertainty under a fixed purity/CN/multiplicity model."""
 import numpy as np
+from scipy.special import betainc, betaincinv
 from scipy.stats import beta
 
 
@@ -21,3 +22,10 @@ def ccf_interval(
         alternate_count + .5, depth - alternate_count + .5,
     )
     return tuple(float(value * scale) for value in quantiles)
+
+
+def physical_ccf_draws(alternate_count, depth, scale, rng, size):
+    """Draw the Jeffreys VAF distribution conditional on a physical CCF."""
+    a, b = alternate_count + .5, depth - alternate_count + .5
+    mass = betainc(a, b, min(1.0, 1.0 / scale))
+    return betaincinv(a, b, rng.random(size) * mass) * scale

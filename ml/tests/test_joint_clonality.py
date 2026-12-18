@@ -2,11 +2,10 @@ from copy import deepcopy
 
 import numpy as np
 import pytest
-from test_clones import profile_request
-
 from app.services.clonal_analysis import infer, phylogeny
 from app.services.contract_validation import validate
 from app.services.joint_clonality import forests, observation, report
+from test_clones import profile_request
 
 
 def joint():
@@ -45,6 +44,10 @@ def test_joint_crossing_and_api(clonal_client):
     assert r["result"]["alternativeTrees"][0]["edges"] == []
     assert infer(req) == r["result"]
     assert phylogeny(dict(req, clonalResult=r["result"])) == r["result"]
+    mismatched = deepcopy(r["result"])
+    mismatched["alternativeTrees"].clear()
+    with pytest.raises(ValueError, match="reproducible clustering"):
+        phylogeny(dict(req, clonalResult=mismatched))
     from test_clonal_api import post
     status, body, _ = post(clonal_client, "/clonality/joint-report", req)
     assert status == 200, body
@@ -55,8 +58,42 @@ def test_joint_crossing_and_api(clonal_client):
 def test_missing_calls_are_not_absence():
     req = joint()
     req["profile"]["mutations"].pop()
-    with pytest.raises(Exception, match="every locus"):
-        report(req)
+    output = report(req)
+    result = output["result"]
+    validate("ClonalResult", result)
+    diag = result["phylogenyDiagnostics"]
+    assert sum(row["missingMutations"] for row in diag["prevalences"]) == 1
+    assert any(obs.get("missingReason") == "LOCUS_UNOBSERVED" and obs["mutationId"] is None
+               for locus in output["observations"] for obs in locus)
+    assert diag["topologySupport"] and all(row["conditionalSupport"] is None for row in diag["topologySupport"])
+    assert all(clone["exclusivePopulationFraction"] is None for clone in result["clones"])
+
+
+def test_no_complete_sample_is_unavailable_over_api(clonal_client):
+    from test_clonal_api import post
+
+    req = joint()
+    req["profile"]["mutations"].pop()
+    req["profile"]["mutations"].pop(0)
+    status, body, _ = post(clonal_client, "/clonality/joint-report", req)
+    assert status == 503
+    assert "at least one sample" in body["error"]["message"]
+
+
+def test_missing_whole_clone_sample_prevalence_is_null():
+    req = joint()
+    req["profile"]["mutations"] = [
+        item for item in req["profile"]["mutations"]
+        if not (item["sampleId"] == "b" and item["position"] >= 112)
+    ]
+    # Keep exact cluster CCFs and still report the absent sample prevalence.
+    result = report(req)["result"]
+    validate("ClonalResult", result)
+    rows = result["phylogenyDiagnostics"]["prevalences"]
+    missing = next(row for row in rows if row["observedMutations"] == 0)
+    assert missing["cellularPrevalence"] is None and missing["interval"] is None
+    support = result["phylogenyDiagnostics"]["topologySupport"]
+    assert support and all(row["pointFeasible"] is None and row["conditionalSupport"] is None for row in support)
 
 
 def test_genotype_and_sex_cn():
@@ -134,6 +171,15 @@ def test_identity_conflicts():
     req = joint()
     req["profile"]["mutations"][0]["vaf"] = .01
     with pytest.raises(ValueError, match="VAF"):
+        report(req)
+
+
+def test_multiplicity_exceeding_copy_number_rejected():
+    req = joint()
+    sample = req["profile"]["sampleMetadata"][0]
+    item = req["profile"]["mutations"][0]
+    sample["metadata"]["clonality"]["mutationMultiplicities"][item["mutationId"]] = 3
+    with pytest.raises(ValueError, match="Invalid biological parameter"):
         report(req)
 
 

@@ -1,12 +1,12 @@
 """Conditional joint inference using discrete CCF likelihoods and feasible forests."""
-from itertools import product
-
 import numpy as np
 from scipy.special import logsumexp
 from scipy.stats import binom
 from sklearn.mixture import GaussianMixture
 
-from app.core.exceptions import ResourceUnavailable
+from app.core.exceptions import MissingJointObservations, ResourceUnavailable
+from app.engines.clonal.ccf import local_copy_number
+from app.engines.clonal.phylogeny import DRAW_COUNT, annotate, enumerate_forests
 from app.services.clonal_config import clonality_config, mapping_setting
 
 GRID = np.linspace(0, 1, 501)
@@ -27,24 +27,16 @@ def observation(item, sample, segments):
     if chrom in ("X", "Y"):
         normal_copy_numbers = mapping_setting(config, "normalCopyNumbers")
         normal_by_mutation = mapping_setting(config, "normalCopyNumbersByMutation")
-        normal = normal_copy_numbers.get(chrom)
+        normal = normal_by_mutation.get(item["mutationId"], normal_copy_numbers.get(chrom))
         if normal is None:
             raise ResourceUnavailable("Explicit normal X/Y copy number required; PAR loci need locus overrides")
-        normal = normal_by_mutation.get(item["mutationId"], normal)
     else:
         normal = 2
     normal = numeric(normal, 0, 4)
     copy_number_states = mapping_setting(config, "copyNumberStates")
     states = copy_number_states.get(item["mutationId"])
     if states is None:
-        cn = item["totalCopyNumber"]
-        if cn is None:
-            matches = [s for s in segments if s["sampleId"] == sample["sampleId"]
-                       and s["chromosome"] == item["chromosome"] and s["genomeBuild"] == item["genomeBuild"]
-                       and s["startPosition"] <= item["position"] <= item["endPosition"] <= s["endPosition"]]
-            if len(matches) != 1:
-                raise ResourceUnavailable("Unambiguous local copy number required")
-            cn = matches[0]["totalCopyNumber"]
+        cn = local_copy_number(item, segments)
         states = [{"fraction": 1, "totalCopyNumber": cn}]
     if (not isinstance(states, list) or not states or len(states) > 16
             or any(not isinstance(state, dict)
@@ -79,8 +71,10 @@ def observation(item, sample, segments):
     if not mults or min(mults) <= 0:
         raise ValueError("Mutation-bearing copies required")
     depth, alt = item["totalReadDepth"], item["alternateReadCount"]
-    if any(isinstance(v, bool) or not isinstance(v, int) for v in (depth, alt)) or not 0 <= alt <= depth or depth <= 0:
-        raise ResourceUnavailable("Positive depth and alternate counts required")
+    if depth is None or alt is None or depth == 0:
+        raise MissingJointObservations("Require positive depth and an explicit alternate count at every locus")
+    if any(isinstance(v, bool) or not isinstance(v, int) for v in (depth, alt)) or not 0 <= alt <= depth:
+        raise ValueError("Invalid allele counts")
     if item["vaf"] is not None and abs(item["vaf"]-alt/depth) > .5/depth+1e-6:
         raise ValueError("VAF conflicts with allele counts")
     if item["filters"] and item["filters"] != ["PASS"]:
@@ -104,39 +98,9 @@ def observation(item, sample, segments):
 
 
 def forests(centers, maximum=128):
-    if (centers.ndim != 2 or not 1 <= len(centers) <= 7 or maximum < 1
-            or not np.isfinite(centers).all() or (centers < 0).any() or (centers > 1).any()):
-        raise ValueError("Require bounded finite clone-by-sample prevalences")
-    k = len(centers)
-    choices = [[-1]+[p for p in range(k) if p != child and np.all(centers[p] >= centers[child]-1e-8)]
-               for child in range(k)]
-    accepted = []
-    tested = 0
-    for parents in product(*choices):
-        tested += 1
-        if tested > 50000:
-            return accepted, True
-        cyclic = False
-        for child in range(k):
-            seen, p = set(), child
-            while p != -1:
-                if p in seen:
-                    cyclic = True
-                    break
-                seen.add(p)
-                p = parents[p]
-            if cyclic:
-                break
-        if cyclic:
-            continue
-        if any(np.any(centers[[i for i,p in enumerate(parents) if p == parent]].sum(axis=0)
-                      > (np.ones(centers.shape[1]) if parent == -1 else centers[parent])+1e-8)
-               for parent in range(-1, k)):
-            continue
-        accepted.append(list(parents))
-        if len(accepted) > maximum:
-            return accepted[:maximum], True
-    return accepted, False
+    """Exact point feasibility retained for existing callers."""
+    accepted, truncated, _ = enumerate_forests(centers, centers, maximum=maximum)
+    return accepted, truncated
 
 
 def cluster_vectors(x, seed=42):
@@ -157,7 +121,7 @@ def report(request, seed=42):
     if len(profile["mutations"]) > 10000:
         raise ValueError("Joint inference supports at most 10000 locus-sample observations")
     if not 1 <= len(samples) <= 16 or len({s["sampleId"] for s in samples}) != len(samples):
-        raise ValueError("Require 1–16 distinct samples")
+        raise ValueError("Require 1â€“16 distinct samples")
     focus = configs[samples[0]["sampleId"]].get("focusSampleId")
     if focus is None and len(samples) == 1:
         focus = samples[0]["sampleId"]
@@ -179,87 +143,89 @@ def report(request, seed=42):
         group = table.setdefault(key, {})
         if item["sampleId"] in group:
             raise ValueError("Duplicate locus observation")
-        group[item["sampleId"]] = observation(item, sample, profile["copyNumberSegments"])
+        try:
+            group[item["sampleId"]] = observation(item, sample, profile["copyNumberSegments"])
+        except MissingJointObservations:
+            group[item["sampleId"]] = {"mutationId": item["mutationId"], "missingReason": "READ_COUNTS_UNAVAILABLE"}
     if len(builds) != 1 or not table or len(table) > 5000:
-        raise ValueError("Require one build and 1–5000 loci")
-    if any(set(group) != {s["sampleId"] for s in samples} for group in table.values()):
-        raise ResourceUnavailable("Require explicit counts at every locus in every sample; missing calls are not zero")
-    observations = [[group[s["sampleId"]] for s in samples] for _,group in sorted(table.items())]
-    x = np.array([[o["mean"] for o in locus] for locus in observations])
-    labels = cluster_vectors(x, seed)
-    groups = sorted(set(labels), key=lambda k:tuple(-x[labels == k].mean(axis=0)))
-    centers = np.array([x[labels == k].mean(axis=0) for k in groups])
-    trees, truncated = forests(centers)
+        raise ValueError("Require one build and 1â€“5000 loci")
+    sample_ids = [sample["sampleId"] for sample in samples]
+    observations = [
+        [group.get(sample_id, {"mutationId": None, "missingReason": "LOCUS_UNOBSERVED"})
+         for sample_id in sample_ids]
+        for _, group in sorted(table.items())
+    ]
+    x = np.array([[obs.get("mean", np.nan) for obs in locus] for locus in observations])
+    complete_samples = np.isfinite(x).all(axis=0)
+    if not complete_samples.any():
+        raise MissingJointObservations("Require a measured observation at every locus in at least one sample")
+    features = x if complete_samples.all() else x[:, complete_samples]
+    labels = cluster_vectors(features, seed)
+    groups = sorted(set(labels), key=lambda label: tuple(-features[labels == label].mean(axis=0)))
+    centers = np.full((len(groups), len(samples)), np.nan)
+    centers[:, complete_samples] = [features[labels == label].mean(axis=0) for label in groups]
+    draws = np.full((*centers.shape, DRAW_COUNT), np.nan)
     rng = np.random.default_rng(seed)
-    support = np.zeros(len(trees))
-    intervals = [[] for _ in groups]
-    for _ in range(128):
-        draw = np.array([[rng.choice(GRID, p=o["posterior"]) for o in locus] for locus in observations])
-        means = np.array([draw[labels == k].mean(axis=0) for k in groups])
-        for i,row in enumerate(means):
-            intervals[i].append(row)
-        for i,parents in enumerate(trees):
-            valid = all(np.all(means[[j for j,p in enumerate(parents) if p == parent]].sum(axis=0)
-                              <= (np.ones(len(samples)) if parent == -1 else means[parent])+1e-8)
-                        for parent in range(-1,len(groups)))
-            support[i] += valid/128
-    focus_index = [s["sampleId"] for s in samples].index(focus)
-    unique = len(trees) == 1 and not truncated
-    unique_tree = trees[0] if unique else None
+    observed_counts = {}
     clones = []
-    for i,k in enumerate(groups):
-        parent = unique_tree[i] if unique_tree is not None else None
-        exclusive = None
-        if unique_tree is not None:
-            children = [j for j, candidate in enumerate(unique_tree) if candidate == i]
-            exclusive = centers[i]-centers[children].sum(axis=0)
+    focus_index = sample_ids.index(focus)
+    for index, label in enumerate(groups):
+        members = [locus for locus, member in zip(observations, labels, strict=True) if member == label]
+        for sample_index in range(len(samples)):
+            measured = [locus[sample_index] for locus in members if "posterior" in locus[sample_index]]
+            observed_counts[index, sample_index] = (len(measured), len(members) - len(measured))
+            if not measured:
+                continue
+            if not complete_samples[sample_index]:
+                centers[index, sample_index] = np.mean([obs["mean"] for obs in measured])
+            sample_draws = np.zeros(DRAW_COUNT)
+            for obs in measured:
+                grid_indices = np.searchsorted(np.cumsum(obs["posterior"]), rng.random(DRAW_COUNT))
+                sample_draws += GRID[grid_indices.clip(0, len(GRID) - 1)]
+            draws[index, sample_index] = sample_draws / len(measured)
+        prevalence = centers[index, focus_index]
         clones.append({
-            "cloneId": f"clone-{i+1}",
-            "parentCloneId": f"clone-{parent+1}" if parent is not None and parent >= 0 else None,
-            "cellularPrevalence": float(centers[i,focus_index]),
-            "exclusivePopulationFraction": (
-                float(max(0,exclusive[focus_index])) if exclusive is not None else None
-            ),
-            "classification": (
-                "BRANCH" if parent is not None and parent >= 0 else "UNRESOLVED"
-            ),
+            "cloneId": f"clone-{index + 1}",
+            "parentCloneId": None,
+            "cellularPrevalence": float(prevalence) if np.isfinite(prevalence) else None,
+            "exclusivePopulationFraction": None,
+            "classification": "UNRESOLVED",
             "confidence": None,
-            "mutationIds": [
-                o["mutationId"] for j,locus in enumerate(observations) if labels[j] == k for o in locus
-            ],
+            "mutationIds": [obs["mutationId"] for locus in members for obs in locus if obs["mutationId"] is not None],
         })
-    if not trees:
-        topology_warning = {
-            "code": "NO_FEASIBLE_TOPOLOGY",
-            "message": "No candidate forest satisfies the supplied sample prevalences and infinite-sites constraints",
-        }
-    elif truncated:
-        topology_warning = {
-            "code": "TREE_ENUMERATION_TRUNCATED",
-            "message": "Candidate forest enumeration reached its bound; no arbitrary tree selected",
-        }
-    else:
-        topology_warning = {
-            "code": "JOINT_ENUMERATION",
-            "message": "Candidate forests remain conditional; no arbitrary tree selected",
-        }
-    canonical = {"schemaVersion": "1.0.0", "analysisId": request["analysisId"], "clones": clones,
-                 "alternativeTrees": [{"treeId": f"joint-{i+1}", "confidence": None,
-                    "edges": [{"parentCloneId": f"clone-{p+1}", "childCloneId": f"clone-{j+1}"}
-                              for j,p in enumerate(parents) if p >= 0]} for i,parents in enumerate(trees)],
-                 "reconstructionConfidence": None,
-                 "assumptions": ["Joint GMM clusters posterior-mean CCF across samples",
-                    "Projection uses focus sample "+focus,
-                    "Uniform discrete genotype and CCF priors, fixed purity and supplied CN states",
-                    "CN-state fractions are independent of mutation carrier status; state-specific multiplicities define expected mutant copies per state",
-                    "Infinite sites and sum constraints; uncertainty conditions on fixed cluster membership"],
-                 "warnings": [{"code": "CONDITIONAL_JOINT_INFERENCE",
-                    "message": "Feasible topology support is not calibrated biological ancestry confidence"},
-                    topology_warning]}
-    return {"result": canonical, "focusSampleId": focus,
-            "sampleIds": [s["sampleId"] for s in samples],
-            "prevalences": centers.tolist(),
-            "intervals": [np.quantile(values,[.025,.975],axis=0).tolist() for values in intervals],
-            "topologyConditionalSupport": support.tolist(), "truncated": truncated,
-            "observations": [[{k:v for k,v in o.items() if k != "posterior"} for o in locus] for locus in observations],
-            "clinicalValidation": False}
+    canonical = annotate({
+        "schemaVersion": "1.0.0", "analysisId": request["analysisId"], "clones": clones,
+        "alternativeTrees": [], "reconstructionConfidence": None,
+        "assumptions": [
+            "Joint GMM fits mean CCF vectors from complete sample columns; measured CCFs from all samples constrain topology",
+            "Projection uses focus sample " + focus,
+            "Binomial reads on a uniform physical CCF grid with equal prior weight per multiplicity alternative",
+            "Purity, normal copy number, and tumour CN states and fractions are fixed",
+            "CN-state fractions are independent of mutation carrier status; state-specific multiplicities define expected mutant copies",
+            "Topology support is the fraction of joint draws satisfying infinite-sites constraints in every sample; it is not ancestry confidence",
+        ],
+        "warnings": [{
+            "code": "CONDITIONAL_JOINT_INFERENCE",
+            "message": "Cluster and model uncertainty are not included; biological ancestry remains unvalidated.",
+        }],
+    }, sample_ids=sample_ids, focus=focus_index, centers=centers, draws=draws,
+       method="joint-binomial-grid", tree_prefix="joint", observed_counts=observed_counts)
+    diagnostics = canonical["phylogenyDiagnostics"]
+    sample_rows = [diagnostics["prevalences"][start:start + len(samples)]
+                   for start in range(0, len(diagnostics["prevalences"]), len(samples))]
+    return {
+        "result": canonical, "focusSampleId": focus, "sampleIds": sample_ids,
+        "prevalences": [[row["cellularPrevalence"] for row in rows] for rows in sample_rows],
+        "intervals": [
+            [[row["interval"][bound] if row["interval"] is not None else None for row in rows]
+             for bound in range(2)] for rows in sample_rows
+        ],
+        "topologyConditionalSupport": [row["conditionalSupport"] for row in diagnostics["topologySupport"]],
+        "truncated": diagnostics["enumerationTruncated"],
+        "observations": [
+            [{k: v for k, v in obs.items() if k != "posterior"} for obs in locus]
+            for locus in observations
+        ],
+        "multiplicityWeighting": "Equal discrete prior across allowed multiplicities; binomial likelihood integrated over the uniform physical CCF grid",
+        "clinicalValidation": False,
+    }

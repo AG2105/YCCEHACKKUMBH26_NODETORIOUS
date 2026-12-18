@@ -19,6 +19,24 @@ const normalize=(name,options={})=>normalizeMutationFile(input(name),options);
 describe('mutation ingestion',()=>{
  it.each(['standard.maf','reordered.maf','minimal.maf'])('normalizes %s',async name=>{const r=await normalize(name,{genomeBuild:'hg38'});expect(r.profile.mutations[0].vaf).toBe(name==='minimal.maf'?null:0.2);expect(validateContract('MutationProfile',r.profile).valid).toBe(true);});
  it('recovers bad rows and unresolved MAF indels',async()=>{for(const name of ['malformed.maf','indels.maf']){const r=await normalize(name);expect(r.quality.rejectedRows).toBe(1);expect(r.quality.acceptedRows).toBe(1);}});
+ it('uses explicit somatic file markers for MED-03 provenance', async () => {
+  const maf=await readFile(new URL('standard.maf',dir),'utf8');
+  const marked=maf.trimEnd().split(/\r?\n/).map(line=>line.startsWith('#')
+   ?line:`${line}\t${line.startsWith('Hugo_Symbol\t')?'Mutation_Status':'Somatic'}`).join('\n');
+  const result=await normalizeMutationFile({name:'marked.maf',buffer:Buffer.from(marked)});
+  expect(result.profile.sampleMetadata[0].metadata.med03).toMatchObject({somaticOnly:true,provenance:expect.stringContaining('Mutation_Status')});
+  expect((await normalize('standard.maf')).profile.sampleMetadata[0].metadata.med03).toBeUndefined();
+  const vcf=await readFile(new URL('standard.vcf',dir),'utf8');
+  const markedVcf=vcf.trimEnd().split(/\r?\n/).map(line=>{
+   if(line.startsWith('#CHROM'))return `##INFO=<ID=SOMATIC,Number=0,Type=Flag,Description="Somatic">\n${line}`;
+   if(line.startsWith('#'))return line;
+   const fields=line.split('\t');
+   fields[7]='SOMATIC';
+   return fields.join('\t');
+  }).join('\n');
+  const flagged=await normalizeMutationFile({name:'marked.vcf',buffer:Buffer.from(markedVcf)});
+  expect(flagged.profile.sampleMetadata[0].metadata.med03).toMatchObject({somaticOnly:true,provenance:expect.stringContaining('INFO/SOMATIC')});
+ });
  it('deduplicates stable variants and retains sources',async()=>{const r=await normalize('duplicates.maf');expect(r.profile.mutations).toHaveLength(1);expect(r.provenance).toHaveLength(2);expect(r.quality.duplicateRecords).toBe(1);expect(r.profile.mutations[0].mutationId).toBe((await normalize('standard.maf')).profile.mutations[0].mutationId);});
  it('detects fields and sample IDs',async()=>{const r=await inspectMutationFile(input('multi-sample.vcf'));expect(r.sampleIds).toHaveLength(2);expect(r.processingOptions.explicitSelectionRequired).toBe(true);});
  it('requires multi-sample selection and isolates read counts',async()=>{await expect(normalize('multi-sample.vcf')).rejects.toThrow('explicit tumour');const r=await normalize('multi-sample.vcf',{selectedSample:'SYNTHETIC_N'});expect(r.profile.mutations[0].vaf).toBe(0);});

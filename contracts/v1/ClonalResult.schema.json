@@ -159,6 +159,64 @@
         "additionalProperties": false
       }
     },
+    "phylogenyDiagnostics": {
+      "description": "Optional tree feasibility report. Conditional support is the fraction of modeled read-count draws obeying the constraints for this tree with fixed memberships. Support is not normalized across trees.",
+      "type": "object",
+      "properties": {
+        "method": { "enum": ["single-sample-jeffreys", "joint-binomial-grid"] },
+        "focusSampleId": { "type": "string", "minLength": 1 },
+        "prevalences": {
+          "type": "array",
+          "maxItems": 112,
+          "items": {
+            "type": "object",
+            "properties": {
+              "cloneId": { "type": "string", "minLength": 1 },
+              "sampleId": { "type": "string", "minLength": 1 },
+              "cellularPrevalence": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+              "observedMutations": { "type": "integer", "minimum": 0 },
+              "missingMutations": { "type": "integer", "minimum": 0 },
+              "interval": {
+                "type": ["array", "null"],
+                "items": { "type": "number", "minimum": 0, "maximum": 1 },
+                "minItems": 2,
+                "maxItems": 2
+              }
+            },
+            "required": ["cloneId", "sampleId", "cellularPrevalence", "interval"],
+            "additionalProperties": false
+          }
+        },
+        "topologySupport": {
+          "type": "array",
+          "maxItems": 128,
+          "items": {
+            "type": "object",
+            "properties": {
+              "treeId": { "type": "string", "minLength": 1 },
+              "pointFeasible": { "type": ["boolean", "null"] },
+              "conditionalSupport": { "type": ["number", "null"], "minimum": 0, "maximum": 1 }
+            },
+            "required": ["treeId", "pointFeasible", "conditionalSupport"],
+            "additionalProperties": false
+          }
+        },
+        "drawCount": { "type": "integer", "minimum": 0, "maximum": 128 },
+        "enumerationTruncated": { "type": "boolean" },
+        "rejections": {
+          "type": "object",
+          "properties": {
+            "parentPrevalenceEdges": { "type": "integer", "minimum": 0 },
+            "childSumsOrExclusiveFractions": { "type": "integer", "minimum": 0 },
+            "rootMass": { "type": "integer", "minimum": 0 },
+            "cycles": { "type": "integer", "minimum": 0 }
+          },
+          "additionalProperties": false
+        }
+      },
+      "required": ["method", "focusSampleId", "prevalences", "topologySupport", "drawCount", "enumerationTruncated", "rejections"],
+      "additionalProperties": false
+    },
     "assumptions": {
       "type": "array",
       "items": {
