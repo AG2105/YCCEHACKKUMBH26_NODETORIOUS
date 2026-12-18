@@ -1,3 +1,4 @@
+import { MlClient } from './ml.js';
 import { Buffer } from 'node:buffer';
 import { validateContract } from '../contracts/validator.js';
 import { ExecutionFailure } from '../modules/analysis/state.js';
@@ -20,7 +21,11 @@ export function createClonalClient({
       || !Number.isInteger(timeoutMs) || timeoutMs <= 0) {
     throw new Error('Invalid clonal client configuration');
   }
+  const handshake = new MlClient(baseUrl, {
+    fetchImpl, expectedService:'clonal-ml', expectedVersion:'0.1.0', timeoutMs,
+  });
   return {
+    health: options => handshake.health(options),
     async call(operation, payload, { signal, requestId } = {}) {
       const route = routes[operation];
       if (!route || !validateContract(route[1], payload).valid) {

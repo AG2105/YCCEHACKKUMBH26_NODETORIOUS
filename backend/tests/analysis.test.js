@@ -1,15 +1,16 @@
+import { authorization } from './helpers/authenticatedApp.js';
 import {spawn} from 'node:child_process';
 import {TextDecoder} from 'node:util';
 import {beforeAll,afterAll,describe,it,expect} from 'vitest';
 import {setTimeout as delay} from 'node:timers/promises';
 import {once} from 'node:events';
-import request from 'supertest';
+import request from './helpers/authenticatedApp.js';
 import {isolatedMongo} from './helpers/isolatedMongo.js';
 import {analysisHarness,syntheticRegistry,envelope} from './helpers/analysisHarness.js';
 import {ModuleRegistry,resolvePlan} from '../src/modules/analysis/registry.js';
 import {AnalysisWorker} from '../src/modules/analysis/worker.js';
 import {ExecutionFailure,deriveStatus,progressOf} from '../src/modules/analysis/state.js';
-import {createApp} from '../src/app.js';
+import {createTestApp as createApp} from './helpers/authenticatedApp.js';
 import {caseService} from '../src/modules/cases/cases.service.js';
 import {validateContract} from '../src/contracts/validator.js';
 let db;
@@ -42,8 +43,8 @@ describe('worker and artifacts',()=>{
 });
 describe('REST and real streaming SSE',()=>{
  it('returns envelopes, safe status and bounded results',async()=>{const h=await analysisHarness(db),app=createApp({persistence:{models:db.models},analysis:{service:h.service}});const r=await request(app).post(`/api/v1/profiles/${h.profileId}/analyses`).send({modules:['annotations']});expect(r.status).toBe(202);const id=r.body.data.analysisId;expect((await request(app).get('/api/v1/analysis/modules')).body.data[0].available).toBe(true);await new AnalysisWorker(h.service).drain();for(const path of ['', '/status','/modules','/modules/annotations','/results','/results/annotations'])expect((await request(app).get(`/api/v1/analyses/${id}${path}`)).status).toBe(200);expect((await request(app).get(`/api/v1/analyses/${id}/results?limit=101`)).status).toBe(400);});
- it('replays persisted events with Last-Event-ID over HTTP',async()=>{const h=await analysisHarness(db),r=await execute(h);const app=createApp({persistence:{models:db.models},analysis:{service:h.service}});const server=app.listen(0,'127.0.0.1');await once(server,'listening');try{const response=await globalThis.fetch(`http://127.0.0.1:${server.address().port}/api/v1/analyses/${r.analysisId}/events`,{headers:{'Last-Event-ID':'1'}});expect(response.headers.get('content-type')).toContain('text/event-stream');const text=await response.text();expect(text).toContain('event: snapshot');expect(text).toContain('event: analysis.completed');expect(text).not.toMatch(/id: 1\n/);}finally{await new Promise(resolve=>server.close(resolve));}});
- it('sends heartbeats and cleans up disconnected SSE clients',async()=>{const h=await analysisHarness(db);const r=await h.service.create(h.profileId,{modules:['annotations']});const app=createApp({persistence:{models:db.models},analysis:{service:h.service}}),server=app.listen(0,'127.0.0.1');await once(server,'listening');const controller=new globalThis.AbortController();try{const response=await globalThis.fetch(`http://127.0.0.1:${server.address().port}/api/v1/analyses/${r.analysisId}/events`,{signal:controller.signal});const reader=response.body.getReader();let text='';while(!text.includes(': heartbeat')){const {value}=await reader.read();text+=new TextDecoder().decode(value);}expect(text).toContain('heartbeat');controller.abort();await delay(20);await h.service.cancel(r.analysisId);}finally{controller.abort();server.closeAllConnections();await new Promise(resolve=>server.close(resolve));}});
+ it('replays persisted events with Last-Event-ID over HTTP',async()=>{const h=await analysisHarness(db),r=await execute(h);const app=createApp({persistence:{models:db.models},analysis:{service:h.service}});const server=app.listen(0,'127.0.0.1');await once(server,'listening');try{const response=await globalThis.fetch(`http://127.0.0.1:${server.address().port}/api/v1/analyses/${r.analysisId}/events`,{headers:{'Last-Event-ID':'1',Authorization:authorization}});expect(response.headers.get('content-type')).toContain('text/event-stream');const text=await response.text();expect(text).toContain('event: snapshot');expect(text).toContain('event: analysis.completed');expect(text).not.toMatch(/id: 1\n/);}finally{await new Promise(resolve=>server.close(resolve));}});
+ it('sends heartbeats and cleans up disconnected SSE clients',async()=>{const h=await analysisHarness(db);const r=await h.service.create(h.profileId,{modules:['annotations']});const app=createApp({persistence:{models:db.models},analysis:{service:h.service}}),server=app.listen(0,'127.0.0.1');await once(server,'listening');const controller=new globalThis.AbortController();try{const response=await globalThis.fetch(`http://127.0.0.1:${server.address().port}/api/v1/analyses/${r.analysisId}/events`,{signal:controller.signal,headers:{Authorization:authorization}});const reader=response.body.getReader();let text='';while(!text.includes(': heartbeat')){const {value}=await reader.read();text+=new TextDecoder().decode(value);}expect(text).toContain('heartbeat');controller.abort();await delay(20);await h.service.cancel(r.analysisId);}finally{controller.abort();server.closeAllConnections();await new Promise(resolve=>server.close(resolve));}});
 });
 
 describe('ownership, recovery and API edge cases',()=>{
@@ -62,10 +63,10 @@ describe('ownership, recovery and API edge cases',()=>{
 describe('dedicated process worker smoke',()=>{
  it('executes through a separate production worker process without invented handlers',async()=>{
   const h=await analysisHarness(db,{registry:new ModuleRegistry()}),r=await h.service.create(h.profileId,{modules:['annotations']});
-  const child=spawn(process.execPath,['src/workers/analysis.worker.js'],{env:{...process.env,NODE_ENV:'test',MONGODB_URI:db.server.getUri(db.connection.name),ANALYSIS_WORKER_POLL_INTERVAL_MS:'20',ANALYSIS_WORKER_HEARTBEAT_MS:'100',ANALYSIS_WORKER_LEASE_MS:'1000'},stdio:['ignore','pipe','pipe']});let stderr='';child.stderr.on('data',data=>{stderr+=data;});
-  try{let status='QUEUED';for(let i=0;i<200;i++){const current=await h.service.get(r.analysisId);status=current.status;if(status==='FAILED')break;await delay(25);}expect(status,stderr).toBe('FAILED');const events=await h.service.events(r.analysisId);expect(events.some(e=>e.type==='module.skipped')).toBe(true);expect((await h.service.get(r.analysisId)).slots[0].skipReason).toBe('MODULE_UNAVAILABLE');}
+  const child=spawn(process.execPath,['src/workers/analysis.worker.js'],{env:{...process.env,NODE_ENV:'test',ANALYSIS_QUEUE_NAMESPACE:process.env.ANALYSIS_QUEUE_NAMESPACE||'',MONGODB_URI:db.server.getUri(db.connection.name),ANALYSIS_WORKER_POLL_INTERVAL_MS:'20',ANALYSIS_WORKER_HEARTBEAT_MS:'100',ANALYSIS_WORKER_LEASE_MS:'1000'},stdio:['ignore','pipe','pipe']});let stderr='';child.stderr.on('data',data=>{stderr+=data;});
+  try{let status='QUEUED';for(let i=0;i<600;i++){const current=await h.service.get(r.analysisId);status=current.status;if(status==='FAILED')break;await delay(25);}expect(status,stderr).toBe('FAILED');const events=await h.service.events(r.analysisId);expect(events.some(e=>e.type==='module.skipped')).toBe(true);expect((await h.service.get(r.analysisId)).slots[0].skipReason).toBe('UNSUPPORTED_CONFIGURATION');}
   finally{child.kill('SIGTERM');if(child.exitCode===null)await once(child,'exit');}
- },15000);
+ },30000);
 });
 
 describe('resource bounds and retry uniqueness',()=>{

@@ -21,7 +21,7 @@ function loadFixture(relPath) {
 
 const MOCK_VEP_RESPONSE = [
   {
-    id: 'mut_001',
+    id: 'variant_0',
     most_severe_consequence: 'stop_gained',
     transcript_consequences: [
       {
@@ -43,7 +43,7 @@ const MOCK_VEP_RESPONSE = [
     ],
   },
   {
-    id: 'mut_002',
+    id: 'variant_1',
     most_severe_consequence: 'missense_variant',
     transcript_consequences: [
       {
@@ -65,7 +65,7 @@ const MOCK_VEP_RESPONSE = [
     ],
   },
   {
-    id: 'mut_003',
+    id: 'variant_2',
     most_severe_consequence: 'missense_variant',
     transcript_consequences: [
       {

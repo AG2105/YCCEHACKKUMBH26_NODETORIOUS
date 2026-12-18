@@ -3,11 +3,10 @@ import json
 from pathlib import Path
 
 import numpy as np
-from scipy.optimize import linear_sum_assignment
-from sklearn.metrics import adjusted_rand_score
-
 from app.services.clonal_analysis import infer
 from app.services.contract_validation import validate
+from scipy.optimize import linear_sum_assignment
+from sklearn.metrics import adjusted_rand_score
 
 
 def assignment_accuracy(truth: list[str], predicted: list[str]) -> float:

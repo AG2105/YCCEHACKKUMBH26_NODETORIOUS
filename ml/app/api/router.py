@@ -1,7 +1,14 @@
 from fastapi import APIRouter
 
 from app.api.routes import (
-    analysis, clones, evidence, health, pathways, predictions, signatures, simulation,
+    analysis,
+    clones,
+    evidence,
+    health,
+    pathways,
+    predictions,
+    signatures,
+    simulation,
 )
 
 router = APIRouter(prefix="/api/v1")

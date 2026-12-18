@@ -1,4 +1,8 @@
+import { enrichmentRoutes } from './modules/profiles/enrichment.routes.js';
 import express from 'express';
+import {createDrugsRouter} from './modules/drugs/drugs.routes.js';
+import {createCohortsRouter} from './modules/cohorts/cohorts.routes.js';
+import { resourceAccess } from './middleware/resourceAccess.js';
 import { createPathwaysRouter } from './modules/pathways/pathways.routes.js';
 import { createProteinsRouter } from './modules/proteins/proteins.routes.js';
 import { createGenomicsRouter } from './modules/genomics/genomics.routes.js';
@@ -14,11 +18,12 @@ import helmet from 'helmet';
 import mongoose from 'mongoose';
 import errorHandler from './middleware/errorHandler.js';
 import { createAuthRouter } from './modules/auth/auth.routes.js';
+import { requireAuth } from './modules/auth/auth.middleware.js';
 import { createEvidenceRouter } from './modules/evidence/evidence.routes.js';
 import { requestContext } from './middleware/requestContext.js';
 import { sendSuccess } from './utils/responses.js';
 
-export function createApp({ databaseState = () => mongoose.connection.readyState, evidenceService, clinicalPipeline, annotations = {}, ingestion = {}, persistence = {}, analysis = {} } = {}) {
+export function createApp({ auth = {}, databaseState = () => mongoose.connection.readyState, evidenceService, clinicalPipeline, annotations = {}, ingestion = {}, persistence = {}, analysis = {}, researchData = {} } = {}) {
   const app = express();
   app.disable('x-powered-by');
   app.use(requestContext);
@@ -33,6 +38,7 @@ export function createApp({ databaseState = () => mongoose.connection.readyState
       status: state === 1 ? 'ok' : 'degraded',
       database: ['disconnected', 'connected', 'connecting', 'disconnecting'][state] ?? 'unknown',
       timestamp: new Date().toISOString(),
+      analysisQueueNamespace: process.env.ANALYSIS_QUEUE_NAMESPACE || 'default',
     };
     const status = state === 1 ? 200 : 503;
     // Legacy fields retained while adopting the shared envelope.
@@ -43,7 +49,11 @@ export function createApp({ databaseState = () => mongoose.connection.readyState
   }
   app.get('/api/health', health);
   app.get('/api/v1/health', health);
-  app.use('/api/v1/auth', createAuthRouter());
+  app.use('/api/v1/auth', createAuthRouter(auth));
+  app.use('/api/v1', requireAuth({ secret: auth.jwtSecret }));
+  app.use('/api/v1', resourceAccess(persistence.models ?? persistenceModels(), analysis.models));
+  app.use('/api/v1/drugs', createDrugsRouter(researchData));
+  app.use('/api/v1/cohorts', createCohortsRouter(researchData));
   app.use('/api/v1/evidence', createEvidenceRouter({ service: evidenceService }));
 
   app.use('/api/v1/annotations', createAnnotationsRouter(annotations));
@@ -59,6 +69,7 @@ export function createApp({ databaseState = () => mongoose.connection.readyState
   });
   app.use('/api/v1/ingestion', ingestionRoutes(ingestion));
   app.use('/api/v1', persistenceRoutes(persistence));
+  app.use('/api/v1', enrichmentRoutes(persistence.models??persistenceModels()));
   app.use('/api/v1', analysisRoutes({...analysis,persistence:persistence.models}));
   app.use((req, res, next) => {
     const error = new Error('Route not found');

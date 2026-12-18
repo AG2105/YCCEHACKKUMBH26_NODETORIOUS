@@ -54,3 +54,11 @@ Service validation error:
 ## Biological conventions
 
 See `contracts/README.md` for normative cross-field rules, genomic coordinates and Python validation. SBS96 is a map with all 96 explicit keys; ordering metadata is in `v1/sbs96-channels.json`. Unknown biological values remain null. References retain source-specific classifications, versions and retrieval times. Model probabilities, clone prevalence and clinical evidence levels have distinct meanings; do not combine them into a universal confidence score. Left alignment/reference correctness cannot be checked without reference data in this phase.
+
+## Phase 6/7 integration update
+
+Frozen `contracts/v1` schemas and fixture expectations remain unchanged. Production adapters validate canonical input/output. `app.scientific_main` serves the real canonical signature/pathway boundary; `app.clonal_main` serves Param's existing canonical API. Pathway HTTP input is an explicit `{request: ProfileAnalysisRequest, network: ...}` sidecar, not a redefinition of ProfileAnalysisRequest. Network fields/validation and mathematics are implemented in `ml/app/services/pathway_adapter.py`.
+
+HTTP auth errors extend only the HTTP envelope taxonomy (UNAUTHORIZED/CONFLICT/RATE_LIMITED). Access control and exact endpoint/payload inventory are documented in `SECURITY_AND_ACCESS_CONTROL.md` and `FRONTEND_API_HANDOFF.md`.
+
+`/analyses/:analysisId/report` returns `{result: AnalysisResult, case, readiness, runStatus, moduleStates, researchOnly:true, simulation, simulationUrl}` inside the normal success envelope. Frozen AnalysisResult excludes simulation and requires all ten aggregate sections complete for aggregate COMPLETED; unrequested sections are SKIPPED/NOT_REQUESTED, and selected-plan runStatus is preserved separately. Reused-artifact identity projection records source analysis in provenance and never rewrites stored artifacts. Reports are bounded at 32 MiB; use existing section-specific module results and paginated artifact index for larger results.

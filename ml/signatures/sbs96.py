@@ -1,7 +1,7 @@
 from pyfaidx import Fasta
 
 DNA = "ACGT"
-LABELS = [f"{l}[{change}]{r}" for change in "C>A C>G C>T T>A T>C T>G".split()
+LABELS = [f"{l}[{change}]{r}" for change in ["C>A", "C>G", "C>T", "T>A", "T>C", "T>G"]
           for l in DNA for r in DNA]
 COMP = str.maketrans(DNA, "TGCA")
 BUILDS = {"GRCh37": 249250621, "GRCh38": 248956422}
@@ -54,6 +54,6 @@ def profile(records, fasta, build):
                 accepted.append(dict(record, category=label))
             except ValueError as exc:
                 rejected.append(dict(record, error=str(exc)))
-    return counts, dict(accepted=accepted, rejected=rejected, nonSBS=excluded,
-                        acceptedCount=len(accepted), rejectedCount=len(rejected),
-                        nonSBSCount=len(excluded))
+    return counts, {"accepted": accepted, "rejected": rejected, "nonSBS": excluded,
+                        "acceptedCount": len(accepted), "rejectedCount": len(rejected),
+                        "nonSBSCount": len(excluded)}

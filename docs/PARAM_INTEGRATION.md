@@ -69,8 +69,8 @@ Source repositories do not provide a clear dataset-specific redistribution grant
 
 ## Observed verification
 
-The full backend run passed 232 tests across 15 files. This includes actual multipart upload, isolated MongoDB persistence, the Python HTTP service, worker publication, missing-input behavior and safe dependency re-execution on retry.
+The full backend run passed 263 tests across 19 files. This includes actual multipart upload, isolated MongoDB persistence, the Python HTTP service, worker publication, missing-input behavior and safe dependency re-execution on retry.
 
-The ML suite passed 100 tests with one existing signature-recovery skip. Canonical validation passed 28 schemas and 66 shared fixtures. Changed JavaScript and Python files passed ESLint and Ruff. npm ls and pip check found no dependency conflicts.
+The merged ML suite, including signature tests, passed 121 tests with five existing skips for pending recovery checks or unavailable reference datasets. Canonical validation passed 28 schemas and 66 shared fixtures. Changed JavaScript and Python files passed ESLint and Ruff. npm ls and pip check found no dependency conflicts.
 
-Existing Windows test-fixture URL paths were corrected using fileURLToPath. The cross-language persistence test now supports PARAM_TEST_PYTHON and the existing local ML virtual environment, with a bounded integration-test startup timeout. Assertions were retained.
+Existing Windows test-fixture URL paths were corrected using fileURLToPath. The cross-language persistence test now supports PARAM_TEST_PYTHON and the existing local ML virtual environment, with a bounded integration-test startup timeout. Assertions were retained. The dedicated worker smoke test allows a bounded 15-second startup window under concurrent suite load. Python test imports and the SBS96 fixture path work when tests run from the ml directory.

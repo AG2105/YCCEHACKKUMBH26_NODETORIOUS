@@ -50,4 +50,4 @@ def load(build, data=None):
     if digest != MANIFEST["sha256"][build]:
         raise ValueError(f"{path.name} failed SHA256 verification")
     ids, matrix = parse_matrix(data)
-    return ids, matrix, dict(genomeBuild=build, referenceVersion=VERSION, sha256=digest)
+    return ids, matrix, {"genomeBuild": build, "referenceVersion": VERSION, "sha256": digest}

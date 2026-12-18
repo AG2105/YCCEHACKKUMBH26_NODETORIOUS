@@ -1,8 +1,8 @@
 from fastapi import APIRouter
 
 from app.core.exceptions import EnginePending
-from app.schemas.simulation import Scenario, Simulation
 from app.schemas.common import Error
+from app.schemas.simulation import Scenario, Simulation
 
 router = APIRouter(tags=["simulation"])
 

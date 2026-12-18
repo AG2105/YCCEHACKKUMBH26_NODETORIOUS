@@ -13,8 +13,8 @@ def test_cors(client):
 
 
 def test_valid_batch_pending(client):
-    row = dict(sample_id="synthetic", chromosome="1", position=7, end_position=7,
-               genome_build="GRCh38", reference_allele="A", alternate_allele="T")
+    row = {"sample_id": "synthetic", "chromosome": "1", "position": 7, "end_position": 7,
+               "genome_build": "GRCh38", "reference_allele": "A", "alternate_allele": "T"}
     code, data, _ = client(
         "/api/v1/analyze", "POST", json.dumps({"mutations": [row]}).encode(),
         {"Content-Type": "application/json"},
@@ -26,9 +26,14 @@ def test_openapi_contract(client):
     paths = client("/openapi.json")[1]["paths"]
     methods = [item["post"] for item in paths.values() if "post" in item]
     assert len(methods) == 7
-    for method in methods:
-        assert {"501", "503"} <= set(method["responses"])
-        assert "200" not in method["responses"]
+    for path, item in paths.items():
+        if "post" not in item:
+            continue
+        if path.endswith("signatures/analyze"):
+            assert "200" in item["post"]["responses"]
+        else:
+            assert {"501", "503"} <= set(item["post"]["responses"])
+            assert "200" not in item["post"]["responses"]
 
 
 def test_reference_integrity(tmp_path, monkeypatch):
@@ -37,7 +42,6 @@ def test_reference_integrity(tmp_path, monkeypatch):
     from unittest.mock import Mock
 
     import pytest
-
     from scripts import download_references as download
 
     opener = Mock()

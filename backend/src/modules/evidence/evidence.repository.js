@@ -30,46 +30,47 @@ export class EvidenceRepository {
     return { kind: 'resolved', bundle, mode };
   }
 
-  async live(mutation) {
+  async live(mutation,options={}) {
     const candidates = selectVariants(await this.client.findVariants({
       gene: mutation.gene, name: normalizeVariantName(mutation.proteinChange),
       civicVariantId: mutation.civicVariantId,
-    }), mutation);
+    },options), mutation);
     const unique = [...new Map(candidates.map((variant) => [variant.id, variant])).values()];
     if (!unique.length) return { kind: 'variant_not_found', candidates: [] };
     if (unique.length > 1) return { kind: 'ambiguous_variant', candidates: unique };
     const variant = unique[0];
-    const bundle = mapBundle(variant, await this.client.getRecords(variant.id));
+    const bundle = mapBundle(variant, await this.client.getRecords(variant.id,options));
     return { kind: 'resolved', bundle, mode: 'live' };
   }
 
-  async resolve(mutation) {
+  async resolve(mutation,{signal}={}) {
     if (this.offline) return this.snapshotResult(mutation, 'snapshot');
     const key = JSON.stringify([mutation.gene, mutation.civicVariantId ?? null,
       mutation.civicVariantId ? null : normalizeVariantName(mutation.proteinChange)]);
     const cached = this.cache.get(key);
     if (cached && cached.expires > Date.now()) return { ...cached.result, mode: 'memory_cache' };
     if (cached) this.cache.delete(key);
-    if (this.pending.has(key)) return this.pending.get(key);
+    if (!signal && this.pending.has(key)) return this.pending.get(key);
     const pending = (async () => {
       try {
-        const result = await this.live(mutation);
+        const result = await this.live(mutation,{signal});
         if (result.kind === 'resolved') {
           if (this.cache.size >= this.maxEntries) this.cache.delete(this.cache.keys().next().value);
           this.cache.set(key, { result, expires: Date.now() + this.ttlMs });
         }
         return result;
       } catch (error) {
+        signal?.throwIfAborted();
         if (!(error instanceof CivicError)) throw error;
         const fallback = this.snapshotResult(mutation, 'snapshot_fallback');
         if (fallback.kind === 'resolved') return { ...fallback, warning: error.code };
         // A missing snapshot entry must never hide an upstream failure.
         throw error;
       } finally {
-        this.pending.delete(key);
+        if(!signal)this.pending.delete(key);
       }
     })();
-    this.pending.set(key, pending);
+    if(!signal)this.pending.set(key, pending);
     return pending;
   }
 

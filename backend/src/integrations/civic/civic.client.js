@@ -1,3 +1,4 @@
+import { requestJson } from '../../clients/http.js';
 import {
   SEARCH_VARIANTS, GET_VARIANT, GET_EVIDENCE, GET_ASSERTIONS,
 } from './civic.queries.js';
@@ -40,49 +41,37 @@ export class CivicClient {
     await turn;
   }
 
-  async request(query, variables) {
+  async request(query, variables,{signal}={}) {
     for (let attempt = 0; attempt < 3; attempt += 1) {
+      signal?.throwIfAborted();
       await this.throttle();
+      signal?.throwIfAborted();
       try {
-        const response = await this.fetchImpl(this.endpoint, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            ...(this.apiKey ? { Authorization: `Bearer ${this.apiKey}` } : {}),
-          },
-          body: JSON.stringify({ query, variables }),
-          signal: globalThis.AbortSignal.timeout(this.timeoutMs),
+        const payload=await requestJson(this.endpoint,{
+          provider:'CIViC',signal,fetchImpl:this.fetchImpl,timeoutMs:this.timeoutMs,maxBytes:8388608,
+          method:'POST',headers:{'Content-Type':'application/json',...(this.apiKey?{Authorization:`Bearer ${this.apiKey}`}:{})},body:JSON.stringify({query,variables}),
         });
-        if (response.status === 429 || response.status >= 500) {
-          if (attempt < 2) {
-            const retryAfter = Number(response.headers.get('retry-after'));
-            await response.body?.cancel();
-            await this.sleep(Math.min(5000, Math.max(500 * 2 ** attempt, retryAfter * 1000 || 0)));
-            continue;
-          }
-          throw new CivicError('PROVIDER_UNAVAILABLE', 'CIViC is temporarily unavailable.');
-        }
-        if (!response.ok) throw new CivicError('PROVIDER_HTTP_ERROR', 'CIViC rejected the request.');
-        const payload = await response.json();
         // Never accept partial GraphQL data as a complete negative result.
         if (payload.errors?.length || !payload.data) {
           throw new CivicError('PROVIDER_GRAPHQL_ERROR', 'CIViC returned an incomplete or invalid GraphQL result.');
         }
         return payload.data;
       } catch (error) {
+        signal?.throwIfAborted();
         if (error instanceof CivicError) throw error;
+        if(error.status<500&&error.status!==429)throw new CivicError('PROVIDER_HTTP_ERROR','CIViC rejected the request.');
         if (attempt === 2) throw new CivicError('PROVIDER_UNAVAILABLE', 'Could not retrieve CIViC evidence.');
         await this.sleep(500 * 2 ** attempt);
       }
     }
   }
 
-  async paginate(query, variables, select) {
+  async paginate(query, variables, select,options={}) {
     const nodes = [];
     const cursors = new Set();
     let after = null;
     for (let page = 0; page < this.maxPages; page += 1) {
-      const connection = select(await this.request(query, { ...variables, after }));
+      const connection = select(await this.request(query, { ...variables, after },options));
       if (!connection || !Array.isArray(connection.nodes)
         || typeof connection.pageInfo?.hasNextPage !== 'boolean') {
         throw new CivicError('PROVIDER_SCHEMA_ERROR', 'CIViC returned an unexpected response shape.');
@@ -98,9 +87,9 @@ export class CivicClient {
     throw new CivicError('PROVIDER_LIMIT_EXCEEDED', 'CIViC lookup exceeded the page limit; results were not returned as complete.');
   }
 
-  async findVariants({ gene, name, civicVariantId }) {
+  async findVariants({ gene, name, civicVariantId },options={}) {
     if (civicVariantId) {
-      const data = await this.request(GET_VARIANT, { id: civicVariantId });
+      const data = await this.request(GET_VARIANT, { id: civicVariantId },options);
       if (!Object.hasOwn(data, 'variant')) throw new CivicError('PROVIDER_SCHEMA_ERROR', 'Missing CIViC variant result.');
       return data.variant ? [data.variant] : [];
     }
@@ -109,13 +98,13 @@ export class CivicClient {
       return data.gene === null
         ? { nodes: [], pageInfo: { hasNextPage: false } }
         : data.gene.variants;
-    });
+    },options);
   }
 
-  async getRecords(id) {
+  async getRecords(id,options={}) {
     // Sequential calls share one throttle. Assertion evidence links are an unpaginated list in CIViC.
-    const evidence = await this.paginate(GET_EVIDENCE, { id }, (data) => data.evidenceItems);
-    const assertions = await this.paginate(GET_ASSERTIONS, { id }, (data) => data.assertions);
+    const evidence = await this.paginate(GET_EVIDENCE, { id }, (data) => data.evidenceItems,options);
+    const assertions = await this.paginate(GET_ASSERTIONS, { id }, (data) => data.assertions,options);
     return { evidence, assertions };
   }
 }

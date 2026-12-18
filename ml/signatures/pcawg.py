@@ -3,8 +3,8 @@ import argparse
 import csv
 import gzip
 import json
-import tarfile
 import struct
+import tarfile
 import zlib
 from collections import Counter
 
@@ -52,11 +52,11 @@ def cohort():
             path.write_bytes(data)
             calls = list(records(path, BUILD))
             activity = {k: float(v) for k, v in row.items() if k.startswith("SBS") and float(v)}
-            yield dict(specimen=specimen, aliquot=aliquot, sample=meta["icgc_sample_id"],
-                       project=meta["dcc_project_code"], tumour=row["Cancer Types"],
-                       member=member.name, vcfSha256=digest(path), parsedAlleles=len(calls),
-                       parserErrors=dict(Counter(r["error"] for r in calls if "error" in r)),
-                       publishedCounts=activity), path
+            yield {"specimen": specimen, "aliquot": aliquot, "sample": meta["icgc_sample_id"],
+                       "project": meta["dcc_project_code"], "tumour": row["Cancer Types"],
+                       "member": member.name, "vcfSha256": digest(path), "parsedAlleles": len(calls),
+                       "parserErrors": dict(Counter(r["error"] for r in calls if "error" in r)),
+                       "publishedCounts": activity}, path
             if len(seen) == 10:
                 return
     raise ValueError("incomplete cohort")
@@ -109,11 +109,11 @@ def compare(result, activities):
     published = {k: v/sum(activities.values()) for k, v in activities.items()}
     keys = sorted(set(predicted) | set(published))
     vectors = [np.array([weights.get(k, 0.) for k in keys]) for weights in (published, predicted)]
-    return dict(exposures=predicted, detected=[k for k, v in predicted.items() if v >= ACTIVE],
-                publishedFractions=published, labelCosine=cosine(*vectors),
-                differences={k: predicted.get(k, 0.)-published.get(k, 0.) for k in keys},
-                mutationCount=result["mutationCount"], warnings=result["qualityWarnings"],
-                reconstruction=result["reconstruction"], observed=result["sbs96"])
+    return {"exposures": predicted, "detected": [k for k, v in predicted.items() if v >= ACTIVE],
+                "publishedFractions": published, "labelCosine": cosine(*vectors),
+                "differences": {k: predicted.get(k, 0.)-published.get(k, 0.) for k in keys},
+                "mutationCount": result["mutationCount"], "warnings": result["qualityWarnings"],
+                "reconstruction": result["reconstruction"], "observed": result["sbs96"]}
 
 
 def run(mode):
@@ -145,7 +145,7 @@ def run(mode):
             info["profileCosine"] = {k: cosine(legacy[k], current[k]) if k in current else None
                                      for k in info["publishedCounts"]}
         samples.append(info)
-    output = dict(mode=mode, reference=reference[2], samples=samples)
+    output = {"mode": mode, "reference": reference[2], "samples": samples}
     (CACHE / f"{mode}.json").write_text(json.dumps(output, indent=2, allow_nan=False))
     return output
 

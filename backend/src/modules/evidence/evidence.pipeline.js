@@ -28,7 +28,7 @@ export function createClinicalPipeline(models, { annotate = annotateMutationProf
       const needsAnnotation = mutations.filter(m => !m.gene || !m.proteinChange);
       const annotated = needsAnnotation.length ? await annotate({
         sampleId: sample.sampleId, genomeBuild: sample.genomeBuild, mutations: needsAnnotation,
-      }) : { annotatedMutations: [] };
+      },{signal}) : { annotatedMutations: [] };
       abort(signal);
       annotationResults.push({ sampleId: sample.sampleId, ...annotated });
       const byId = new Map(annotated.annotatedMutations.map(m => [m.mutationId, m]));
@@ -55,7 +55,7 @@ export function createClinicalPipeline(models, { annotate = annotateMutationProf
           sampleId: sample.sampleId,
           cancerType: disease || sample.cancerType ? { name: disease || sample.cancerType } : null,
           mutations: projected.slice(offset, offset + 50),
-        });
+        },{signal});
         results.push(...response.results);
       }
     }

@@ -15,6 +15,7 @@ const parameters = {
     hypotheticalTherapySchedule: z.array(z.record(z.string(), z.unknown())).max(1000),
     timePoints: z.array(z.number().finite().nonnegative()).min(2).max(10001),
     timeUnit: z.literal('days'),
+    exclusivePopulationFractions: z.record(z.string(), z.number().min(0).max(1)).optional(),
   }).strict(),
 };
 
@@ -34,6 +35,12 @@ function mutationReady(profile, configuration) {
     return mutation.vaf !== null && cn !== null && cn !== undefined
       && typeof multiplicity === 'number' && multiplicity > 0;
   });
+}
+
+async function checkedReadiness(client, ready) {
+  if (!ready || !client.health) return {ready, reason:'MISSING_INPUT_FIELDS'};
+  try { await client.health(); return {ready:true}; }
+  catch { return {ready:false,reason:'SERVICE_UNAVAILABLE'}; }
 }
 
 function dependency(context, name) {
@@ -83,9 +90,7 @@ export function registerClonalAdapters(registry, { client = createClonalClient()
       },
     });
   };
-  register('clonalEvolution', [], [], ({profile, configuration}) => ({
-    ready: mutationReady(profile, configuration), reason: 'MISSING_INPUT_FIELDS',
-  }), async context => {
+  register('clonalEvolution', [], [], ({profile, configuration}) => checkedReadiness(client, mutationReady(profile, configuration)), async context => {
     const config = parameters.clonalEvolution.parse(context.configuration);
     const profile = structuredClone(context.profile);
     const sample = profile.sampleMetadata[0];
@@ -124,7 +129,16 @@ export function registerClonalAdapters(registry, { client = createClonalClient()
       && configuration.timePoints?.length >= 2), reason:'MISSING_INPUT_FIELDS'}),
     context => {
       const config = parameters.simulation.parse(context.configuration);
-      const clonalResult = dependency(context,'clonalEvolution');
+      const clonalResult = structuredClone(dependency(context,'clonalEvolution'));
+      if (config.exclusivePopulationFractions) {
+        const fractions = config.exclusivePopulationFractions;
+        if (Object.keys(fractions).length !== clonalResult.clones.length
+            || clonalResult.clones.some(clone => !Object.hasOwn(fractions, clone.cloneId))) {
+          throw new ExecutionFailure('VALIDATION_ERROR', false);
+        }
+        for (const clone of clonalResult.clones) clone.exclusivePopulationFraction=fractions[clone.cloneId];
+        delete config.exclusivePopulationFractions;
+      }
       const resistanceResult = dependency(context,'resistanceForecast');
       if (config.scenarioConfiguration.parameterProvenance === 'assay-derived') {
         config.scenarioConfiguration = structuredClone(config.scenarioConfiguration);

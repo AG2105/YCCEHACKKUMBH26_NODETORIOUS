@@ -1,0 +1,181 @@
+{
+  "info": {
+    "name": "Helix \u2014 Drug intelligence and cancer cohorts",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Use an existing auth token. Defaults reference locally imported, explicitly bounded public subsets. Imports run via backend CLI, not HTTP."
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8000/api/v1"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "drugDataset",
+      "value": "prism-secondary-19q4"
+    },
+    {
+      "key": "drugVersion",
+      "value": "19q4-prefix-500"
+    },
+    {
+      "key": "cohortDataset",
+      "value": "brca-tcga-pan-cancer"
+    },
+    {
+      "key": "cohortVersion",
+      "value": "2026-12-18-subset20"
+    }
+  ],
+  "item": [
+    {
+      "name": "Drug intelligence",
+      "item": [
+        {
+          "name": "Installed drug releases",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/drugs/datasets"
+          }
+        },
+        {
+          "name": "Drug manifest",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/drugs/datasets/{{drugDataset}}/{{drugVersion}}"
+          }
+        },
+        {
+          "name": "Browse compounds",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/drugs/datasets/{{drugDataset}}/{{drugVersion}}/drugs?page=1&limit=25"
+          }
+        },
+        {
+          "name": "Browse AUC measurements",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/drugs/datasets/{{drugDataset}}/{{drugVersion}}/measurements?metric=AUC&page=1&limit=25"
+          }
+        },
+        {
+          "name": "Drug schemas",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/drugs/contracts"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Cancer cohorts",
+      "item": [
+        {
+          "name": "Discover public studies",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/cohorts/studies?search=breast"
+          }
+        },
+        {
+          "name": "Installed cohort releases",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/cohorts/datasets"
+          }
+        },
+        {
+          "name": "Cohort manifest",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/cohorts/datasets/{{cohortDataset}}/{{cohortVersion}}"
+          }
+        },
+        {
+          "name": "Training samples",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/cohorts/datasets/{{cohortDataset}}/{{cohortVersion}}/samples?split=train&page=1&limit=25"
+          }
+        },
+        {
+          "name": "Training sparse features",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/cohorts/datasets/{{cohortDataset}}/{{cohortVersion}}/features?split=train&page=1&limit=25"
+          }
+        },
+        {
+          "name": "Feature vocabulary",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/cohorts/datasets/{{cohortDataset}}/{{cohortVersion}}/vocabulary?page=1&limit=100"
+          }
+        },
+        {
+          "name": "Patient split manifest",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/cohorts/datasets/{{cohortDataset}}/{{cohortVersion}}/splits"
+          }
+        },
+        {
+          "name": "Shared-gene retrieval",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/cohorts/datasets/{{cohortDataset}}/{{cohortVersion}}/similar",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"genes\": [\n    \"TP53\",\n    \"PIK3CA\",\n    \"BRCA1\"\n  ],\n  \"limit\": 10\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Cohort schemas",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/cohorts/contracts"
+          }
+        }
+      ]
+    }
+  ]
+}

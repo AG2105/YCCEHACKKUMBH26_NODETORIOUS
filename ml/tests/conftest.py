@@ -7,7 +7,6 @@ from urllib.request import ProxyHandler, Request, build_opener
 
 import pytest
 import uvicorn
-
 from app.main import app
 
 

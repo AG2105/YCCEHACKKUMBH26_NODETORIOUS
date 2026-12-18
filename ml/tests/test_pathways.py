@@ -1,6 +1,5 @@
 import networkx as nx
 import pytest
-
 from app.engines.pathways.propagation import propagate
 
 

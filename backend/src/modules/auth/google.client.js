@@ -1,3 +1,4 @@
+import { requestJson } from '../../clients/http.js';
 const GOOGLE_TOKENINFO_URL = 'https://oauth2.googleapis.com/tokeninfo';
 
 export async function verifyGoogleIdToken(
@@ -11,22 +12,11 @@ export async function verifyGoogleIdToken(
     throw err;
   }
 
+  if(!clientId) { const error=new Error('Google sign-in unavailable');error.status=503;throw error; }
   const url = `${GOOGLE_TOKENINFO_URL}?id_token=${encodeURIComponent(idToken)}`;
-  const res = await fetchImpl(url, { method: 'GET', headers: { Accept: 'application/json' } });
-
-  if (!res.ok) {
-    const err = new Error('Invalid Google ID token.');
-    err.status = 401;
-    err.code = 'UNAUTHORIZED';
-    throw err;
-  }
-
-  const payload = await res.json();
-  if (clientId && payload.aud !== clientId) {
-    const err = new Error('Google token audience mismatch.');
-    err.status = 401;
-    err.code = 'UNAUTHORIZED';
-    throw err;
+  let payload;try{payload=await requestJson(url,{provider:'google',fetchImpl,timeoutMs:5000,maxBytes:65536,headers:{Accept:'application/json'}});}catch(error){const rejected=[400,401,403].includes(error.status);throw Object.assign(new Error(rejected?'Invalid Google token':'Google verification unavailable'),{status:rejected?401:503});}
+  if(payload.aud!==clientId || !['accounts.google.com','https://accounts.google.com'].includes(payload.iss) || !Number.isFinite(Number(payload.exp)) || Number(payload.exp)<=Date.now()/1000 || typeof payload.sub!=='string' || !payload.sub || typeof payload.email!=='string') {
+    const error=new Error('Invalid Google ID token');error.status=401;throw error;
   }
 
   if (payload.email_verified !== 'true' && payload.email_verified !== true) {

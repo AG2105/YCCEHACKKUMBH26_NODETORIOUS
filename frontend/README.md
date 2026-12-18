@@ -1,16 +1,43 @@
-# React + Vite
+# Helix research frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Responsive React/Vite application for the MED-03 clinical evidence pipeline. The landing page uses React Bits BlurText and SpotlightCard; source attribution and license are included in `src/components/reactbits/`.
 
-Currently, two official plugins are available:
+## Run
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+```sh
+cd frontend
+npm install
+npm run dev
+```
 
-## React Compiler
+Open http://localhost:5173. Vite proxies `/api` to the backend at http://127.0.0.1:8000. For a different backend/deployment, set `VITE_API_BASE_URL` as shown in `.env.example`. Production hosting must provide SPA history fallback and either proxy `/api` or supply that variable at build time.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Start the backend separately with MongoDB configured and a nonempty random JWT_SECRET in backend/.env. Never put JWT_SECRET in frontend environment variables. Backend data routes now require a bearer token by default outside tests. Existing Postman requests must set Authorization: Bearer <token> obtained from POST /api/v1/auth/login or /register.
 
-## Expanding the ESLint configuration
+## Workflow
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+1. Register/sign in through the real JWT auth endpoints. The JWT is kept in sessionStorage, attached to requests, restored with /auth/me, and cleared on sign out or a 401.
+2. Create or open a case in the shared research workspace.
+3. Upload a permitted MAF/VCF/VCF.GZ (up to 32 MiB in the UI), choosing the genome build and sample if needed.
+4. Run the clinical pipeline against the saved profile through the background worker. Annotation, evidence matches, empty/unavailable results and source links come from the backend; there are no hardcoded live results.
+5. Filter evidence, expand English findings, follow publications, review mutation outcomes, inspect provenance paths, or export the full result as JSON.
+6. Start `npm run worker` in backend/ to execute queued evaluations. The UI polls short status requests and loads a persisted detailed report when finished; no long browser request waits on external providers.
+
+Displayed results are cleared when switching profiles. Queued evidence artifacts and compressed detailed report sidecars are persisted by the backend. The original synchronous profile endpoint remains available for API debugging. Reference source screens distinguish CIViC/Ensembl pipeline integration from standalone Reactome/STRING APIs. No COSMIC scores or other unregistered model outputs are invented.
+
+The merged backend enforces case ownership, including profile, analysis and report descendants. Cases created before ownership support may require an explicit owner migration by the backend maintainer; they are not automatically exposed to all accounts. Team invitations, patient-data compliance, password reset, token revocation and refresh sessions are not implemented. Sign out clears the browser token; issued JWTs remain valid until expiry. Google auth has a backend endpoint but isn't presented as a nonfunctional UI button.
+
+## Verification
+
+```sh
+npm run build
+npm run lint
+npx playwright install chromium
+npm run test:e2e
+```
+
+If Chrome is installed locally, `PLAYWRIGHT_CHANNEL=chrome npm run test:e2e` uses it instead. Browser tests use synthetic network fixtures and never create records in the configured application database. They cover authentication contracts/session restore, case creation, upload, source-linked findings, partial failures, queued results, and desktop/mobile layouts. Backend tests separately verify the real auth, persistence and pipeline services with disposable databases.
+
+React Bits has scoped lint exceptions for upstream animation/ref patterns; application code keeps the full hooks rules. Google Fonts have system font fallbacks. Motion is reduced for users requesting reduced motion.
+
+When sharing MongoDB with teammates, set ANALYSIS_QUEUE_NAMESPACE identically in your backend and worker; use a unique namespace for incompatible workers. The frontend Run action requests independentRerun so a previous failed run is not returned through deduplication. Skipped modules display their skipReason and an actionable explanation.

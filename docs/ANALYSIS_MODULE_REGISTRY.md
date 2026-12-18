@@ -67,3 +67,21 @@ Pallav owns registry bootstrap, scheduling, fencing and artifact publication. No
 The default analysis service now uses createProductionRegistry, registering clinicalEvidence version clinical-pipeline-1. It performs missing-field annotation internally and publishes the frozen ClinicalEvidence array. See [pipeline guide](CLINICAL_PIPELINE.md). ModuleRegistry itself remains a bare registry for explicit injection and tests. Other unregistered modules still skip honestly.
 
 Param's adapters are registered by createProductionRegistry. See PARAM_INTEGRATION.md for readiness, configuration, resource provenance and real-data limits. Older unavailable-handler descriptions above describe the original rollout.
+
+## Phase 6/7 current production state (supersedes earlier placeholder inventory)
+
+| Canonical module | Production implementation | Runtime requirements |
+|---|---|---|
+| annotations | Ensembl transcript-preserving canonical adapter | Compatible coordinates/assembly; live provider or valid cache |
+| signatures | Real COSMIC NNLS HTTP adapter, disabled by default | Explicit enable flag, healthy scientific service, one WGS sample, hash-verified matrix and matching indexed FASTA |
+| pathways | Unit-seed weighted personalized PageRank baseline | Scientific service; bounded STRING/UniProt/Reactome network; genes or annotation prerequisite |
+| prediction | Unavailable | Approved labelled cohort, task, trained model and validated features absent |
+| explainability | Unavailable | Compatible trained model/attribution implementation absent |
+| clonalEvolution | Param infer + phylogeny | Healthy clonal service, one sample, autosomal VAF, purity, unambiguous CN, explicit multiplicities |
+| resistanceForecast | Param quantitative assay adapter | Completed clones; explicit drug IDs; matched quantitative observations/evidence for non-null support; otherwise UNKNOWN |
+| simulation | Param research population dynamics | Clones/resistance, explicit disjoint fractions and full valid scenario/rate configuration |
+| clinicalEvidence | Existing stored-profile CIViC pipeline | Variant context; real provider or correctly configured snapshot |
+| knowledgeGraph | Canonical merge of available profile/analytical/evidence relationships | Original profile plus optional validated annotations/pathways/clones/evidence |
+| cohortComparison | Unavailable | Compatible indexed cohort and feature representation absent |
+
+Versions, dependencies, timeouts, parameter schemas and implementation flags are available from `/analysis/modules`; these flags describe installed handlers, not guaranteed resource/model readiness. Runtime slot states are authoritative. No synthetic production handlers exist. Required models/resources must not be replaced with fixed outputs to obtain green status.

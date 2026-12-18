@@ -1,3 +1,5 @@
+import { UniProtClient } from '../uniprot/uniprotClient.js';
+import { requestJson, BoundedCache } from '../../clients/http.js';
 const STRING_API_BASE = 'https://string-db.org/api/json';
 
 function toIntScore(val) {
@@ -12,15 +14,17 @@ export class StringClient {
     timeoutMs = 10000,
     speciesTaxonId = 9606,
     callerIdentity = 'med03_genomics_backend',
+    uniprotClient,
   } = {}) {
     this.fetchImpl = fetchImpl;
+    this.uniprotClient=uniprotClient??new UniProtClient({fetchImpl,timeoutMs});
     this.timeoutMs = timeoutMs;
     this.speciesTaxonId = speciesTaxonId;
     this.callerIdentity = callerIdentity;
-    this.cache = new Map();
+    this.cache = new BoundedCache();
   }
 
-  async fetchNetwork(genes, { minScore = 700, addNodes = 0 } = {}) {
+  async fetchNetwork(genes, { minScore = 700, addNodes = 0, signal } = {}) {
     const cleanGenes = [...new Set(genes.map((g) => String(g).trim().toUpperCase()).filter(Boolean))];
     if (cleanGenes.length === 0) {
       return { nodes: [], edges: [] };
@@ -32,7 +36,7 @@ export class StringClient {
     }
 
     const params = new globalThis.URLSearchParams({
-      identifiers: cleanGenes.join('%0d'),
+      identifiers: cleanGenes.join('\r'),
       species: String(this.speciesTaxonId),
       required_score: String(minScore),
       add_nodes: String(addNodes),
@@ -40,31 +44,22 @@ export class StringClient {
     });
 
     const url = `${STRING_API_BASE}/network?${params.toString()}`;
-    const controller = new globalThis.AbortController();
-    const timer = setTimeout(() => controller.abort(), this.timeoutMs);
-
-    try {
-      const res = await this.fetchImpl(url, {
-        method: 'GET',
-        headers: { Accept: 'application/json' },
-        signal: controller.signal,
-      });
-
-      clearTimeout(timer);
-
-      if (!res.ok) {
-        const err = new Error(`STRING API failed with HTTP ${res.status}`);
-        err.status = res.status;
-        throw err;
+    {
+      let raw;
+      try { raw=await requestJson(url,{provider:'STRING',fetchImpl:this.fetchImpl,timeoutMs:this.timeoutMs,retries:1,signal,headers:{Accept:'application/json'}}); }
+      catch(error) { if(error.status===404)return null;throw error; }
+      if(!Array.isArray(raw))throw new Error('Invalid STRING response');
+      const normalized = this._normalizeNetwork(raw, minScore);
+      if(normalized.nodes.length>100)throw new Error('STRING network node limit exceeded');
+      for(const node of normalized.nodes){
+        try{const protein=await this.uniprotClient.fetchByGeneSymbol(node.geneSymbol,{signal});
+          node.uniprotId=protein?.uniprotAccession??null;
+          const mapping=protein?.ensemblMappings?.find(m=>m.proteinId===node.ensemblProteinId);
+          node.ensemblGeneId=mapping?.geneId??null;node.mappingStatus=mapping?'resolved':'unresolved';
+        }catch{signal?.throwIfAborted();node.mappingStatus='provider_unavailable';}
       }
-
-      const raw = await res.json();
-      const normalized = this._normalizeNetwork(Array.isArray(raw) ? raw : [], minScore);
       this.cache.set(cacheKey, normalized);
       return normalized;
-    } catch (err) {
-      clearTimeout(timer);
-      throw err;
     }
   }
 
@@ -86,7 +81,8 @@ export class StringClient {
           geneSymbol: geneA,
           stringId: item.stringId_A ?? null,
           uniprotId: null,
-          ensemblGeneId: item.stringId_A?.startsWith('9606.') ? item.stringId_A.slice(5) : null,
+          ensemblGeneId: null,
+          ensemblProteinId: /^9606\.ENSP[0-9]+$/.test(item.stringId_A??'') ? item.stringId_A.slice(5) : null,
         });
       }
       if (!nodeMap.has(geneB)) {
@@ -94,7 +90,8 @@ export class StringClient {
           geneSymbol: geneB,
           stringId: item.stringId_B ?? null,
           uniprotId: null,
-          ensemblGeneId: item.stringId_B?.startsWith('9606.') ? item.stringId_B.slice(5) : null,
+          ensemblGeneId: null,
+          ensemblProteinId: /^9606\.ENSP[0-9]+$/.test(item.stringId_B??'') ? item.stringId_B.slice(5) : null,
         });
       }
 

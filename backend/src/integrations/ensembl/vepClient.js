@@ -1,3 +1,4 @@
+import { requestJson, BoundedCache } from '../../clients/http.js';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -63,10 +64,6 @@ export function formatVepRegionVariant(mutation) {
   return `${chrom} ${start} ${end} ${alleleString} + ${mutation.mutationId}`;
 }
 
-function sleep(ms) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
 export class EnsemblVepClient {
   constructor({
     fetchImpl = globalThis.fetch,
@@ -82,7 +79,7 @@ export class EnsemblVepClient {
     this.maxRetries = maxRetries;
     this.retryDelayMs = retryDelayMs;
     this.cacheFilePath = cacheFilePath;
-    this.cache = new Map();
+    this.cache = new BoundedCache(10000);
 
     if (this.cacheFilePath) {
       this._loadDiskCache();
@@ -117,64 +114,16 @@ export class EnsemblVepClient {
     return { entries: this.cache.size, diskBacked: Boolean(this.cacheFilePath) };
   }
 
-  async _postBatch(baseUrl, variants) {
-    const url = `${baseUrl}/vep/human/region?hgvs=1&domains=1&canonical=1&SIFT=b&PolyPhen=b`;
-
-    for (let attempt = 0; attempt <= this.maxRetries; attempt++) {
-      const controller = new globalThis.AbortController();
-      const timer = setTimeout(() => controller.abort(), this.timeoutMs);
-
-      try {
-        const res = await this.fetchImpl(url, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Accept: 'application/json',
-          },
-          body: JSON.stringify({ variants }),
-          signal: controller.signal,
-        });
-
-        clearTimeout(timer);
-
-        if (res.status === 429 && attempt < this.maxRetries) {
-          const retryAfterSec = Number(res.headers?.get?.('retry-after'));
-          const waitMs = Number.isFinite(retryAfterSec) && retryAfterSec > 0
-            ? retryAfterSec * 1000
-            : this.retryDelayMs * (attempt + 1);
-          await sleep(waitMs);
-          continue;
-        }
-
-        if (res.status >= 500 && attempt < this.maxRetries) {
-          await sleep(this.retryDelayMs * (attempt + 1));
-          continue;
-        }
-
-        if (!res.ok) {
-          const err = new Error(`Ensembl VEP request failed with HTTP ${res.status}`);
-          err.status = res.status;
-          throw err;
-        }
-
-        const data = await res.json();
-        return Array.isArray(data) ? data : [];
-      } catch (err) {
-        clearTimeout(timer);
-        const isLast = attempt >= this.maxRetries;
-        if (isLast) throw err;
-        await sleep(this.retryDelayMs * (attempt + 1));
-      }
-    }
-
-    return [];
+  async _postBatch(baseUrl,variants,signal) {
+    const data=await requestJson(`${baseUrl}/vep/human/region?hgvs=1&domains=1&canonical=1&SIFT=b&PolyPhen=b`,{provider:'Ensembl',fetchImpl:this.fetchImpl,timeoutMs:this.timeoutMs,retries:this.maxRetries,signal,method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({variants})});
+    if(!Array.isArray(data))throw new Error('Invalid Ensembl response');return data;
   }
 
   /**
    * Annotate an array of normalized mutations for a given genomeBuild.
    * Returns Map<mutationId, { vepRecord: object | null, source: 'ensembl_vep' | 'cache' | 'unavailable' }>.
    */
-  async annotateMutations(mutations, genomeBuild = 'GRCh38') {
+  async annotateMutations(mutations, genomeBuild = 'GRCh38', {signal}={}) {
     const baseUrl = getEnsemblBaseUrl(genomeBuild);
     const results = new Map();
     const uncached = [];
@@ -191,17 +140,17 @@ export class EnsemblVepClient {
 
     for (let i = 0; i < uncached.length; i += this.batchSize) {
       const chunk = uncached.slice(i, i + this.batchSize);
-      const variantLines = chunk.map((item) => formatVepRegionVariant(item.mut));
+      const variantLines = chunk.map((item,index) => formatVepRegionVariant({...item.mut,mutationId:`variant_${index}`}));
 
       try {
-        const vepArray = await this._postBatch(baseUrl, variantLines);
+        const vepArray = await this._postBatch(baseUrl, variantLines,signal);
         const byId = new Map();
         for (const rec of vepArray) {
           if (rec?.id) byId.set(rec.id, rec);
         }
 
-        for (const item of chunk) {
-          const record = byId.get(item.mut.mutationId) ?? null;
+        for (const [index,item] of chunk.entries()) {
+          const record = byId.get(`variant_${index}`) ?? null;
           if (record) {
             this.cache.set(item.key, record);
           }
@@ -211,6 +160,7 @@ export class EnsemblVepClient {
           });
         }
       } catch {
+        signal?.throwIfAborted();
         for (const item of chunk) {
           results.set(item.mut.mutationId, { vepRecord: null, source: 'unavailable' });
         }

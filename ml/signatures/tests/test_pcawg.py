@@ -3,8 +3,8 @@ import json
 import pytest
 
 from ml.signatures import pcawg
-from ml.signatures.pcawg_download import CACHE, SOURCES
 from ml.signatures.cosmic_loader import location
+from ml.signatures.pcawg_download import CACHE, SOURCES
 from ml.signatures.sbs96 import LABELS
 
 

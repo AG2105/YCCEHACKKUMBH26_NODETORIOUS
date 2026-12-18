@@ -1,7 +1,6 @@
 import numpy as np
-from sklearn.model_selection import GroupShuffleSplit
-
 from app.core.config import settings
+from sklearn.model_selection import GroupShuffleSplit
 
 
 def split_groups(groups: list[str]) -> tuple[np.ndarray, np.ndarray]:

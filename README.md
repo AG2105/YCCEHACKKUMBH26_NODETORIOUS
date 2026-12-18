@@ -14,3 +14,11 @@ POST `/api/v1/ingestion/inspect` or `/api/v1/ingestion/normalize` with multipart
 Phase 2 case management and MongoDB profile persistence: [setup, API/Postman walkthrough, consistency and recovery](docs/PERSISTENCE.md). Run backend `npm run smoke:persistence` for an isolated database smoke check and `npm run benchmark:persistence` for synthetic persistence benchmarks. Authentication is not implemented; use controlled local synthetic/public-data development only.
 
 Phases 3–5 analysis infrastructure: [orchestration/API guide](docs/ANALYSIS_ORCHESTRATION.md), [module registration and team handoff](docs/ANALYSIS_MODULE_REGISTRY.md), and [SSE events/reconnect](docs/ANALYSIS_EVENTS.md). Start the backend worker separately with `npm run worker` from backend. Production analytical handlers remain explicitly unavailable pending Phase 6 adapters; no synthetic scientific results are registered.
+
+## Phase 6/7 backend integration
+
+Run Express and its independent worker from `backend/` (`npm start`, `npm run worker`). Configure a random `JWT_SECRET` of at least 32 characters; protect it in the existing ignored `.env`. Cases, profiles, analyses, SSE and reports now require bearer authentication and case ownership. Ownerless legacy cases are quarantined. See [security policy](docs/SECURITY_AND_ACCESS_CONTROL.md).
+
+Start the real Python scientific/clonal adapters using [reference/service setup](docs/REFERENCE_DATA_SETUP.md). Signature inference remains disabled until a matching verified FASTA/index and COSMIC matrix are available. Prediction/explainability/cohort models remain unavailable without approved data/artifacts.
+
+The [frontend API handoff](docs/FRONTEND_API_HANDOFF.md) documents upload, analysis, SSE, report and hypothetical simulation flows. [Phase 6/7 report](docs/PHASE_6_7_REPORT.md) records implementation and validation; [EVAL_REPORT.md](EVAL_REPORT.md) records actual scientific metrics and unmet targets. No frontend implementation is included.

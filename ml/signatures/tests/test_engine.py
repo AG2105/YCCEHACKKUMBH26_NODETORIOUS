@@ -31,7 +31,7 @@ def test_wrong_build(fasta):
 
 def test_labels():
     assert len(set(LABELS)) == len(LABELS) == 96
-    assert LABELS[::16] == [f"A[{s}]A" for s in "C>A C>G C>T T>A T>C T>G".split()]
+    assert LABELS[::16] == [f"A[{s}]A" for s in ["C>A", "C>G", "C>T", "T>A", "T>C", "T>G"]]
     assert LABELS[1] == "A[C>A]C" and LABELS[-1] == "T[T>G]T"
     assert category("CGA", "A") == "T[C>T]G"
 
@@ -59,7 +59,7 @@ def test_maf(tmp_path, fasta):
 
 def test_invalid(tmp_path, fasta):
     path = tmp_path / "a.json"
-    row = dict(chromosome="2", position=2, referenceAllele="C", alternateAllele="T")
+    row = {"chromosome": "2", "position": 2, "referenceAllele": "C", "alternateAllele": "T"}
     path.write_text(json.dumps([{}, dict(row, position=0), dict(row, genomeBuild="other"),
                                 dict(row, alternateAllele="N"), dict(row, position=8), row]))
     _, audit = profile(records(path, BUILD), fasta, BUILD)

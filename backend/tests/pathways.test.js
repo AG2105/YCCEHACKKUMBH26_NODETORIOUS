@@ -83,7 +83,7 @@ describe('PathwaysService live fallback', () => {
     const service = new PathwaysService({
       networkStore: emptyStore,
       stringClient: new StringClient({ fetchImpl: stringFetch }),
-      reactomeClient: new ReactomeClient({ fetchImpl: reactomeFetch }),
+      reactomeClient: new ReactomeClient({ fetchImpl: reactomeFetch,uniprotClient:{fetchByGeneSymbol:async()=>({uniprotAccession:'P51587'})} }),
     });
 
     const sub = await service.getSubnetworkForGenes(['BRCA2'], { minScore: 700 });
@@ -97,7 +97,7 @@ describe('PathwaysService live fallback', () => {
 describe('Pathways Express router', () => {
   function buildTestApp() {
     const store = new NetworkStore({ snapshot: loadHandoverFixture() });
-    const service = new PathwaysService({ networkStore: store });
+    const service = new PathwaysService({ networkStore: store, reactomeClient: { fetchPathwayById: vi.fn(async () => null) } });
     const app = express();
     app.use(express.json());
     app.use((req, _res, next) => {

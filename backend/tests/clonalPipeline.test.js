@@ -2,9 +2,9 @@ import { Buffer } from 'node:buffer';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { beforeAll, afterAll, describe, it, expect } from 'vitest';
-import request from 'supertest';
+import request from './helpers/authenticatedApp.js';
 import { isolatedMongo } from './helpers/isolatedMongo.js';
-import { createApp } from '../src/app.js';
+import { createTestApp as createApp, TEST_OWNER } from './helpers/authenticatedApp.js';
 import { analysisService } from '../src/modules/analysis/analysis.service.js';
 import { analysisModels, initializeAnalyses } from '../src/models/analysis.js';
 import { createProductionRegistry } from '../src/modules/analysis/productionRegistry.js';
@@ -42,7 +42,7 @@ beforeAll(async()=>{
     }},
   });
   registry.get('simulation').maxAttempts=1;
-  service=analysisService(db.models,{models,registry,config:{
+  service=analysisService(db.models,{models,registry,ownerId:TEST_OWNER,config:{
     ANALYSIS_WORKER_LEASE_MS:120000,ANALYSIS_WORKER_HEARTBEAT_MS:1000,
   }});
 },180000);

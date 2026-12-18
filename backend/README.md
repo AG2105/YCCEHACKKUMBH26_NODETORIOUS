@@ -51,3 +51,11 @@ Create queued runs from READY profiles using `POST /api/v1/profiles/:profileId/a
 ## Integrated profile clinical evidence pipeline
 
 Stored READY profiles can now run through missing-field Ensembl annotation and CIViC lookup automatically. See [pipeline and Postman guide](../docs/CLINICAL_PIPELINE.md). The production worker registers the `clinicalEvidence` module using this adapter; the remaining analytics modules still require their own contract-compatible handlers. Vedansh's annotation, pathway, protein, biological graph and genome-browser routers are mounted in the app.
+
+### Integrated scientific services and protected resources
+
+All versioned resource/reference routes require bearer authentication; health and sign-in remain public. Configure `JWT_SECRET` with >=32 unpredictable characters before startup. Existing ownerless synthetic cases are quarantined rather than automatically assigned. Start both `npm start` and `npm run worker`; the same production registry is used by each.
+
+See [frontend API handoff](../docs/FRONTEND_API_HANDOFF.md), [reference/Python setup](../docs/REFERENCE_DATA_SETUP.md), [security](../docs/SECURITY_AND_ACCESS_CONTROL.md) and [milestone limitations](../docs/PHASE_6_7_REPORT.md). JSON reports are available under `/api/v1/analyses/:analysisId/report`; simulations are independent child analyses. Runtime provider/readiness failures remain explicit.
+
+`MED03_PYTHON=/path/to/tested/python node scripts/smoke-milestone.js` starts real isolated API/worker/Python processes, uses disposable MongoDB and public reference variants, checks ownership/results/SSE and runs an explicitly hypothetical scenario. It makes live scientific API calls; it never uses your configured MongoDB database. Override Python using the tested environment, and run from this directory or repository root with the corresponding script path.

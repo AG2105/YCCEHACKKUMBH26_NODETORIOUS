@@ -36,14 +36,14 @@ describe('canonical Param HTTP client', () => {
     await expect(client.call('clonality',fixture('ProfileAnalysisRequest')))
       .rejects.toMatchObject({code:'MODULE_FAILED'});
   });
-  it('registers all Param modules and keeps missing multiplicity blocked', () => {
+  it('registers all Param modules and keeps missing multiplicity blocked', async () => {
     const registry=registerClonalAdapters(new ModuleRegistry(),{client:{call:async()=>{}}});
     expect(registry.list().filter(e=>e.available)).toHaveLength(3);
     const profile=fixture('ProfileAnalysisRequest').profile;
-    expect(registry.get('clonalEvolution').readiness({profile,configuration:{}}).ready).toBe(false);
+    expect((await registry.get('clonalEvolution').readiness({profile,configuration:{}})).ready).toBe(false);
     profile.sampleMetadata[0].tumourPurity=.8;
-    expect(registry.get('clonalEvolution').readiness({
+    expect((await registry.get('clonalEvolution').readiness({
       profile,configuration:{mutationMultiplicity:1},
-    }).ready).toBe(true);
+    })).ready).toBe(true);
   });
 });

@@ -270,7 +270,8 @@ export function buildHandoverPayload({
       geneSymbol,
       stringId,
       uniprotId: null,
-      ensemblGeneId: stringId.startsWith('9606.') ? stringId.slice(5) : null,
+      ensemblGeneId: null,
+      ensemblProteinId: /^9606\.ENSP[0-9]+$/.test(stringId??'') ? stringId.slice(5) : null,
     }));
 
   return {

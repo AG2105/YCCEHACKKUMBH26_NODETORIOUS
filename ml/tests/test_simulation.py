@@ -1,10 +1,9 @@
-from copy import deepcopy
 import json
+from copy import deepcopy
 from pathlib import Path
 
 import numpy as np
 import pytest
-
 from app.services.clonal_simulation import simulate
 from app.services.contract_validation import validate
 
