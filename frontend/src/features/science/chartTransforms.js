@@ -79,3 +79,12 @@ export function buildKnowledgeGraphElements(graph = { nodes: [], edges: [] }) {
   }));
   return { nodes, edges };
 }
+
+// Canonical v1 spectra are channel maps, in mutation-count units.
+export function spectrumRows(spectrum) {
+  if (Array.isArray(spectrum)) return spectrum;
+  if (!spectrum || typeof spectrum !== 'object') return [];
+  const channels = ['C>A', 'C>G', 'C>T', 'T>A', 'T>C', 'T>G'].flatMap(change =>
+    ['A', 'C', 'G', 'T'].flatMap(left => ['A', 'C', 'G', 'T'].map(right => `${left}[${change}]${right}`)));
+  return channels.filter(channel => Object.hasOwn(spectrum, channel)).map(channel => ({ channel, count: spectrum[channel] }));
+}

@@ -7,7 +7,26 @@ const reasons = {
   SERVICE_UNAVAILABLE: 'A required service was unavailable. Review the detailed report and try a new evaluation after connectivity is restored.',
   TIMEOUT: 'The worker timed out while evaluating this profile. Review provider availability before trying again.',
 };
-export function analysisFailure(job) {
+export function clinicalReportFailure(report) {
+  if (!report || !['partial', 'unavailable'].includes(report.status)) return null;
+  const results = report.results || [];
+  if (results.some(result => ['provider_unavailable', 'snapshot_miss'].includes(result.status))) {
+    return { code: 'PROVIDER_UNAVAILABLE', message: 'Some evidence sources could not be retrieved. Review mutation outcomes for source errors, then retry the evaluation.' };
+  }
+  if (report.unresolved?.length || results.some(result => result.status === 'insufficient_annotation')) {
+    const annotationUnavailable = report.annotationResults?.some(result => result.summary?.fallbackCount > 0);
+    return {
+      code: annotationUnavailable ? 'ANNOTATION_UNAVAILABLE' : 'MISSING_INPUT_FIELDS',
+      message: annotationUnavailable
+        ? 'Ensembl could not supply usable annotations for some mutations. Check annotation service connectivity and retry, or upload a profile with gene symbols and protein changes. Review mutation outcomes for affected mutations.'
+        : 'Some mutations lack a gene symbol or protein change required for evidence lookup. Upload an annotated profile and run a new evaluation. Review mutation outcomes for affected mutations.',
+    };
+  }
+  return null;
+}
+export function analysisFailure(job, report = null) {
+  const reportFailure = clinicalReportFailure(report);
+  if (reportFailure) return reportFailure;
   const failed = (job.modules || job.slots || []).find(m => ['FAILED', 'SKIPPED'].includes(m.status));
   const code = failed?.skipReason || failed?.errors?.[0]?.code || job.errors?.[0]?.code;
   return {

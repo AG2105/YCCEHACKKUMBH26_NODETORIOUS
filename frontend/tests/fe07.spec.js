@@ -10,7 +10,7 @@ const user = { id: 'u1', name: 'Dr. Viewer', email: 'viewer@example.org', provid
 const caseId = 'case:99999999-9999-9999-9999-999999999999';
 const profileId = 'profile:99999999-9999-9999-9999-999999999999';
 
-async function mockFe07Api(page, { noStructures = false } = {}) {
+async function mockFe07Api(page, { noStructures = false, unknownCoverage = false } = {}) {
   await page.route('**/api/v1/**', async route => {
     const path = new URL(route.request().url()).pathname.replace('/api/v1', '');
 
@@ -167,8 +167,8 @@ async function mockFe07Api(page, { noStructures = false } = {}) {
                         method: 'X-RAY DIFFRACTION',
                         resolutionAngstrom: 2.8,
                         meanPlddt: null,
-                        coverageStart: 445,
-                        coverageEnd: 723,
+                        coverageStart: unknownCoverage ? null : 445,
+                        coverageEnd: unknownCoverage ? null : 723,
                       },
                     ],
               },
@@ -207,6 +207,76 @@ test('FE-07: Mutation Explorer navigates to Genome Browser locus and renders tra
   await expect(page.getByText('— (null)')).toBeVisible();
 });
 
+// Small synthetic C-alpha helix: exercises the real parser and WebGL viewer offline.
+const testStructure = `data_synthetic
+_chem_comp.id ALA
+_chem_comp.type 'L-peptide linking'
+_chem_comp.name ALANINE
+_entity.id 1
+_entity.type polymer
+_entity_poly.entity_id 1
+_entity_poly.type 'polypeptide(L)'
+loop_
+_entity_poly_seq.entity_id
+_entity_poly_seq.num
+_entity_poly_seq.mon_id
+_entity_poly_seq.hetero
+${Array.from({ length: 12 }, (_, i) => `1 ${i + 1} ALA n`).join('\n')}
+#
+_struct_asym.id A
+_struct_asym.entity_id 1
+loop_
+_atom_site.group_PDB
+_atom_site.id
+_atom_site.type_symbol
+_atom_site.label_atom_id
+_atom_site.label_comp_id
+_atom_site.label_asym_id
+_atom_site.label_entity_id
+_atom_site.label_seq_id
+_atom_site.Cartn_x
+_atom_site.Cartn_y
+_atom_site.Cartn_z
+_atom_site.occupancy
+_atom_site.B_iso_or_equiv
+_atom_site.pdbx_PDB_model_num
+_atom_site.auth_asym_id
+_atom_site.auth_seq_id
+${Array.from({ length: 12 }, (_, i) => `ATOM ${i + 1} C CA ALA A 1 ${i + 1} ${(2.3 * Math.cos(i * 1.75)).toFixed(3)} ${(2.3 * Math.sin(i * 1.75)).toFixed(3)} ${(i * 1.5).toFixed(3)} 1.0 10.0 1 A ${i + 1}`).join('\n')}
+#
+`;
+
+test('Protein Explorer initializes the real Molstar viewer and retries a failed structure download', async ({ page }) => {
+  test.setTimeout(60000);
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await mockFe07Api(page);
+  let requests = 0;
+  await page.route('https://files.rcsb.org/download/4MNE.cif', route => {
+    requests++;
+    return requests === 1
+      ? route.fulfill({ status: 503, body: 'Synthetic temporary source failure' })
+      : route.fulfill({ status: 200, contentType: 'text/plain', body: testStructure });
+  });
+  await login(page);
+  await page.goto(`/app/profiles/${profileId}/proteins`, { waitUntil: 'domcontentloaded' });
+  await expect(page.getByRole('button', { name: 'Retry 3D viewer' })).toBeVisible({ timeout: 30000 });
+  await expect(page.getByRole('button', { name: 'Reset camera' })).toBeDisabled();
+  await expect(page.locator('.molstar-container')).toBeHidden();
+  await page.getByRole('button', { name: 'Retry 3D viewer' }).click();
+  await expect(page.getByRole('button', { name: 'Reset camera' })).toBeEnabled({ timeout: 30000 });
+  await expect(page.locator('.molstar-container canvas')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Retry 3D viewer' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Reset camera' }).click();
+  await page.getByRole('navigation', { name: 'Research workflow' }).getByRole('link', { name: 'Profile', exact: true }).click();
+  await page.getByRole('navigation', { name: 'Research workflow' }).getByRole('link', { name: 'Visualisers', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Reset camera' })).toBeEnabled({ timeout: 30000 });
+  expect(requests).toBe(2); // The successful structure download is reused after switching views.
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  await page.screenshot({ path: '/private/tmp/helixa-protein-viewer.png', fullPage: true, animations: 'disabled' });
+  expect(errors).toEqual([]);
+});
+
 test('FE-07: Protein Explorer displays provider availability, experimental metadata, and missing structure state', async ({
   page,
 }) => {
@@ -240,4 +310,41 @@ test('FE-02 regression: internal navigation unsaved-change guard warns before di
   page.once('dialog', dialog => dialog.dismiss());
   await page.getByRole('link', { name: 'Back to case' }).click();
   await expect(page).toHaveURL(new RegExp(`/app/cases/${caseId}/upload$`));
+});
+
+
+test('genome viewer keeps its browser while navigating loci and toggling tracks', async ({ page }) => {
+  await mockFe07Api(page);
+  await page.route('https://igv.org/genomes/genomes3.json', route => route.fulfill({ json: [{ id: 'hg38', name: 'Synthetic test reference', fastaURL: 'https://example.org/helixa-reference.fa', indexURL: 'https://example.org/helixa-reference.fa.fai', tracks: [] }] }));
+  await page.route('https://example.org/helixa-reference.fa.fai', route => route.fulfill({ contentType: 'text/plain', body: 'chr7\t159345973\t6\t50\t51\n' }));
+  await page.route('https://example.org/helixa-reference.fa', route => route.fulfill({ status: 206, contentType: 'text/plain', body: ('A'.repeat(50) + '\n').repeat(1000) }));
+  await login(page);
+  await page.goto(`/app/profiles/${profileId}/genome`);
+  await expect(page.locator('.igv-track-label').filter({ hasText: 'Somatic Variants' })).toBeVisible({ timeout: 30000 });
+  await expect(page.locator('.igv-navbar')).toHaveCSS('background-color', 'rgb(245, 249, 255)');
+  const root = await page.locator('.igv-navbar').elementHandle();
+  await page.getByRole('textbox', { name: 'Genomic locus or gene' }).fill('chr7:140753200-140753700');
+  await page.getByRole('button', { name: 'Navigate', exact: true }).click();
+  await expect(page).toHaveURL(/locus=chr7/);
+  expect(await root.evaluate(element => element.isConnected)).toBe(true);
+  const track = page.getByRole('checkbox', { name: /Somatic Variants/ });
+  await track.uncheck();
+  await expect(page.locator('.igv-track-label').filter({ hasText: 'Somatic Variants' })).toHaveCount(0);
+  await track.check();
+  await expect(page.locator('.igv-track-label').filter({ hasText: 'Somatic Variants' })).toBeVisible();
+  expect(await root.evaluate(element => element.isConnected)).toBe(true);
+  await expect(page.getByRole('button', { name: 'Retry genome browser' })).toHaveCount(0);
+  await page.screenshot({ path: '/private/tmp/helixa-genome-verified.png', fullPage: true, animations: 'disabled' });
+});
+
+
+test('protein coverage stays unverified when the provider omits residue bounds', async ({ page }) => {
+  await mockFe07Api(page, { unknownCoverage: true });
+  await page.route('https://files.rcsb.org/download/4MNE.cif', route => route.fulfill({ contentType: 'text/plain', body: testStructure }));
+  await login(page);
+  await page.goto(`/app/profiles/${profileId}/proteins`);
+  await expect(page.getByText('Coverage unavailable (of 766 aa)', { exact: true })).toBeVisible();
+  await expect(page.getByText('Coverage unverified', { exact: true })).toBeVisible();
+  await expect(page.getByText('Verified in coverage', { exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Refresh protein sources', exact: true })).toBeVisible();
 });

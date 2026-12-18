@@ -241,9 +241,9 @@ test('FE-04: capability & readiness-gated configuration, dependency preview, and
   await page.goto(`/app/profiles/${profileId}/analyze`, { waitUntil: 'domcontentloaded' });
   await expect(page.getByRole('heading', { name: 'Configure & launch analysis' })).toBeVisible();
 
-  // Disabled/blocked modules cannot be checked
+  // Available modules remain selectable so missing inputs can be configured inline
   await expect(page.getByLabel('signatures')).toBeDisabled();
-  await expect(page.getByLabel('clonalEvolution')).toBeDisabled();
+  await expect(page.getByLabel('clonalEvolution')).toBeEnabled();
 
   // Select pathways -> shows hard dependency annotations
   await page.getByLabel('pathways').check();

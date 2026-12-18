@@ -17,7 +17,7 @@ export default function SettingsPage() {
   } = useOutletContext() || {};
   const [query, setQuery] = useState('');
   const location = useLocation();
-  const groups = filterNavigation(query, navigationContext, {patientMode:isPatientMode});
+  const groups = filterNavigation(query, navigationContext, {patientMode:isPatientMode, scope:'workspace'});
   useEffect(() => {
     if (location.hash) {
       document.getElementById(location.hash.slice(1))?.scrollIntoView({
@@ -29,15 +29,15 @@ export default function SettingsPage() {
     document.title = 'Settings · Helix';
   }, []);
   return <div className="page-stack console-setup-page">
-      <div className="console-setup-heading"><div><div className="eyebrow">YOUR WORKSPACE, ORGANIZED</div><h1><Settings size={26} /> Setup</h1><p>Find the right tool. Keep your research moving.</p></div><label className="console-setup-search"><Search size={18} /><input aria-label="Search setup" placeholder="Search setup, views and tools" value={query} onChange={event => setQuery(event.target.value)} />{query && <button type="button" onClick={() => setQuery('')}>Clear</button>}</label></div>
-      <div className="console-setup-context"><ShieldCheck size={15} /><span>{navigationContext.analysisId ? 'Analysis tools open in your current research run.' : navigationContext.profileId ? 'Profile tools open in your selected mutation profile.' : 'Open a research case to use tools that need a profile or analysis.'}</span><Link to="/app/cases">Research cases <ChevronRight size={13} /></Link></div>
+      <div className="console-setup-heading"><div><div className="eyebrow">YOUR WORKSPACE, ORGANIZED</div><h1><Settings size={26} /> Setup</h1><p>Manage your account, workspace, and service availability.</p></div><label className="console-setup-search"><Search size={18} /><input aria-label="Search setup" placeholder="Search workspace settings and resources" value={query} onChange={event => setQuery(event.target.value)} />{query && <button type="button" onClick={() => setQuery('')}>Clear</button>}</label></div>
+      <div className="console-setup-context"><ShieldCheck size={15} /><span>Profile tools are available within each profile. Analysis tools are available within each analysis.</span><Link to="/app/cases">Research cases <ChevronRight size={13} /></Link></div>
       <div className="console-setup-grid">{groups.map(group => <section className="console-setup-card" key={group.id}><div className="console-setup-card-heading"><span><group.icon size={21} /></span><div><h2>{group.label}</h2><p>{group.description}</p></div></div><div className="console-setup-card-links">{group.items.map(item => {
             const contents = <><span>{item.label}</span>{item.hint ? <small>{item.hint}</small> : item.href ? <ArrowUpRight size={14} /> : <ChevronRight size={14} />}</>;
             return item.href ? <a key={item.label} href={item.href} target="_blank" rel="noreferrer">{contents}</a> : item.anchor ? <a key={item.label} href={`#${item.anchor}`} onClick={() => setQuery('')}>{contents}</a> : <Link key={item.label} to={item.to} state={{
               workspaceContext: navigationContext
             }}>{contents}</Link>;
           })}</div></section>)}</div>
-      {!groups.length && <div className="panel console-no-matches"><Search size={26} /><h2>No matching tools</h2><p>Try searching for a profile, cohort, or analysis view.</p></div>}
+      {!groups.length && <div className="panel console-no-matches"><Search size={26} /><h2>No matching tools</h2><p>Try searching for account, service availability, or resources.</p></div>}
       {!query && <>
       <section className="panel compact-panel" id="research-account">
         <div className="panel-title">

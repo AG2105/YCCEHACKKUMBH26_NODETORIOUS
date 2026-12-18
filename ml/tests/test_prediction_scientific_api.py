@@ -1,48 +1,27 @@
-from fastapi.testclient import TestClient
-
 from app.scientific_main import app
+from fastapi.testclient import TestClient
 
 client = TestClient(app)
 
 
 def _sample_profile(genes=("TP53", "PIK3CA")):
-    return {
-        "schemaVersion": "1.0.0",
-        "profileId": "profile:test-1",
-        "sampleMetadata": [
-            {
-                "sampleId": "SYNTH_01",
-                "genomeBuild": "GRCh37",
-                "sequencingType": "WES",
-                "tumourPurity": 0.7,
-                "cancerType": "breast",
-            }
-        ],
-        "mutations": [
-            {
-                "mutationId": f"mut_{i}",
-                "sampleId": "SYNTH_01",
-                "gene": gene,
-                "chromosome": "17",
-                "position": 7577120 + i,
-                "endPosition": 7577120 + i,
-                "referenceAllele": "C",
-                "alternateAllele": "T",
-                "genomeBuild": "GRCh37",
-                "variantType": "SBS",
-                "filters": ["PASS"],
-                "vaf": 0.4,
-                "referenceReadCount": 60,
-                "alternateReadCount": 40,
-                "totalCopyNumber": 2,
-                "minorCopyNumber": 1,
-                "consequence": "missense_variant",
-                "proteinChange": None,
-            }
-            for i, gene in enumerate(genes)
-        ],
-        "copyNumberSegments": [],
-    }
+    import json
+    from copy import deepcopy
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[2]
+    profile = json.loads((root / "contracts/fixtures/MutationProfile.valid.json").read_text())
+    sample = profile["sampleMetadata"][0]
+    sample.update(genomeBuild="GRCh37", sequencingType="WES", tumourPurity=.7, cancerType="breast")
+    template = profile["mutations"][0]
+    profile["mutations"] = []
+    for index, gene in enumerate(genes):
+        mutation = deepcopy(template)
+        mutation.update(mutationId=f"synthetic-{index}", gene=gene, chromosome="17", position=7577120 + index,
+                        endPosition=7577120 + index, genomeBuild="GRCh37", referenceAllele="C", alternateAllele="T")
+        profile["mutations"].append(mutation)
+    profile["copyNumberSegments"] = []
+    return profile
 
 
 def test_capabilities_exposes_prediction_and_counterfactuals():

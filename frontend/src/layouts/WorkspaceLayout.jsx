@@ -29,7 +29,7 @@ function breadcrumbs(pathname, params) {
     });
     const view = navigationGroups.flatMap(g => g.items).find(item => item.context === 'profile' && resolveNavigation(item, params).to === pathname);
     out.push({
-      label: view?.label || 'Overview'
+      label: view?.label || (pathname.includes('/visualisers') ? pathname.endsWith('/proteins') ? 'Protein structure' : pathname.endsWith('/genome') ? 'Genome browser' : 'Visualisers' : 'Overview')
     });
   } else if (params.analysisId) {
     out.push({
@@ -38,7 +38,7 @@ function breadcrumbs(pathname, params) {
     });
     const view = navigationGroups.flatMap(g => g.items).find(item => item.context === 'analysis' && resolveNavigation(item, params).to === pathname);
     out.push({
-      label: view?.label || 'Overview'
+      label: view?.label || (pathname.includes('/visualisers') ? pathname.endsWith('/proteins') ? 'Protein structure' : pathname.endsWith('/genome') ? 'Genome browser' : 'Visualisers' : 'Overview')
     });
   } else out.push({
     label: pathname.startsWith('/app/settings') ? 'Setup' : pathname.startsWith('/app/cases/new') ? 'New research case' : pathname.startsWith('/app/cases') ? 'Research Cases' : pathname === '/app/cohorts' ? 'Cancer cohorts' : pathname === '/app/drugs' ? 'Drug intelligence' : 'Dashboard'

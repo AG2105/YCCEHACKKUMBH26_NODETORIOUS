@@ -1,5 +1,37 @@
 # OncoTrace AI · MED-03
 
+## Integrated visualiser services
+
+The application uses two canonical APIs: scientific analysis on `127.0.0.1:8001`
+and clonality, resistance, and simulation on `127.0.0.1:8002`. From the repository root:
+
+```sh
+python3.11 -m venv ml/.venv
+ml/.venv/bin/python -m pip install -r ml/requirements-dev.txt
+npm --prefix backend run ml
+```
+
+On Windows use `ml/.venv/Scripts/python.exe`. `ML_PYTHON` can select another installed
+environment. The launcher loads `ml/.env`, binds to loopback, limits BLAS threads,
+and shuts both processes down together. The API and worker remain separate backend processes.
+
+For GRCh38 SBS signatures, explicitly install the ~938 MiB public UCSC archive:
+
+```sh
+ml/.venv/bin/python ml/scripts/prepare_reference.py --download
+```
+
+The installer verifies the upstream archive checksum before decompressing and indexing.
+The services detect `ml/data/reference/genome/hg38.fa` and its index automatically.
+Other independently verified assemblies can be configured with `REFERENCE_FASTA_GRCH37`
+and `REFERENCE_FASTA_GRCH38`. COSMIC matrices must pass the existing SHA-256 pins.
+The backend registers signatures by default; `SIGNATURE_ML_ENABLED=false` explicitly disables it.
+Readiness is checked live, including declared WGS input, matching reference, service health,
+and valid clonal measurements. Missing measurements are never supplied automatically.
+
+The original scaffold commands below are retained for scaffold tests; `app.main` is not
+the canonical scientific API used by the website.
+
 Research-only Python 3.11 service. It starts without a genome, cohort, checkpoint, CUDA or database. The Node.js application remains on port 8000 and owns MongoDB. No changes to the existing apps are required for local testing.
 
 ## Windows PowerShell

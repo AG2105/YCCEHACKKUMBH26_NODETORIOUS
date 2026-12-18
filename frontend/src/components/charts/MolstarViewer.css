@@ -1,0 +1,49 @@
+.molstar-wrap {
+  --viewer-accent: #298ff0;
+  --viewer-text: #416488;
+  --viewer-muted: #829bb5;
+  --viewer-border: #dce8f5;
+  color: var(--viewer-text);
+}
+.protein-viewer-toolbar { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:18px 0; }
+.protein-viewer-heading { display:flex; align-items:center; gap:12px; min-width:0; }
+.protein-viewer-heading h3 { font-size:14px; font-weight:500; color:var(--viewer-text); margin:0; }
+.protein-viewer-heading p { display:flex; gap:10px; align-items:center; margin-top:5px; color:var(--viewer-muted); font-size:10px; }
+.protein-viewer-heading code { color:#5d82a8; }
+.protein-viewer-heading>.badge { margin-left:8px; }
+.protein-viewer-stage { position:relative; border-radius:9px; overflow:hidden; }
+.protein-viewer-stage[hidden] { display:none; }
+.molstar-wrap .molstar-container { height:460px; border-color:var(--viewer-border); border-radius:9px; background:#f5f8fc; }
+.protein-viewer-loading { position:absolute; inset:0; z-index:2; display:flex; flex-direction:column; gap:13px; align-items:center; justify-content:center; color:#6699c6; background:#f5f8fc; font-size:12px; pointer-events:none; }
+.protein-viewer-footer { display:flex; align-items:center; gap:7px; padding:13px 2px 0; font-size:10px; color:var(--viewer-muted); }
+.protein-viewer-footer>span:last-child { margin-left:auto; }
+.protein-viewer-error { border-top:1px solid var(--viewer-border); padding-bottom:8px; }
+/* Scope Mol*'s standalone theme so its controls inherit the workspace palette. */
+.molstar-container .msp-plugin { font-family:'Helvetica Neue',Arial,sans-serif; color:var(--viewer-text); font-size:12px; }
+.molstar-container .msp-plugin .msp-layout-standard { border:0; }
+.molstar-container .msp-plugin .msp-btn { background:#f0f6fd; color:#5d87b0; border-radius:5px; }
+.molstar-container .msp-plugin .msp-btn:hover { background:#e4f0ff; color:var(--viewer-accent); }
+.molstar-container .msp-plugin .msp-btn:focus-visible { outline:2px solid #66a8e8; outline-offset:2px; }
+.molstar-container .msp-plugin .msp-btn:disabled { color:#a0b4c9; }
+.molstar-container .msp-plugin .msp-viewport-controls { right:12px; top:12px; }
+.molstar-container .msp-plugin .msp-btn-icon { border:1px solid var(--viewer-border); background:#ffffffed; box-shadow:0 2px 6px #244f7806; }
+.molstar-container .msp-plugin .msp-viewport-controls-panel { background:#fff; color:var(--viewer-text); border:1px solid var(--viewer-border); border-radius:7px; box-shadow:0 8px 24px #244f7814; overflow:hidden; }
+.molstar-container .msp-plugin .msp-default-bg,
+.molstar-container .msp-plugin .msp-control-group-header,
+.molstar-container .msp-plugin .msp-control-group-children { background:#f3f8fe; color:var(--viewer-text); }
+.molstar-container .msp-plugin .msp-form-control,
+.molstar-container .msp-plugin input,
+.molstar-container .msp-plugin select { background:#fff; color:var(--viewer-text); border-color:var(--viewer-border); border-radius:4px; accent-color:var(--viewer-accent); }
+.molstar-container .msp-plugin .msp-highlight-info { background:#ffffffed; color:var(--viewer-text); }
+@media(max-width:600px) {
+  .protein-viewer-toolbar { align-items:flex-start; flex-wrap:wrap; padding:14px 0; }
+  .protein-viewer-heading { gap:9px; }
+  .protein-viewer-heading p>span { display:none; }
+  .protein-viewer-heading>.badge { margin-left:0; }
+  .molstar-wrap .molstar-container { height:360px; }
+  .protein-viewer-footer>span:last-child { display:none; }
+  .molstar-container .msp-plugin .msp-viewport-controls-panel { max-width:calc(100vw - 125px); }
+}
+.molstar-container .msp-plugin .msp-viewport-controls .msp-icon { color:#5d87b0; fill:currentColor; }
+.molstar-container .msp-plugin .msp-viewport-controls .msp-icon svg { fill:currentColor; }
+.molstar-container .msp-plugin .msp-viewport-controls button:hover .msp-icon { color:var(--viewer-accent); }

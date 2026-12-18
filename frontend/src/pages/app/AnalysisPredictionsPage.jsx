@@ -17,6 +17,7 @@ export function PredictionResultView({ data, envelope, analysisId }) {
   const probs = useMemo(() => data?.classProbabilities || [], [data]);
   const contribs = useMemo(() => data?.featureContributions || [], [data]);
   const predictedClass = data?.predictedClass;
+  const contextWarnings = (data?.warnings || []).filter(warning => ['OUT_OF_DOMAIN', 'UNVERIFIED_CONTEXT'].includes(warning.code));
 
   const sortedContribs = useMemo(
     () => [...contribs].sort((a, b) => Math.abs(b.value) - Math.abs(a.value)),
@@ -30,7 +31,7 @@ export function PredictionResultView({ data, envelope, analysisId }) {
         type: 'bar',
         x: probs.map(p => p.classId),
         y: probs.map(p => p.probability),
-        marker: { color: probs.map(p => (p.classId === predictedClass ? '#284e3a' : '#8da397')) },
+        marker: { color: probs.map(p => (p.classId === predictedClass ? '#298ff0' : '#8d98a3')) },
       },
     ],
     [probs, predictedClass],
@@ -43,7 +44,7 @@ export function PredictionResultView({ data, envelope, analysisId }) {
         orientation: 'h',
         x: topContribs.map(c => c.value),
         y: topContribs.map(c => c.featureId),
-        marker: { color: topContribs.map(c => (c.value >= 0 ? '#284e3a' : '#b45309')) },
+        marker: { color: topContribs.map(c => (c.value >= 0 ? '#298ff0' : '#b45309')) },
       },
     ],
     [topContribs],
@@ -59,8 +60,10 @@ export function PredictionResultView({ data, envelope, analysisId }) {
         subtitle={`Task: ${data.predictionTask || 'subtype_classification'} · Model: ${data.modelId || 'metabric-panel'} (${data.modelVersion || '0.1.0'})`}
         envelope={envelope}
         exportName={`helix-prediction-${data.analysisId || 'result'}.json`}
-        badgeText={data.predictedClass || 'Scored'}
+        badgeText={contextWarnings.length ? 'Unsupported model context' : data.predictedClass || 'Scored'}
       />
+
+      {contextWarnings.length > 0 && <section className="info-notice module-notice-warn" role="status"><Activity size={18} /><div><strong>This profile is outside the model’s verified context.</strong><p>{contextWarnings.map(warning => warning.message).join(' ')} Displayed scores are model arithmetic and do not establish a supported subtype prediction for this profile.</p></div></section>}
 
       <UncertaintyNotice uncertainty={data.uncertainty} label="Research model uncertainty" />
 

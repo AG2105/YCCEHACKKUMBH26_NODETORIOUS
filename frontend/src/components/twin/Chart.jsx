@@ -10,7 +10,7 @@ export default function Chart({model,day,selected,choose,seek}){
     const {times,rows,totals}=model
     const peak=Math.max(...totals)
     const base=totals.map(v=>(peak-v)/2)
-    const traces=mode==='Burden'?[{x:times,y:totals,line:{color:'#a3edce'},name:'Total',mode:'lines+markers'}]:
+    const traces=mode==='Burden'?[{x:times,y:totals,line:{color:'#a3c8ed'},name:'Total',mode:'lines+markers'}]:
       rows.map((c,index)=>{
         const low=[...base]
         const y=c.values.map((v,i)=>mode==='Fishplot'?(base[i]+=v):totals[i]?100*v/totals[i]:0)
@@ -21,9 +21,9 @@ export default function Chart({model,day,selected,choose,seek}){
           opacity:!selected||c.cloneId===selected?1:.28}
       })
     Plotly.newPlot(node,traces,{margin:{l:43,r:18,b:28,t:8},showlegend:false,
-      font:{color:'#6d8259',size:11},paper_bgcolor:'transparent',plot_bgcolor:'transparent',
-      xaxis:{fixedrange:true,range:[0,model.end],ticksuffix:'d',gridcolor:'#dce5d0'},
-      yaxis:{fixedrange:true,range:mode==='Fishplot'?[0,peak]:undefined,visible:mode!=='Fishplot',rangemode:'tozero',ticksuffix:mode==='Composition'?'%':'',gridcolor:'#dce5d0'}},
+      font:{color:'#596d82',size:11},paper_bgcolor:'transparent',plot_bgcolor:'transparent',
+      xaxis:{fixedrange:true,range:[0,model.end],ticksuffix:'d',gridcolor:'#d0dbe5'},
+      yaxis:{fixedrange:true,range:mode==='Fishplot'?[0,peak]:undefined,visible:mode!=='Fishplot',rangemode:'tozero',ticksuffix:mode==='Composition'?'%':'',gridcolor:'#d0dbe5'}},
       {displayModeBar:false,responsive:true})
     node.on('plotly_click',e=>{
       if(mode==='Fishplot')return

@@ -1,0 +1,10 @@
+/* IGV renders inside a shadow root; inject these scoped rules into that root. */
+.igv-container{font-family:'Helvetica Neue',Arial,sans-serif;font-size:12px;color:#416488;border:0;background:#fff}
+.igv-navbar{background:#f5f9ff;border-color:#dce8f5;color:#416488}
+.igv-navbar input,.igv-navbar select{font-family:inherit;color:#416488;background:#fff;border-color:#dce8f5;border-radius:5px}
+.igv-navbar button,.igv-navbar-button{color:#5d87b0;background:#f0f6fd;border-color:#dce8f5;border-radius:5px}
+.igv-navbar button:hover{color:#298ff0;background:#e5f1ff}
+.igv-track-label{color:#416488;font-family:inherit}
+.igv-trackgear-container{color:#6a93ba}
+.igv-popover,.igv-ui-popover{font-family:inherit;color:#416488;border-color:#dce8f5;border-radius:7px;box-shadow:0 8px 24px #244f7814}
+.igv-popover-header,.igv-ui-popover-header{background:#f0f6fd;color:#416488}

@@ -8,6 +8,7 @@ import {
   ResultStateGate,
   UncertaintyNotice,
 } from '../../components/science/ScientificPrimitives';
+import { spectrumRows } from '../../features/science/chartTransforms';
 import { resolveModuleResultState } from '../../features/science/resultResolver';
 import { resolveModuleCapability } from '../../features/capabilities/capabilityRegistry';
 import { useAnalysisModuleResultQuery, useCapabilitiesQuery } from '../../lib/query/hooks';
@@ -17,7 +18,7 @@ const SBS_COLORS = {
   'C>G': '#010101',
   'C>T': '#e32925',
   'T>A': '#cbc9c9',
-  'T>C': '#a1cf64',
+  'T>C': '#6499cf',
   'T>G': '#edc5c4',
 };
 
@@ -27,14 +28,14 @@ function getSubClass(channel) {
 }
 
 export function SignatureResultView({ data, envelope }) {
-  const sbs = useMemo(() => data?.sbs96Spectrum || [], [data]);
-  const recon = useMemo(() => data?.reconstructedSpectrum || [], [data]);
+  const sbs = useMemo(() => spectrumRows(data?.sbs96Spectrum), [data]);
+  const recon = useMemo(() => spectrumRows(data?.reconstructedSpectrum), [data]);
   const weights = useMemo(() => data?.signatureWeights || [], [data]);
 
   const spectrumPlot = useMemo(() => {
     const x = sbs.map(c => c.channel);
     const yObs = sbs.map(c => c.count ?? c.proportion ?? 0);
-    const colors = x.map(ch => SBS_COLORS[getSubClass(ch)] || '#284e3a');
+    const colors = x.map(ch => SBS_COLORS[getSubClass(ch)] || '#298ff0');
     const traces = [
       {
         type: 'bar',
@@ -50,8 +51,8 @@ export function SignatureResultView({ data, envelope }) {
         mode: 'lines',
         name: 'Reconstructed',
         x,
-        y: recon.map(c => c.count ?? c.proportion ?? 0),
-        line: { color: '#263c2e', width: 1.8 },
+        y: sbs.map(channel => { const row = recon.find(item => item.channel === channel.channel); return row?.count ?? row?.proportion ?? null; }),
+        line: { color: '#21334b', width: 1.8 },
       });
     }
     return traces;
@@ -63,7 +64,7 @@ export function SignatureResultView({ data, envelope }) {
         type: 'bar',
         x: weights.map(w => w.signatureId),
         y: weights.map(w => w.weight ?? w.exposure ?? 0),
-        marker: { color: '#284e3a' },
+        marker: { color: '#298ff0' },
       },
     ];
   }, [weights]);
@@ -94,16 +95,16 @@ export function SignatureResultView({ data, envelope }) {
             <Activity size={17} />
           </div>
           <strong>
-            {typeof data.reconstructionError === 'number' ? data.reconstructionError.toFixed(4) : '—'}
+            {typeof (data.reconstructionError?.value ?? data.reconstructionError) === 'number' ? (data.reconstructionError?.value ?? data.reconstructionError).toFixed(4) : '—'}
           </strong>
-          <p>L2 spectrum residual</p>
+          <p>{data.reconstructionError?.metric || 'Reconstruction residual'}</p>
         </div>
         <div className="stat-card">
           <div>
             <span>MUTATION COUNT</span>
             <Activity size={17} />
           </div>
-          <strong>{sbs.reduce((acc, c) => acc + (c.count || 0), 0) || '—'}</strong>
+          <strong>{sbs.length ? sbs.reduce((acc, c) => acc + (c.count || 0), 0) : '—'}</strong>
           <p>SBS96 trinucleotide context</p>
         </div>
       </div>
@@ -130,7 +131,7 @@ export function SignatureResultView({ data, envelope }) {
             data={exposurePlot}
             layout={{
               xaxis: { title: 'COSMIC Signature' },
-              yaxis: { title: 'Relative weight' },
+              yaxis: { title: weights.every(weight => weight.unit === 'mutation_count') ? 'Mutation count' : 'Relative weight' },
             }}
             style={{ width: '100%', height: 280 }}
           />
@@ -155,7 +156,7 @@ export default function AnalysisSignaturesPage() {
   const slots = analysis?.slots || analysis?.modules || [];
   const slotCompleted = slots.some(s => s.moduleId === 'signatures' && s.status === 'COMPLETED');
   const resultQuery = useAnalysisModuleResultQuery(analysisId, 'signatures', {
-    enabled: capability.state === 'available' && slotCompleted,
+    enabled: slotCompleted,
   });
 
   useEffect(() => {

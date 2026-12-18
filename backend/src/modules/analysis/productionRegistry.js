@@ -19,7 +19,7 @@ export function createProductionRegistry(models, {
   const reports = clinicalReportStore(models.Case.db);
   registry.register('clinicalEvidence', {
     moduleVersion: 'clinical-pipeline-2',
-    description: 'Stored canonical profile â†’ Ensembl annotation for missing fields â†’ CIViC evidence',
+    description: 'Stored canonical profile → Ensembl annotation for missing fields → CIViC evidence',
     // Annotation is performed inside this adapter because Vedansh's rich result differs
     // from the frozen AnnotationResult envelope. Other modules remain explicitly unregistered.
     hardDependencies: [], optionalDependencies: [],
@@ -33,7 +33,7 @@ export function createProductionRegistry(models, {
       // The worker cannot publish partially unavailable data as a complete artifact.
       if (result.status !== 'complete') {
         const providerFailure = result.results.some(r => ['provider_unavailable', 'snapshot_miss'].includes(r.status));
-        throw new ExecutionFailure(providerFailure ? 'SERVICE_UNAVAILABLE' : 'MISSING_INPUT_FIELDS', providerFailure);
+        throw new ExecutionFailure(providerFailure ? 'SERVICE_UNAVAILABLE' : 'VALIDATION_ERROR', providerFailure);
       }
       const warnings = result.results.flatMap(r => r.warnings).map(message => ({ code: 'EVIDENCE_CONTEXT', message }));
       return {

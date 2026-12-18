@@ -69,6 +69,11 @@ describe('stored mutation → annotation → clinical evidence pipeline', () => 
     expect(result.status).toBe('unavailable');
     expect(result.results[0].status).toBe('insufficient_annotation');
     expect(s.client.findVariants).not.toHaveBeenCalled();
+    const registry = createProductionRegistry(db.models, { pipeline: s.pipeline });
+    await expect(registry.get('clinicalEvidence').handler({
+      analysisId: 'test-missing-annotations',
+      profile: await profileService(db.models).getCanonicalMutationProfile(h.profileId),
+    })).rejects.toMatchObject({ code: 'VALIDATION_ERROR', retryable: false });
   });
   it('never publishes provider failures as completed empty evidence', async () => {
     const s = services({ unavailable: true }), h = await upload(s.pipeline);

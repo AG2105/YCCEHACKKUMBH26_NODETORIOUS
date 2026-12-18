@@ -54,7 +54,7 @@ const configSchema = z.object({
   cancerType: z.string().max(120, 'Maximum 120 characters'),
 });
 
-export default function IngestionWizard({ researchCase, onPersisted }) {
+export default function IngestionWizard({ researchCase, onPersisted, onDirtyChange, preserveNavigation }) {
   const [step, setStep] = useState(0);
   const [mutationFile, setMutationFile] = useState(null);
   const [fileError, setFileError] = useState('');
@@ -101,6 +101,11 @@ export default function IngestionWizard({ researchCase, onPersisted }) {
 
   const watchedValues = step === 4 ? getValues() : {};
 
+  useEffect(() => {
+    onDirtyChange?.(Boolean(mutationFile && !uploadMutation.isSuccess));
+    return () => onDirtyChange?.(false);
+  }, [mutationFile, uploadMutation.isSuccess, onDirtyChange]);
+
   // Warn user on browser close/refresh or internal SPA link click if a file is staged and not persisted yet.
   useEffect(() => {
     if (!mutationFile || uploadMutation.isSuccess) return undefined;
@@ -112,7 +117,7 @@ export default function IngestionWizard({ researchCase, onPersisted }) {
       const anchor = e.target?.closest?.('a[href]');
       if (!anchor) return;
       const href = anchor.getAttribute('href');
-      if (!href || href.startsWith('#') || anchor.target === '_blank') return;
+      if (!href || href.startsWith('#') || anchor.target === '_blank' || preserveNavigation?.(href)) return;
       if (!window.confirm('You have an unpersisted genomic file staged. Leave the ingestion wizard and discard staged changes?')) {
         e.preventDefault();
         e.stopPropagation();
@@ -124,7 +129,7 @@ export default function IngestionWizard({ researchCase, onPersisted }) {
       window.removeEventListener('beforeunload', unloadHandler);
       document.removeEventListener('click', clickHandler, true);
     };
-  }, [mutationFile, uploadMutation.isSuccess]);
+  }, [mutationFile, uploadMutation.isSuccess, preserveNavigation]);
 
   // Abort any in-flight inspect/normalize on unmount.
   useEffect(() => () => abortRef.current?.abort(), []);

@@ -4,7 +4,7 @@ import '@xyflow/react/dist/style.css'
 import {candidates,compile} from './experiment'
 
 function Node({data}){
- return <div style={{padding:12,background:'#fff',border:'1px solid #9bb580',borderRadius:8,minWidth:160,color:'#284e3a'}}>
+ return <div style={{padding:12,background:'#fff',border:'1px solid #809ab5',borderRadius:8,minWidth:160,color:'#298ff0'}}>
  <Handle type="target" position={Position.Left}/><strong>{data.label}</strong><small style={{display:'block'}}>{data.kind==='drug'?data.start+'–'+data.end+' days':'Hypothetical additive loss'}</small><Handle type="source" position={Position.Right}/></div>
 }
 const nodeTypes={lab:Node}
@@ -51,7 +51,7 @@ export default function Whiteboard({data,demo,run,busy,onDirty}){
  onEdgesChange={onEdges}
  onConnect={c=>{setEdges(e=>addEdge(c,e));change()}}
  onNodeClick={(_,n)=>{select(n.id);if(n.id==='output')document.querySelector('.tt-stage')?.scrollIntoView({behavior:'smooth'})}}>
- <Background color="#b9c9a9" gap={20}/><Controls/></ReactFlow>
+ <Background color="#a9b9c9" gap={20}/><Controls/></ReactFlow>
  <div className="wb-zone" onDragOver={e=>e.preventDefault()} onDrop={e=>{e.stopPropagation();e.preventDefault();add(e.dataTransfer.getData('application/drug'))}}>Drop drugs here to combine · or use Add</div></div></div>
  <div className="tt-row">
  <label>Name<input value={label} onChange={e=>{setLabel(e.target.value);change()}}/></label>

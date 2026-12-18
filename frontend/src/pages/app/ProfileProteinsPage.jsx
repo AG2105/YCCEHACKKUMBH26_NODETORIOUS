@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import { SlidersHorizontal } from 'lucide-react';
-import { Badge, Empty, SourceLink } from '../../components/ui';
+import { useOutletContext, useParams } from 'react-router-dom';
+import { RefreshCw, SlidersHorizontal } from 'lucide-react';
+import { Badge, Button, Empty, SourceLink } from '../../components/ui';
 import {
   ApiErrorState,
   CapabilityUnavailableState,
@@ -12,7 +12,9 @@ import LazyMolstarViewer from '../../components/charts/LazyMolstarViewer';
 import { useProfileProteinsQuery } from '../../lib/query/hooks';
 
 export default function ProfileProteinsPage() {
-  const { profileId } = useParams();
+  const { profileId: routeProfileId } = useParams();
+  const context = useOutletContext() || {};
+  const profileId = routeProfileId || context.profile?.profileId || context.analysis?.profileId;
   const proteinsQuery = useProfileProteinsQuery(profileId);
   const [geneIdx, setGeneIdx] = useState(0);
   const [structIdx, setStructIdx] = useState(0);
@@ -50,9 +52,9 @@ export default function ProfileProteinsPage() {
   const structure = structures[structIdx] || structures[0] || null;
   const avail = protein.availability || {};
 
-  function isResidueInStructure(mut) {
-    if (mut.mappingConfidence === 'unmapped' || typeof mut.residuePosition !== 'number') return false;
-    if (!structure) return false;
+  function residueCoverage(mut) {
+    if (mut.mappingConfidence !== 'high' || typeof mut.residuePosition !== 'number' || !structure) return null;
+    if (typeof structure.coverageStart !== 'number' || typeof structure.coverageEnd !== 'number') return null;
     if (typeof structure.coverageStart === 'number' && mut.residuePosition < structure.coverageStart) return false;
     if (typeof structure.coverageEnd === 'number' && mut.residuePosition > structure.coverageEnd) return false;
     return true;
@@ -69,9 +71,8 @@ export default function ProfileProteinsPage() {
             <code>{protein.uniprotAccession || 'Unmapped'}</code> · {protein.proteinName || 'Name unavailable'}
           </p>
         </div>
-        <Link to={`/app/profiles/${profileId}/mutations`} className="button button-outline button-small">
-          Mutation Explorer
-        </Link>
+        <div className="page-actions"><Button className="button-outline button-small" disabled={proteinsQuery.isFetching} onClick={() => proteinsQuery.refetch()}><RefreshCw size={14} /> Refresh protein sources</Button>
+        <Button className="button-outline button-small" onClick={() => context.openVisualiserPanel?.('mutations')}>Mutation Explorer</Button></div>
       </div>
 
       {/* Gene & Structure selectors + Provider Availability */}
@@ -150,8 +151,7 @@ export default function ProfileProteinsPage() {
             <div>
               <dt>Sequence coverage</dt>
               <dd>
-                {structure.coverageStart ?? '—'} – {structure.coverageEnd ?? '—'} (of{' '}
-                {protein.sequenceLength ?? '—'} aa)
+                {typeof structure.coverageStart === 'number' && typeof structure.coverageEnd === 'number' ? `${structure.coverageStart} – ${structure.coverageEnd}` : 'Coverage unavailable'}{typeof protein.sequenceLength === 'number' ? ` (of ${protein.sequenceLength} aa)` : ''}
               </dd>
             </div>
             <div>
@@ -198,7 +198,7 @@ export default function ProfileProteinsPage() {
             </thead>
             <tbody>
               {protein.mappedMutations.map(m => {
-                const inRange = isResidueInStructure(m);
+                const inRange = residueCoverage(m);
                 return (
                   <tr key={m.mutationId}>
                     <td>
@@ -211,7 +211,7 @@ export default function ProfileProteinsPage() {
                         {m.mappingConfidence}
                       </Badge>
                     </td>
-                    <td>{inRange ? 'Verified in coverage' : 'Not mapped to structure'}</td>
+                    <td>{inRange === null ? 'Coverage unverified' : inRange ? 'Verified in coverage' : 'Outside structure coverage'}</td>
                     <td>{m.inDomains?.length ? m.inDomains.join(', ') : '—'}</td>
                   </tr>
                 );

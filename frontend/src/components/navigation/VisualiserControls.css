@@ -1,0 +1,24 @@
+.visualiser-controls{padding:18px 22px}
+.visualiser-controls-heading{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:16px;color:#7892ac}
+.visualiser-controls-heading>div{display:flex;gap:9px;align-items:center;flex-wrap:wrap;font-size:11px}
+.visualiser-controls-heading strong{color:#416488;font-size:12px;font-weight:500}
+.visualiser-choice-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.visualiser-choice{min-width:0}.visualiser-choice select{min-width:0;max-width:100%}
+.visualiser-choice-note{color:#8b9fb5;font-size:10px;line-height:1.8;margin-top:8px}
+.visualiser-choice-note button,.visualiser-more{background:none;border:0;color:#298ff0;font-size:10px;padding:3px 0;text-align:left}
+.visualiser-setup-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.visualiser-inline-panel{margin-top:20px;padding-top:18px;border-top:1px solid #e3edf7;scroll-margin-top:85px}
+.visualiser-inline-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;color:#416488;font-size:12px;margin-bottom:20px}
+.visualiser-inline-heading strong{font-weight:500}.visualiser-inline-panel .page-title h2{font-size:20px;color:#365c81;font-weight:500}
+@media(max-width:700px){.visualiser-controls{padding:17px}.visualiser-choice-grid{grid-template-columns:1fr;gap:12px}.visualiser-controls-heading>div>span{display:none}.visualiser-setup-actions>.button{flex:1 1 auto}}
+
+.visualiser-inline-panel .module-grid{grid-template-columns:1fr}
+
+.clonal-purity-field { display: grid; gap: .5rem; max-width: 22rem; margin-block: 1.25rem; color: var(--text-secondary, #52749a); }
+.clonal-input-table { overflow-x: auto; }
+.clonal-input-table table { width: 100%; border-collapse: collapse; text-align: left; }
+.clonal-input-table th, .clonal-input-table td { padding: .75rem; border-bottom: 1px solid var(--border, #dbe7f5); }
+.clonal-input-table input { min-width: 9rem; width: 100%; }
+.clonal-input-table th { color: var(--text-secondary, #52749a); font-weight: 600; }
+
+.visualiser-requirements { text-align: left; max-width: 40rem; margin: 1rem auto; color: var(--text-secondary, #52749a); line-height: 1.8; }

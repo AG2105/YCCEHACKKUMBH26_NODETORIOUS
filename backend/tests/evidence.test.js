@@ -81,9 +81,66 @@ describe('clinical evidence', () => {
   it('handles partial batches without hiding provider failures', async () => {
     const s = setup();
     s.client.findVariants.mockRejectedValueOnce(new CivicError('PROVIDER_UNAVAILABLE', 'Unavailable'));
-    const result = await s.service.lookup({ ...input, mutations: [input.mutations[0], { ...input.mutations[0], mutationId: 'm2' }] });
+    const result = await s.service.lookup({ ...input, mutations: [input.mutations[0], { ...input.mutations[0], mutationId: 'm2', civicVariantId: variant.id }] });
     expect(result.status).toBe('partial');
     expect(result.results.map(r => r.status)).toEqual(['provider_unavailable', 'matched']);
+  });
+  it('overlaps at most three mutations and preserves order when requests finish out of order', async () => {
+    const waiting = new Map();
+    let active = 0, peak = 0;
+    const repository = { resolve: vi.fn(mutation => new Promise(resolve => {
+      peak = Math.max(peak, ++active);
+      waiting.set(mutation.mutationId, () => {
+        active--;
+        resolve({ kind: 'variant_not_found', candidates: [] });
+      });
+    })) };
+    const mutations = Array.from({ length: 5 }, (_, i) => ({ ...input.mutations[0], mutationId: `m${i}` }));
+    const pending = createEvidenceService(repository).lookup({ ...input, mutations });
+    expect(repository.resolve).toHaveBeenCalledTimes(3);
+    waiting.get('m2')();
+    await vi.waitFor(() => expect(waiting.has('m3')).toBe(true));
+    waiting.get('m1')();
+    await vi.waitFor(() => expect(waiting.has('m4')).toBe(true));
+    for (const id of ['m4', 'm3', 'm0']) waiting.get(id)();
+    expect((await pending).results.map(result => result.mutationId)).toEqual(mutations.map(m => m.mutationId));
+    expect(peak).toBe(3);
+  });
+  it('shares duplicate lookups with the same run signal without sharing disease context', async () => {
+    const s = setup();
+    const signal = new globalThis.AbortController().signal;
+    const [a, b] = await Promise.all([
+      s.service.lookup(input, { signal }),
+      s.service.lookup({ ...input, cancerType: { name: 'lung' } }, { signal }),
+    ]);
+    expect(s.client.findVariants).toHaveBeenCalledTimes(1);
+    expect(s.client.getRecords).toHaveBeenCalledTimes(1);
+    expect(a.results[0].status).toBe('matched');
+    expect(b.results[0].status).toBe('context_only');
+  });
+  it('does not share cancellation between different runs', async () => {
+    const s = setup();
+    await Promise.all([
+      s.repository.resolve(input.mutations[0], { signal: new globalThis.AbortController().signal }),
+      s.repository.resolve(input.mutations[0], { signal: new globalThis.AbortController().signal }),
+    ]);
+    expect(s.client.findVariants).toHaveBeenCalledTimes(2);
+  });
+  it('stops queued mutations when the run is cancelled', async () => {
+    const controller = new globalThis.AbortController();
+    let release;
+    const gate = new Promise(resolve => { release = resolve; });
+    const repository = { resolve: vi.fn(async () => {
+      await gate;
+      return { kind: 'variant_not_found', candidates: [] };
+    }) };
+    const mutations = Array.from({ length: 5 }, (_, i) => ({ ...input.mutations[0], mutationId: `m${i}` }));
+    const pending = createEvidenceService(repository).lookup({ mutations }, { signal: controller.signal });
+    const rejected = expect(pending).rejects.toThrow();
+    controller.abort();
+    release();
+    await rejected;
+    expect(repository.resolve).toHaveBeenCalledTimes(3);
   });
   it('validates HTTP requests and exposes machine-readable contracts', async () => {
     const app = createApp({ evidenceService: setup().service });
@@ -109,6 +166,19 @@ describe('CIViC transport', () => {
       .mockResolvedValueOnce(json({ data: { gene: { variants: { nodes: [], pageInfo: { hasNextPage: false, endCursor: null } } } } }));
     expect(await make(fetcher).findVariants({ gene: 'BRAF', name: 'V600E' })).toEqual([variant]);
     expect(JSON.parse(fetcher.mock.calls[1][1].body).variables.after).toBe('next');
+  });
+  it('retrieves independent evidence and assertion pages concurrently', async () => {
+    const waiting = [];
+    const fetcher = vi.fn((_url, options) => new Promise(resolve => {
+      waiting.push(() => {
+        const field = JSON.parse(options.body).query.includes('ClinicalAssertions') ? 'assertions' : 'evidenceItems';
+        resolve(json({ data: { [field]: { nodes: [], pageInfo: { hasNextPage: false } } } }));
+      });
+    }));
+    const pending = make(fetcher).getRecords(variant.id);
+    await vi.waitFor(() => expect(fetcher).toHaveBeenCalledTimes(2));
+    waiting.forEach(release => release());
+    expect(await pending).toEqual({ evidence: [], assertions: [] });
   });
   it('bounds retries and rejects repeated cursors', async () => {
     const fetcher = vi.fn(async () => json({}, 503));

@@ -167,6 +167,7 @@ export function useProfileGenomeBrowserQuery(profileId) {
     queryFn: ({ signal }) =>
       api(`/profiles/${profileId}/genome-browser`, { signal, schema: GenomeBrowserResponseSchema }),
     enabled: Boolean(user && profileId),
+    staleTime: Infinity,
     retry: false,
   });
 }
@@ -179,18 +180,23 @@ export function useProfileProteinsQuery(profileId) {
     queryFn: ({ signal }) =>
       api(`/profiles/${profileId}/proteins`, { signal, schema: ProteinsResponseSchema }),
     enabled: Boolean(user && profileId),
+    staleTime: 5 * 60_000,
     retry: false,
   });
 }
 
-export function useProfileReadinessQuery(profileId) {
+export function useProfileReadinessQuery(profileId, parameters = {}) {
   const { user } = useAuth();
   const scope = useUserScope();
   return useQuery({
-    queryKey: queryKeys.profileReadiness(scope, profileId),
-    queryFn: ({ signal }) => api(`/profiles/${profileId}/readiness`, { signal, schema: ProfileReadinessSchema }),
+    queryKey: [...queryKeys.profileReadiness(scope, profileId), parameters],
+    queryFn: ({ signal }) => api(`/profiles/${profileId}/readiness`, { signal, schema: ProfileReadinessSchema,
+      ...(Object.keys(parameters).length ? { method: 'POST', body: { parameters } } : {}),
+    }),
     enabled: Boolean(user && profileId),
     retry: false,
+    staleTime: 5_000,
+    refetchInterval: 15_000,
   });
 }
 
@@ -249,6 +255,7 @@ export function useAnalysisModuleResultQuery(analysisId, moduleId, { enabled = t
         schema: ModuleResultEnvelopeSchema,
       }),
     enabled: Boolean(user && analysisId && moduleId && enabled),
+    staleTime: Infinity,
     retry: false,
   });
 }
@@ -271,6 +278,7 @@ export function useAnalysisKnowledgeGraphQuery(analysisId, { enabled = true } = 
     queryKey: queryKeys.analysisKnowledgeGraph(scope, analysisId),
     queryFn: ({ signal }) => api(`/analyses/${analysisId}/knowledge-graph`, { signal }),
     enabled: Boolean(user && analysisId && enabled),
+    staleTime: Infinity,
     retry: false,
   });
 }

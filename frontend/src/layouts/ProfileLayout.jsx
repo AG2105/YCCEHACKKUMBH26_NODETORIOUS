@@ -1,14 +1,21 @@
-import { Link, Outlet, useParams } from 'react-router-dom';
+import { useRef, useState } from 'react';
+import { Link, Outlet, useLocation, useParams } from 'react-router-dom';
 import { Dna, FolderOpen } from 'lucide-react';
 import ResearchWorkflow from '../components/navigation/ResearchWorkflow';
 import RecordNavigation from '../components/navigation/RecordNavigation';
+import VisualiserNavigation from '../components/navigation/VisualiserNavigation';
+import VisualiserControls from '../components/navigation/VisualiserControls';
 import { Badge } from '../components/ui';
 import { ApiErrorState, PageLoading, ResourceNotFound } from '../components/common/StateViews';
 import ErrorBoundary from '../components/common/ErrorBoundary';
 import { useCaseQuery, useProfileQuery } from '../lib/query/hooks';
 
 export default function ProfileLayout() {
+  const [visualiserPanel, setVisualiserPanel] = useState('');
+  const visualiserControlRef = useRef(null);
   const { profileId } = useParams();
+  const { pathname } = useLocation();
+  const visualiserView = /\/(visualisers|proteins|genome|simulator|evolution|knowledge-graph|signatures)$/.test(pathname);
   const profileQuery = useProfileQuery(profileId);
   const profile = profileQuery.data;
   const caseQuery = useCaseQuery(profile?.caseId);
@@ -32,7 +39,7 @@ export default function ProfileLayout() {
   if (!profile) return <ResourceNotFound title="Mutation profile not found" />;
 
   return (
-    <div className="nested-shell"><ResearchWorkflow current="profile" caseId={profile.caseId} profileId={profileId}/>
+    <div className="nested-shell"><ResearchWorkflow current={visualiserView ? 'visualisers' : 'profile'} caseId={profile.caseId} profileId={profileId}/>
       <div className="context-bar panel">
         <div className="context-bar-main">
           <span className="feature-icon">
@@ -56,20 +63,19 @@ export default function ProfileLayout() {
           </div>
         </div>
 
-        <RecordNavigation label="Profile sections" primary={[
+        <>{visualiserView ? <VisualiserNavigation profileId={profileId} /> : <RecordNavigation label="Profile sections" primary={[
           {label:'Overview',to:`/app/profiles/${profileId}`},
           {label:'Mutations',to:`/app/profiles/${profileId}/mutations`},
           {label:'Analyses',to:`/app/profiles/${profileId}/analyses`},
         ]} groups={[{label:'Inspect profile',items:[
           {label:'Data Quality',to:`/app/profiles/${profileId}/quality`},
-          {label:'Genome Browser',to:`/app/profiles/${profileId}/genome`},
-          {label:'Protein Explorer',to:`/app/profiles/${profileId}/proteins`},
-        ]}]} action={{label:'New analysis',to:`/app/profiles/${profileId}/analyze`}}/>
+        ]}]} action={{label:'New analysis',to:`/app/profiles/${profileId}/analyze`}}/>}</>
 
       </div>
 
+      {visualiserView && <VisualiserControls key={profileId} profile={profile} controlRef={visualiserControlRef} panel={visualiserPanel} onPanelChange={setVisualiserPanel} />}
       <ErrorBoundary>
-        <Outlet context={{ profile, researchCase: caseQuery.data || null }} />
+        <Outlet key={profileId} context={{ profile, openVisualiserPanel: panel => visualiserControlRef.current?.open(panel), researchCase: caseQuery.data || null }} />
       </ErrorBoundary>
     </div>
   );

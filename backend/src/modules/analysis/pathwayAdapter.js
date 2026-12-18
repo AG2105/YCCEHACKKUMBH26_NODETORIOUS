@@ -16,9 +16,14 @@ export function registerPathwayAdapter(registry,{string=new StringClient(),react
   const network=await string.fetchNetwork(genes,{minScore:700,addNodes:0,signal:c.signal});
   if(!network.edges.length)throw new ExecutionFailure('UNSUPPORTED_INPUT');
   const nodes=network.nodes.map(n=>n.geneSymbol),pathways=new Map();
-  for(const gene of nodes) {
-   const list=await reactome.fetchPathwaysForGene(gene,{signal:c.signal});
-   for(const row of list){const p=pathways.get(row.pathwayId)??{pathwayId:row.pathwayId,name:row.name,genes:[]};p.genes.push(gene);pathways.set(p.pathwayId,p);}
+  // Bound provider concurrency while avoiding serial UniProt/Reactome round trips.
+  for(let offset=0;offset<nodes.length;offset+=4) {
+   const genes=nodes.slice(offset,offset+4);
+   const lists=await Promise.all(genes.map(gene=>reactome.fetchPathwaysForGene(gene,{signal:c.signal})));
+   for(let index=0;index<genes.length;index++)for(const row of lists[index]) {
+    const p=pathways.get(row.pathwayId)??{pathwayId:row.pathwayId,name:row.name,genes:[]};
+    p.genes.push(genes[index]);pathways.set(p.pathwayId,p);
+   }
   }
   if(!pathways.size)throw new ExecutionFailure('UNSUPPORTED_INPUT');
   const sourceReferences=[{database:'STRING',recordId:null,url:'https://string-db.org/',datasetVersion:null,retrievedAt:new Date().toISOString()},{database:'Reactome',recordId:null,url:'https://reactome.org/',datasetVersion:null,retrievedAt:new Date().toISOString()}];

@@ -7,6 +7,12 @@ import LazyCytoscapeGraph from '../../components/charts/LazyCytoscapeGraph';
 import { buildKnowledgeGraphElements } from '../../features/science/chartTransforms';
 import { useAnalysisKnowledgeGraphQuery } from '../../lib/query/hooks';
 
+const GRAPH_STYLES = [
+  {selector:'node',style:{'text-wrap':'ellipsis','text-max-width':110}},
+  {selector:'edge',style:{label:''}},
+  {selector:'edge:selected',style:{label:'data(relationship)'}},
+];
+
 export default function AnalysisKnowledgeGraphPage() {
   const { analysisId } = useParams();
   const { analysis } = useOutletContext() || {};
@@ -20,7 +26,7 @@ export default function AnalysisKnowledgeGraphPage() {
   const [search, setSearch] = useState('');
   const [hiddenTypes, setHiddenTypes] = useState(new Set());
   const [relFilter, setRelFilter] = useState('');
-  const [layoutName, setLayoutName] = useState('cose');
+  const [layoutName, setLayoutName] = useState('auto');
   const [selectedNode, setSelectedNode] = useState(null);
   const [selectedEdge, setSelectedEdge] = useState(null);
 
@@ -29,6 +35,7 @@ export default function AnalysisKnowledgeGraphPage() {
   }, []);
 
   const rawGraph = useMemo(() => kgQuery.data || { nodes: [], edges: [] }, [kgQuery.data]);
+  const effectiveLayout = layoutName === 'auto' ? rawGraph.nodes.length > 120 ? 'grid' : 'cose' : layoutName;
   const allTypes = useMemo(() => [...new Set((rawGraph.nodes || []).map(n => n.type || 'Entity'))], [rawGraph]);
   const allRels = useMemo(() => [...new Set((rawGraph.edges || []).map(e => e.relationship || 'ASSOCIATED'))], [rawGraph]);
 
@@ -129,6 +136,7 @@ export default function AnalysisKnowledgeGraphPage() {
               </select>
 
               <select aria-label="Graph layout" value={layoutName} onChange={e => setLayoutName(e.target.value)}>
+                <option value="auto">Automatic</option>
                 <option value="cose">Force-directed (COSE)</option>
                 <option value="breadthfirst">Hierarchical (Breadthfirst)</option>
                 <option value="concentric">Concentric</option>
@@ -147,10 +155,12 @@ export default function AnalysisKnowledgeGraphPage() {
           </section>
 
           <section className="panel compact-panel">
+            <p className="notes-text">{rawGraph.nodes.length} entities · {rawGraph.edges.length} relationships. Select an entity for its full name; search or filter to focus the graph.</p>
             <LazyCytoscapeGraph
               elements={filteredElements}
-              layout={{ name: layoutName, animate: false }}
+              layout={{ name: effectiveLayout, animate: false }}
               cyRef={cyRef}
+              styleSheet={GRAPH_STYLES}
               height={440}
               onSelectNode={d => {
                 setSelectedNode(d);

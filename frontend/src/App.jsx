@@ -22,6 +22,7 @@ const ProfileGenomePage = lazy(() => import('./pages/app/ProfileGenomePage'));
 const ProfileProteinsPage = lazy(() => import('./pages/app/ProfileProteinsPage'));
 const ProfileAnalysesPage = lazy(() => import('./pages/app/ProfileAnalysesPage'));
 const ProfileAnalyzePage = lazy(() => import('./pages/app/ProfileAnalyzePage'));
+const AnalysisVisualisersPage = lazy(() => import('./pages/app/AnalysisVisualisersPage'));
 const AnalysisOverviewPage = lazy(() => import('./pages/app/AnalysisOverviewPage'));
 const AnalysisEvidencePage = lazy(() => import('./pages/app/AnalysisEvidencePage'));
 const AnalysisSignaturesPage = lazy(() => import('./pages/app/AnalysisSignaturesPage'));
@@ -90,13 +91,21 @@ export default function App() {
             <Route path="mutations" element={<ProfileMutationsPage />} />
             <Route path="quality" element={<ProfileQualityPage />} />
             <Route path="genome" element={<ProfileGenomePage />} />
+            <Route path="visualisers" element={<AnalysisVisualisersPage />} />
             <Route path="proteins" element={<ProfileProteinsPage />} />
             <Route path="analyses" element={<ProfileAnalysesPage />} />
             <Route path="analyze" element={<ProfileAnalyzePage />} />
+            <Route path="simulator" element={<AnalysisSimulatorPage />} />
+            <Route path="evolution" element={<AnalysisEvolutionPage />} />
+            <Route path="knowledge-graph" element={<AnalysisKnowledgeGraphPage />} />
+            <Route path="signatures" element={<AnalysisSignaturesPage />} />
           </Route>
 
           <Route path="analyses/:analysisId" element={<AnalysisLayout />}>
             <Route index element={<AnalysisOverviewPage />} />
+            <Route path="visualisers" element={<AnalysisVisualisersPage />} />
+            <Route path="visualisers/proteins" element={<ProfileProteinsPage />} />
+            <Route path="visualisers/genome" element={<ProfileGenomePage />} />
             <Route path="evidence" element={<AnalysisEvidencePage />} />
             <Route path="signatures" element={<AnalysisSignaturesPage />} />
             <Route path="pathways" element={<AnalysisPathwaysPage />} />

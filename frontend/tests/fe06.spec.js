@@ -252,6 +252,12 @@ test('FE-06: Knowledge Graph and Consolidated Report render and export JSON', as
   await page.goto(`/app/analyses/${analysisId}/knowledge-graph`, { waitUntil: 'domcontentloaded' });
   await expect(page.getByRole('heading', { name: 'Knowledge Graph' })).toBeVisible();
   await expect(page.getByLabel('Search graph nodes')).toBeVisible();
+  await expect(page.locator('.cy-container canvas').first()).toBeVisible();
+  const canvas = await page.locator('.cy-container canvas').first().elementHandle();
+  await page.locator('.cy-container').evaluate(element => element._cyreg.cy.nodes().first().emit('tap'));
+  await expect(page.getByText(/SELECTED NODE:/)).toBeVisible();
+  expect(await canvas.evaluate(element => element.isConnected)).toBe(true);
+  await page.screenshot({ path: '/private/tmp/helixa-graph-verified.png', fullPage: true, animations: 'disabled' });
 
   await page.goto(`/app/analyses/${analysisId}/report`, { waitUntil: 'domcontentloaded' });
   await expect(page.getByRole('heading', { name: 'Analysis Report' })).toBeVisible();

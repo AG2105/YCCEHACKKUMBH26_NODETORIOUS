@@ -102,9 +102,14 @@ export class CivicClient {
   }
 
   async getRecords(id,options={}) {
-    // Sequential calls share one throttle. Assertion evidence links are an unpaginated list in CIViC.
-    const evidence = await this.paginate(GET_EVIDENCE, { id }, (data) => data.evidenceItems,options);
-    const assertions = await this.paginate(GET_ASSERTIONS, { id }, (data) => data.assertions,options);
+    // Both independent connections still share the provider-wide request throttle.
+    const records = await Promise.allSettled([
+      this.paginate(GET_EVIDENCE, { id }, (data) => data.evidenceItems, options),
+      this.paginate(GET_ASSERTIONS, { id }, (data) => data.assertions, options),
+    ]);
+    const failed = records.find(record => record.status === 'rejected');
+    if (failed) throw failed.reason;
+    const [evidence, assertions] = records.map(record => record.value);
     return { evidence, assertions };
   }
 }

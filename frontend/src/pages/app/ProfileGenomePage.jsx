@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { useOutletContext, useParams, useSearchParams } from 'react-router-dom';
 import { Activity, Search } from 'lucide-react';
 import { Badge, Button, Empty } from '../../components/ui';
 import {
@@ -12,14 +12,18 @@ import LazyIgvBrowser from '../../components/charts/LazyIgvBrowser';
 import { useProfileGenomeBrowserQuery } from '../../lib/query/hooks';
 
 export default function ProfileGenomePage() {
-  const { profileId } = useParams();
+  const { profileId: routeProfileId } = useParams();
+  const context = useOutletContext() || {};
+  const profileId = routeProfileId || context.profile?.profileId || context.analysis?.profileId;
   const [searchParams, setSearchParams] = useSearchParams();
   const initialLocus = searchParams.get('locus') || '';
 
   const gbQuery = useProfileGenomeBrowserQuery(profileId);
   const [selectedSampleIdx, setSelectedSampleIdx] = useState(0);
-  const [locusInput, setLocusInput] = useState(initialLocus);
-  const [activeLocus, setActiveLocus] = useState(initialLocus);
+  const [locusDraft, setLocusDraft] = useState({ url: initialLocus, value: initialLocus });
+  const locusInput = locusDraft.url === initialLocus ? locusDraft.value : initialLocus;
+  const setLocusInput = value => setLocusDraft({ url: initialLocus, value });
+  const activeLocus = initialLocus;
   const [hiddenTracks, setHiddenTracks] = useState(new Set());
   const [selectedFeature, setSelectedFeature] = useState(null);
 
@@ -44,9 +48,10 @@ export default function ProfileGenomePage() {
   function handleSearchLocus(e) {
     e.preventDefault();
     const trimmed = locusInput.trim();
-    setActiveLocus(trimmed);
-    if (trimmed) setSearchParams({ locus: trimmed }, { replace: true });
-    else setSearchParams({}, { replace: true });
+    const next = new URLSearchParams(searchParams);
+    if (trimmed) next.set('locus', trimmed);
+    else next.delete('locus');
+    setSearchParams(next, { replace: true });
   }
 
   function toggleTrack(name) {
@@ -93,9 +98,7 @@ export default function ProfileGenomePage() {
             {currentSample.genomeBuild && <Badge>{currentSample.genomeBuild}</Badge>}
           </p>
         </div>
-        <Link to={`/app/profiles/${profileId}/mutations`} className="button button-outline button-small">
-          Mutation Explorer
-        </Link>
+        <Button className="button-outline button-small" onClick={() => context.openVisualiserPanel?.('mutations')}>Mutation Explorer</Button>
       </div>
 
       <section className="panel compact-panel">
@@ -201,7 +204,9 @@ export default function ProfileGenomePage() {
                     className="clickable-row"
                     onClick={() => {
                       setLocusInput(locus);
-                      setActiveLocus(locus);
+                      const next = new URLSearchParams(searchParams);
+                      next.set('locus', locus);
+                      setSearchParams(next, { replace: true });
                     }}
                   >
                     <td>

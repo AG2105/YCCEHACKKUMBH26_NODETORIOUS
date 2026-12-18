@@ -6,7 +6,7 @@ import EvidenceBoard from '../../components/EvidenceBoard';
 import { ErrorNotice, SourceLink } from '../../components/ui';
 import { ModuleStatusNotice, ScientificLimitationNote } from '../../components/common/StateViews';
 import { api } from '../../lib/api';
-import { analysisFailure } from '../../lib/analysisStatus';
+import { analysisFailure, clinicalReportFailure } from '../../lib/analysisStatus';
 import { queryKeys } from '../../lib/query/keys';
 import { useUserScope } from '../../lib/query/hooks';
 
@@ -55,11 +55,12 @@ export default function AnalysisEvidencePage() {
       infoNotice =
         'Analysis completed. The detailed clinical report is unavailable for this run; you can load saved evidence below.';
     } else {
-      infoNotice = analysisFailure(analysis).message;
+      infoNotice = analysisFailure(analysis, report).message;
     }
   }
 
-  const failure = analysis ? analysisFailure(analysis) : null;
+  const failure = analysis ? analysisFailure(analysis, report) : null;
+  const reportFailure = clinicalReportFailure(report);
   const savedRecords = Array.isArray(saved?.result?.data) ? saved.result.data : null;
 
   return (
@@ -107,11 +108,11 @@ export default function AnalysisEvidencePage() {
         </div>
       )}
 
-      {report?.status === 'unavailable' && (
+      {reportFailure && analysis?.status !== 'FAILED' && (
         <ModuleStatusNotice
           status="UNAVAILABLE"
-          code="PROVIDER_UNAVAILABLE"
-          message="Some annotation or evidence providers were unavailable. Missing results are not zero-valued findings."
+          code={reportFailure.code}
+          message={reportFailure.message}
         />
       )}
 

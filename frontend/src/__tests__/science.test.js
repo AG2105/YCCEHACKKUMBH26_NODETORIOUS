@@ -8,6 +8,12 @@ import {
 } from '../features/science/chartTransforms';
 
 describe('resolveModuleResultState', () => {
+  it('shows missing scientific prerequisites with in-tab configuration instead of a generic failure', () => {
+    const state = resolveModuleResultState({moduleId:'signatures', analysis:{modules:[{moduleId:'signatures',status:'SKIPPED',skipReason:'UNSUPPORTED_CONFIGURATION'}]}, capability:{state:'available'}});
+    expect(state.kind).toBe('prerequisites');
+    expect(state.moduleId).toBe('signatures');
+    expect(state.reason).not.toContain('UNSUPPORTED_CONFIGURATION');
+  });
   it('returns disabled when capability is disabled', () => {
     const res = resolveModuleResultState({
       moduleId: 'signatures',
@@ -81,4 +87,15 @@ describe('buildKnowledgeGraphElements', () => {
     expect(res.nodes[0].data.type).toBe('Gene');
     expect(res.edges[0].data.relationship).toBe('AFFECTS');
   });
+});
+
+it('renders completed saved results even when the execution service is now disabled', () => {
+  const state = resolveModuleResultState({
+    moduleId: 'signatures',
+    analysis: { slots: [{ moduleId: 'signatures', status: 'COMPLETED' }] },
+    capability: { state: 'disabled' },
+    resultQuery: { data: { result: { data: { saved: true } } } },
+  });
+  expect(state.kind).toBe('completed');
+  expect(state.data.saved).toBe(true);
 });

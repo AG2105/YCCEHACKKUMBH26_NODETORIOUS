@@ -141,7 +141,7 @@ export default function AnalysisOverviewPage() {
           </div>
           <strong>
             {typeof analysis.successfulCoverage === 'number'
-              ? `${Math.round(analysis.successfulCoverage * 100)}%`
+              ? `${Math.round(analysis.successfulCoverage)}%`
               : '—'}
           </strong>
           <p>Separate from execution progress</p>

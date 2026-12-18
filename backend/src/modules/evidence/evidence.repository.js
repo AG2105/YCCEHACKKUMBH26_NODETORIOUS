@@ -11,6 +11,8 @@ export class EvidenceRepository {
     this.snapshot = snapshot ? snapshotSchema.parse(snapshot) : null;
     this.cache = new Map();
     this.pending = new Map();
+    // Share work only among callers with the same cancellation owner.
+    this.signalPending = new WeakMap();
   }
 
   static async fromEnvironment() {
@@ -44,13 +46,19 @@ export class EvidenceRepository {
   }
 
   async resolve(mutation,{signal}={}) {
+    signal?.throwIfAborted();
     if (this.offline) return this.snapshotResult(mutation, 'snapshot');
     const key = JSON.stringify([mutation.gene, mutation.civicVariantId ?? null,
       mutation.civicVariantId ? null : normalizeVariantName(mutation.proteinChange)]);
     const cached = this.cache.get(key);
     if (cached && cached.expires > Date.now()) return { ...cached.result, mode: 'memory_cache' };
     if (cached) this.cache.delete(key);
-    if (!signal && this.pending.has(key)) return this.pending.get(key);
+    let pendingRequests = this.pending;
+    if (signal) {
+      if (!this.signalPending.has(signal)) this.signalPending.set(signal, new Map());
+      pendingRequests = this.signalPending.get(signal);
+    }
+    if (pendingRequests.has(key)) return pendingRequests.get(key);
     const pending = (async () => {
       try {
         const result = await this.live(mutation,{signal});
@@ -67,10 +75,10 @@ export class EvidenceRepository {
         // A missing snapshot entry must never hide an upstream failure.
         throw error;
       } finally {
-        if(!signal)this.pending.delete(key);
+        pendingRequests.delete(key);
       }
     })();
-    if(!signal)this.pending.set(key, pending);
+    pendingRequests.set(key, pending);
     return pending;
   }
 

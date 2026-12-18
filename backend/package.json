@@ -23,7 +23,8 @@
     "evidence:lookup": "node scripts/evidence-lookup.js",
     "drugs:import": "node scripts/import-drug-data.js",
     "cohorts:import": "node scripts/import-cbio-cohort.js",
-    "drugs:download-prism": "node scripts/download-prism-subset.js"
+    "drugs:download-prism": "node scripts/download-prism-subset.js",
+    "ml": "node scripts/start-ml.js"
   },
   "engines": {
     "node": "^22.13.0 || ^24.0.0 || >=26.0.0"
