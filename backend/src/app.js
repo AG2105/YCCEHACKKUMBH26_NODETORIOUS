@@ -1,5 +1,7 @@
 import { enrichmentRoutes } from './modules/profiles/enrichment.routes.js';
 import express from 'express';
+import {createDrugsRouter} from './modules/drugs/drugs.routes.js';
+import {createCohortsRouter} from './modules/cohorts/cohorts.routes.js';
 import { resourceAccess } from './middleware/resourceAccess.js';
 import { createPathwaysRouter } from './modules/pathways/pathways.routes.js';
 import { createProteinsRouter } from './modules/proteins/proteins.routes.js';
@@ -21,7 +23,7 @@ import { createEvidenceRouter } from './modules/evidence/evidence.routes.js';
 import { requestContext } from './middleware/requestContext.js';
 import { sendSuccess } from './utils/responses.js';
 
-export function createApp({ auth = {}, databaseState = () => mongoose.connection.readyState, evidenceService, clinicalPipeline, annotations = {}, ingestion = {}, persistence = {}, analysis = {} } = {}) {
+export function createApp({ auth = {}, databaseState = () => mongoose.connection.readyState, evidenceService, clinicalPipeline, annotations = {}, ingestion = {}, persistence = {}, analysis = {}, researchData = {} } = {}) {
   const app = express();
   app.disable('x-powered-by');
   app.use(requestContext);
@@ -50,6 +52,8 @@ export function createApp({ auth = {}, databaseState = () => mongoose.connection
   app.use('/api/v1/auth', createAuthRouter(auth));
   app.use('/api/v1', requireAuth({ secret: auth.jwtSecret }));
   app.use('/api/v1', resourceAccess(persistence.models ?? persistenceModels(), analysis.models));
+  app.use('/api/v1/drugs', createDrugsRouter(researchData));
+  app.use('/api/v1/cohorts', createCohortsRouter(researchData));
   app.use('/api/v1/evidence', createEvidenceRouter({ service: evidenceService }));
 
   app.use('/api/v1/annotations', createAnnotationsRouter(annotations));
