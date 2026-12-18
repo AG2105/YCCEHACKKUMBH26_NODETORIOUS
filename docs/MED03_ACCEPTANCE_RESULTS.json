@@ -1,0 +1,110 @@
+{
+  "schemaVersion": "1.0.0",
+  "report": "MED-03 End-to-End Integration Validation",
+  "overallStatus": "CONDITIONAL",
+  "overallReason": "Core native PCAWG .maf.gz upload -> persisted MongoDB -> AnalysisWorker -> Python ML -> Ajv v2 TumorResearchResult -> real Google Chrome browser workflow passed with exact 96/96 SBS96, 83/83 ID83, and 2,722/2,722 Reactome ORA parity. Overall status is CONDITIONAL due to biological input prerequisites on the public PCAWG callset (no purity/local CN/multiplicity for clonality; no matched quantitative assay for resistance; WGS abstains from METABRIC_173 0.2.0 subtype scoring), GRCh38 ID83 activity unavailability, and a minor frontend coverage badge formatting bug (Coverage 10000%).",
+  "verifiedAt": "2026-12-19T00:55:00+05:30",
+  "baselineCommit": "64d1996541601a56debd01c3b99831ee36d7ca1c",
+  "fixesApplied": [
+    {
+      "file": "backend/src/modules/analysis/registry.js",
+      "change": "Appended tumorResearch at the end of definitions instead of prepending it before annotations, fixing the module-index regression in backend/tests/analysis.test.js:64 (38/38 now pass)."
+    }
+  ],
+  "persistedWorker": {
+    "status": "passed",
+    "mode": "persisted-worker",
+    "nativeGzip": true,
+    "inputAlleles": 16167,
+    "sbs96ExactBins": 96,
+    "id83ExactBins": 83,
+    "oraPathways": 2722,
+    "oraExactOrderedRows": 2722,
+    "stringCoverage": {
+      "nodes": 204,
+      "queryGenes": 107,
+      "queryGenesInGraph": 4
+    },
+    "prediction": "unavailable",
+    "predictionReasons": ["unsupported_assay"],
+    "clonality": "MISSING_INPUT_FIELDS",
+    "schemaValidated": "contracts/v2/TumorResearchResult.schema.json",
+    "resultBytes": 1499607,
+    "coldLatencyMs": 31180.76,
+    "nodePeakRssBytes": 424812544,
+    "stageMs": {
+      "sbs96_spectrum": 1046.80,
+      "id83_spectrum": 52.29,
+      "sbs96_activities": 15.99,
+      "id83_activities": 2.52,
+      "gene_annotation": 1627.98,
+      "reactome_enrichment": 221.30,
+      "string_influence": 2010.11,
+      "subtype_prediction": 0.04
+    }
+  },
+  "browserE2E": {
+    "status": "passed",
+    "channel": "chrome",
+    "note": "Default Playwright chromium_headless_shell-1260 was absent; real installed Google Chrome (PLAYWRIGHT_CHANNEL=chrome) executed the full UI upload, profile persistence, analysis launch, worker drain, and live rendering verification.",
+    "latencyMs": 43592.77,
+    "resultBytes": 1499605,
+    "nodePeakRssBytes": 1129586688,
+    "stageMs": {
+      "sbs96_spectrum": 636.05,
+      "id83_spectrum": 44.26,
+      "sbs96_activities": 16.60,
+      "id83_activities": 3.33,
+      "gene_annotation": 1149.15,
+      "reactome_enrichment": 148.67,
+      "string_influence": 1401.49,
+      "subtype_prediction": 0.04
+    },
+    "screenshot": "C:/Users/anujg/AppData/Local/Temp/med03-browser-acceptance.json.png",
+    "uiDefectObserved": {
+      "label": "Coverage 10000% badge",
+      "locations": [
+        "frontend/src/layouts/AnalysisLayout.jsx:70",
+        "frontend/src/pages/app/AnalysisOverviewPage.jsx:146"
+      ],
+      "cause": "analysis.successfulCoverage (already 0..100) is multiplied by 100."
+    }
+  },
+  "testSuites": {
+    "backendValidateContracts": { "status": "passed", "schemas": 29, "fixtures": 68 },
+    "pythonValidateContracts": { "status": "passed", "schemas": 29, "fixtures": 68 },
+    "tumorResearchAcceptance": { "status": "passed", "passed": 1, "failed": 0 },
+    "tumorResearchAcceptanceBrowser": { "status": "passed", "passed": 1, "failed": 0 },
+    "analysisTestJs": { "status": "passed", "passed": 38, "failed": 0 },
+    "biologicalContractsTestJs": { "status": "passed", "passed": 8, "failed": 0 },
+    "predictionIntegrationTestJs": { "status": "passed", "passed": 2, "failed": 0 },
+    "ingestionTestJs": { "status": "passed", "passed": 33, "failed": 0 },
+    "clonalClientTestJs": { "status": "passed", "passed": 5, "failed": 0 },
+    "evidenceTestJs": { "status": "passed", "passed": 12, "failed": 0 },
+    "clinicalPipelineTestJs": { "status": "passed", "passed": 5, "failed": 0 },
+    "pythonRegressionSubset": { "status": "passed", "passed": 157, "failed": 0, "warnings": 1 },
+    "frontendUnit": { "status": "passed", "passed": 16, "failed": 0 },
+    "frontendBuild": { "status": "passed", "durationSeconds": 6.92 },
+    "scopedRuffLint": { "status": "passed", "filesChecked": 6 },
+    "scopedRuffFormat": { "status": "passed", "filesChecked": 6 },
+    "frozenBenchmarkFingerprints": { "status": "passed", "matched": 15, "total": 15 }
+  },
+  "matrix": {
+    "nativeMafAndGzipUpload": "READY",
+    "nodeV2SchemaValidation": "READY",
+    "persistedWorkerPipeline": "READY",
+    "sbs96SpectrumAndActivities": "READY",
+    "id83SpectrumAndActivitiesGRCh37": "READY",
+    "id83ActivitiesGRCh38": "BLOCKED",
+    "reactomeORA": "READY",
+    "optionalStringPropagation": "CONDITIONAL",
+    "subtypePrediction020Panel": "READY",
+    "subtypePredictionWgsAbstention": "READY",
+    "legacy010DefaultWorkerRemoval": "READY",
+    "realBrowserE2E": "CONDITIONAL",
+    "clonalEvolutionOnPublicMaf": "CONDITIONAL",
+    "resistanceForecastOnPublicMaf": "BLOCKED",
+    "clinicalEvidenceGroundedHandoff": "CONDITIONAL"
+  },
+  "reproduceCommand": "$env:PLAYWRIGHT_CHANNEL='chrome'; .\\med03-acceptance.ps1 -MongoBinary \"$env:TEMP\\med03-mongo\\mongod.exe\" -Browser -Results \"$env:TEMP\\med03-browser-acceptance.json\""
+}

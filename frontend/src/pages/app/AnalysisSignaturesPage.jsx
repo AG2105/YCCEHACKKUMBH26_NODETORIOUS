@@ -1,3 +1,4 @@
+import TumorResearchPanel from './TumorResearchPanel';
 import { useEffect, useMemo } from 'react';
 import { useOutletContext, useParams } from 'react-router-dom';
 import { Activity } from 'lucide-react';
@@ -142,7 +143,7 @@ export function SignatureResultView({ data, envelope }) {
   );
 }
 
-export default function AnalysisSignaturesPage() {
+function CanonicalPage() {
   const { analysisId } = useParams();
   const { analysis } = useOutletContext() || {};
   const capQuery = useCapabilitiesQuery();
@@ -174,4 +175,10 @@ export default function AnalysisSignaturesPage() {
       {state.data && <SignatureResultView data={state.data} envelope={state.envelope} />}
     </ResultStateGate>
   );
+}
+
+export default function AnalysisSignaturesPage() {
+  const { analysis } = useOutletContext() || {};
+  const hasResearch = (analysis?.slots || analysis?.modules || []).some(slot => slot.moduleId === 'tumorResearch');
+  return hasResearch ? <TumorResearchPanel analysis={analysis} section="signatures" /> : <CanonicalPage />;
 }

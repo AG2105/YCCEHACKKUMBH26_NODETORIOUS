@@ -48,7 +48,7 @@ describe('predictionAdapter', () => {
 });
 
 describe('POST /api/v1/analyses/:analysisId/counterfactual', () => {
-  it('forwards profile and perturbation options to the ML counterfactual endpoint', async () => {
+  it('returns explicit unsupported status without invoking the legacy model', async () => {
     const fetchSpy = vi.fn(async () => new globalThis.Response(
       JSON.stringify({
         analysisId: 'analysis:00000000-0000-4000-8000-000000000001',
@@ -94,8 +94,8 @@ describe('POST /api/v1/analyses/:analysisId/counterfactual', () => {
         .send({ maxEdits: 2, featureOverrides: { TP53: 1 } });
 
       expect(res.status).toBe(200);
-      expect(res.body.data.status).toBe('crossed');
-      expect(fetchSpy).toHaveBeenCalledTimes(1);
+      expect(res.body.data.status).toBe('unsupported');
+      expect(fetchSpy).not.toHaveBeenCalled();
     } finally {
       globalThis.fetch = originalFetch;
     }

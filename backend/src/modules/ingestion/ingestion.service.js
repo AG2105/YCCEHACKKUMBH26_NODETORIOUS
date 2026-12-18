@@ -5,7 +5,8 @@ import { parseMaf } from './parsers/maf.parser.js';
 import { parseVcf } from './parsers/vcf.parser.js';
 import { parseCopyNumberFile, matchSegment } from './parsers/copyNumber.parser.js';
 import { normalizeRecord } from './normalization/mutation.normalizer.js';
-import { resolveBuild, optional } from './normalization/primitives.js';
+import { resolveBuild, optional, chromosome } from './normalization/primitives.js';
+import { requestJson } from '../../clients/http.js';
 import { requireValue, IngestionError } from './ingestion.errors.js';
 import { validateContract } from '../../contracts/validator.js';
 import { generateQualityReport } from './quality/qualityReport.js';
@@ -13,7 +14,37 @@ import { evaluateModuleReadiness } from './quality/moduleReadiness.js';
 export { parseCopyNumberFile, generateQualityReport, evaluateModuleReadiness };
 async function parseInput(input, options) { const file=await readInput(input,options); requireValue(['MAF','VCF'].includes(file.format),'Expected mutation MAF or VCF'); return {file, parsed:file.format==='MAF'?parseMaf(file):parseVcf(file)}; }
 export async function inspectMutationFile(input, options={}) { const {file,parsed}=await parseInput(input,options); return {format:file.format,sha256:file.hash,sampleIds:parsed.samples,availableFields:parsed.fields,genomeBuildDeclarations:[...new Set(parsed.builds)],sourceRows:parsed.rows.length,diagnostics:parsed.rows.filter(row=>row.malformed).slice(0,file.limits.diagnostics).map(row=>({line:row.line,message:'Incorrect column count'})),processingOptions:{singleSample:true,explicitSelectionRequired:parsed.samples.length!==1,referenceAwareNormalization:false}}; }
-function mafRaw(r) {return { chromosome:r.Chromosome, position:r.Start_Position,end:r.End_Position,ref:r.Reference_Allele,alt:r.Tumor_Seq_Allele2===r.Reference_Allele?r.Tumor_Seq_Allele1:r.Tumor_Seq_Allele2,gene:r.Hugo_Symbol,geneId:r.Entrez_Gene_Id,transcriptId:r.Transcript_ID,consequence:r.Variant_Classification,proteinChange:optional(r.HGVSp_Short)??r.HGVSp,reference:r.t_ref_count,alternate:r.t_alt_count,depth:r.t_depth,reported:r.t_vaf,filters:optional(r.FILTER)?r.FILTER.split(';'):[]};}
+function mafRaw(r) {
+  requireValue(!optional(r.Mutation_Status) || r.Mutation_Status.trim().toLowerCase()==='somatic','MAF call is not marked somatic');
+  requireValue(!optional(r.Strand) || r.Strand==='+','Unsupported MAF strand');
+  const alternatives=[...new Set([optional(r.Tumor_Seq_Allele2),optional(r.Tumor_Seq_Allele1)].filter(a=>a && a!==r.Reference_Allele))];
+  requireValue(alternatives.length===1,'MAF requires one alternate with attributable read counts');
+  return { chromosome:r.Chromosome, position:r.Start_Position,end:r.End_Position,ref:r.Reference_Allele,alt:alternatives[0],gene:r.Hugo_Symbol,geneId:r.Entrez_Gene_Id,transcriptId:r.Transcript_ID,consequence:r.Variant_Classification,proteinChange:optional(r.HGVSp_Short)??r.HGVSp,reference:r.t_ref_count,alternate:r.t_alt_count,depth:r.t_depth,reported:r.t_vaf,filters:optional(r.FILTER)?r.FILTER.split(';'):[]};
+}
+async function mafAnchors(rows, build) {
+  const pending=[];
+  for (const entry of rows) {
+    if(entry.malformed)continue;
+    try {
+      const {chromosome:contig, position,end,ref,alt}=mafRaw(entry.row);
+      if(ref==='-'||alt==='-')pending.push([entry.line,{chromosome:chromosome(contig),position,end,ref,alt}]);
+    } catch(e) { if(!(e instanceof IngestionError))throw e; }
+  }
+  const anchored=new Map();
+  let unavailable=false;
+  for(let offset=0;offset<pending.length;offset+=5000) {
+    const batch=pending.slice(offset,offset+5000);
+    try {
+      const response=await requestJson(new URL('/api/v2/maf/anchor',process.env.SIGNATURE_ML_SERVICE_URL??'http://localhost:8001'),{
+        provider:'ML',method:'POST',timeoutMs:12000,maxBytes:4194304,headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({build,rows:batch.map(([,variant])=>variant)}),
+      });
+      requireValue(Array.isArray(response.rows)&&response.rows.length===batch.length,'Invalid indel normalization response');
+      for(const [i,value] of response.rows.entries())if(value)anchored.set(batch[i][0],value);
+    } catch {unavailable=true;break;}
+  }
+  return {anchored,unavailable};
+}
 function vcfRaws(parsed,entry,sample) {
   const v=parsed.parser.parseLine(entry.text), data=v.SAMPLES()[sample]??{}, alts=v.ALT??[];
   requireValue(alts.length>0,'Missing alternate allele');
@@ -32,7 +63,7 @@ export async function normalizeMutationFile(input, options={}) {
   const {file,parsed}=await parseInput(input,options);
   const selected=options.selectedSample??(parsed.samples.length===1?parsed.samples[0]:null);
   requireValue(selected && parsed.samples.includes(selected),'Select an explicit tumour sample from the available sample IDs');
-  const selectedRows=file.format==='MAF'?parsed.rows.filter(e=>e.row.Tumor_Sample_Barcode===selected):parsed.rows;
+  const selectedRows=file.format==='MAF'?parsed.rows.filter(e=>optional(e.row.Tumor_Sample_Barcode)===selected):parsed.rows;
   const declarations=file.format==='MAF'?selectedRows.map(e=>e.row.NCBI_Build):parsed.builds;
   const build=resolveBuild(declarations,options.genomeBuild);
   const originalBuilds=[...new Set(declarations.filter(Boolean))];
@@ -40,6 +71,8 @@ export async function normalizeMutationFile(input, options={}) {
   requireValue(metadata.sampleId===selected&&metadata.genomeBuild===build,'Metadata identity/build conflicts with selected sample');
   requireValue(validateContract('SampleMetadata',metadata).valid,'Invalid sample metadata');
   const warnings=[{code:'REFERENCE_UNVERIFIED',message:'No reference FASTA supplied. REF validation and indel left alignment remain unresolved.'}];
+  const {anchored,unavailable}=file.format==='MAF'?await mafAnchors(selectedRows,build):{anchored:new Map(),unavailable:false};
+  if(unavailable)warnings.push({code:'INDEL_ANCHOR_UNAVAILABLE',message:'Some native MAF indels could not be anchored using the indexed reference.'});
   const counts={totalInputRows:parsed.rows.length,selectedRows:selectedRows.length,parsedRows:0,acceptedRows:0,rejectedRows:0,unsupportedAlleles:0,rejectedAlleles:0,expandedAlleles:0,duplicateRecords:0};
   const diagnostics=[], mutations=[], provenance=[], seen=new Map();
   const note=(line,message)=>{if(diagnostics.length<file.limits.diagnostics)diagnostics.push({line,message});};
@@ -53,8 +86,9 @@ export async function normalizeMutationFile(input, options={}) {
       counts.expandedAlleles++;
       try {
         const sourceRecordId=`${file.fileId}:line:${entry.line}:alt:${i+1}`;
-        const normalized=normalizeRecord(raw,selected,build,sourceRecordId), m=normalized.mutation;
-        provenance.push({mutationId:m.mutationId,sourceRecordId,line:entry.line,original:{position:raw.position,end:raw.end??null,referenceAllele:raw.ref,alternateAllele:raw.alt,genomeBuildDeclarations:originalBuilds},vafMethod:normalized.vafMethod,referenceNormalization:normalized.referenceNormalization});
+        const anchor=anchored.get(entry.line);
+        const normalized=normalizeRecord(anchor?{...raw,...anchor}:raw,selected,build,sourceRecordId), m=normalized.mutation;
+        provenance.push({mutationId:m.mutationId,sourceRecordId,line:entry.line,original:{position:raw.position,end:raw.end??null,referenceAllele:raw.ref,alternateAllele:raw.alt,genomeBuildDeclarations:originalBuilds},vafMethod:normalized.vafMethod,referenceNormalization:anchor?'REFERENCE_ANCHORED_NOT_LEFT_ALIGNED':normalized.referenceNormalization});
         if(normalized.inconsistentVaf)note(entry.line,'Reported and calculated VAF differ by more than 0.05; calculated value retained');
         if(seen.has(m.mutationId)) {counts.duplicateRecords++; const previous=seen.get(m.mutationId); if(['vaf','totalReadDepth','referenceReadCount','alternateReadCount'].some(k=>previous[k]!==m[k]))note(entry.line,'Duplicate has conflicting measurements; first record retained, no averaging');}
         else {seen.set(m.mutationId,m);mutations.push(m);} accepted=true;

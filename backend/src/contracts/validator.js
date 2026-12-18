@@ -12,6 +12,8 @@ for (const name of contractNames) {
 }
 // Eager compilation catches broken references even for unused modules.
 for (const name of contractNames) ajv.getSchema(`${name}.schema.json`);
+// Opt-in v2 artifacts have their own schema. Existing v1 contracts stay closed.
+ajv.addSchema(JSON.parse(readFileSync(new URL('../../../contracts/v2/TumorResearchResult.schema.json', import.meta.url), 'utf8')));
 
 function semanticErrors(name, data, path = '') {
   const errors = [];
@@ -96,15 +98,21 @@ function semanticErrors(name, data, path = '') {
   // Traverse schema refs, including typed ModuleResult data, for nested invariants.
   function walk(schema, value, location) {
     if (!schema || value === null || value === undefined) return;
+    if (schema.$ref?.startsWith('#/')) {
+      const target = schema.$ref.slice(2).split('/').reduce((node, part) =>
+        node[part.replace(/~1/g, '/').replace(/~0/g, '~')], rootSchema);
+      walk(target, value, location);
+      return;
+    }
     if (schema.$ref) { errors.push(...semanticErrors(schema.$ref.replace('.schema.json', ''), value, location)); return; }
     if (schema.anyOf) for (const branch of schema.anyOf) if (branch.type !== 'null') walk(branch, value, location);
     if (schema.properties && typeof value === 'object') for (const [key, child] of Object.entries(schema.properties)) walk(child, value[key], `${location}/${key}`);
     if (schema.items && Array.isArray(value)) value.forEach((item, index) => walk(schema.items, item, `${location}/${index}`));
   }
-  const schema = ajv.getSchema(`${name}.schema.json`).schema;
-  for (const [key, child] of Object.entries(schema.properties ?? {})) walk(child, data[key], `${path}/${key}`);
+  const rootSchema = ajv.getSchema(`${name}.schema.json`).schema;
+  for (const [key, child] of Object.entries(rootSchema.properties ?? {})) walk(child, data[key], `${path}/${key}`);
   if (name === 'ModuleResult' && data.status === 'COMPLETED') {
-    const branch = schema.allOf.find(item => item.if.properties.module?.const === data.module);
+    const branch = rootSchema.allOf.find(item => item.if.properties.module?.const === data.module);
     walk(branch.then.properties.data, data.data, `${path}/data`);
   }
   return errors;

@@ -29,7 +29,7 @@ export function registerPredictionAdapter(
     handler: async (c) => {
       await c.reportProgress?.({ percentage: 25, stage: 'executing' });
       const data = await ml.execute(
-        '/api/v1/prediction/predict',
+        '/api/v1/models/metabric-0.1.0/predict',
         'ProfileAnalysisRequest',
         'PredictionResult',
         { schemaVersion: '1.0.0', analysisId: c.analysisId, profile: c.profile },

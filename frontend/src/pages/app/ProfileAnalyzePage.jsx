@@ -12,9 +12,7 @@ import {
 
 const CONFIGURABLE_MODULES = [
   'annotations',
-  'signatures',
-  'pathways',
-  'prediction',
+  'tumorResearch',
   'clonalEvolution',
   'resistanceForecast',
   'clinicalEvidence',
@@ -36,7 +34,8 @@ export default function ProfileAnalyzePage() {
   const readinessQuery = useProfileReadinessQuery(profileId);
   const launchMutation = useLaunchAnalysisMutation(profileId);
 
-  const [selected, setSelected] = useState(['clinicalEvidence']);
+  const [selected, setSelected] = useState(['tumorResearch']);
+  const [enableNetwork, setEnableNetwork] = useState(false);
   const [includeOptional, setIncludeOptional] = useState(false);
   const [drugIdsInput, setDrugIdsInput] = useState('');
   const [idempotencyKey, setIdempotencyKey] = useState(makeIdempotencyKey);
@@ -96,6 +95,7 @@ export default function ProfileAnalyzePage() {
   async function handleLaunch() {
     if (selected.length === 0 || drugIdsInvalid || launchMutation.isPending) return;
     const parameters = {};
+    if (selected.includes('tumorResearch')) parameters.tumorResearch = { network: enableNetwork };
     if (needsDrugIds) {
       parameters.resistanceForecast = { drugIds: parsedDrugIds };
     }
@@ -130,6 +130,13 @@ export default function ProfileAnalyzePage() {
       </div>
 
       <ErrorNotice error={launchMutation.error} />
+      {selected.includes('tumorResearch') && <label className="checkbox-row">
+        <input type="checkbox" checked={enableNetwork} onChange={event => {
+          setEnableNetwork(event.target.checked);
+          setIdempotencyKey(makeIdempotencyKey());
+        }} /> Include experimental STRING propagation
+      </label>}
+
 
       {modulesQuery.isLoading || readinessQuery.isLoading ? (
         <SkeletonBlock rows={4} />

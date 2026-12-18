@@ -67,7 +67,7 @@ export default function AnalysisLayout() {
               <code>{analysis.analysisId}</code>
               <Badge tone={toneForStatus(analysis.status)}>{analysis.status}</Badge>
               {typeof analysis.successfulCoverage === 'number' && (
-                <Badge tone="neutral">Coverage {Math.round(analysis.successfulCoverage * 100)}%</Badge>
+                <Badge tone="neutral">Coverage {Math.round(analysis.successfulCoverage)}%</Badge>
               )}
               {isActive && connectionState !== 'closed' && (
                 <Badge tone={connectionState === 'live' ? 'green' : 'amber'}>SSE: {connectionState}</Badge>
