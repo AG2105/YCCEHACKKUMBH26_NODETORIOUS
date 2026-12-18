@@ -1,0 +1,10 @@
+import {z} from 'zod';
+export const caseIdSchema=z.string().regex(/^case:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
+export const profileIdSchema=z.string().regex(/^profile:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
+const editable=z.object({displayLabel:z.string().trim().min(1).max(120),cancerType:z.string().trim().min(1).max(120).nullable(),researchNotes:z.string().trim().max(2000).nullable()}).strict();
+export const createCaseSchema=editable.extend({cancerType:editable.shape.cancerType.default(null),researchNotes:editable.shape.researchNotes.default(null)});
+export const updateCaseSchema=editable.partial().refine(value=>Object.keys(value).length>0);
+export const paginationShape={page:z.coerce.number().int().min(1).max(10000).default(1),limit:z.coerce.number().int().min(1).max(100).default(25)};
+export const paginationSchema=z.object(paginationShape).strict();
+export const caseQuerySchema=z.object({...paginationShape,status:z.enum(['ACTIVE','ARCHIVED']).default('ACTIVE'),cancerType:z.string().min(1).max(120).optional(),sort:z.enum(['createdAt','-createdAt','displayLabel','-displayLabel']).default('-createdAt')}).strict();
+export const mutationQuerySchema=z.object({...paginationShape,gene:z.string().min(1).max(120).optional(),chromosome:z.string().regex(/^(?:[1-9]|1[0-9]|2[0-2]|X|Y|MT)$/).optional(),variantType:z.enum(['SBS','MNV','INS','DEL','COMPLEX']).optional(),minVaf:z.coerce.number().min(0).max(1).optional(),maxVaf:z.coerce.number().min(0).max(1).optional(),start:z.coerce.number().int().positive().optional(),end:z.coerce.number().int().positive().optional(),hasVaf:z.enum(['true','false']).optional(),hasCopyNumber:z.enum(['true','false']).optional()}).strict().refine(q=>(q.minVaf===undefined||q.maxVaf===undefined||q.minVaf<=q.maxVaf)&&(q.start===undefined||q.end===undefined||q.start<=q.end)&&!(q.hasVaf==='false'&&(q.minVaf!==undefined||q.maxVaf!==undefined)));

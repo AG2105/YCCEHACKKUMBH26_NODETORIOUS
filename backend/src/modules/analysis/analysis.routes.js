@@ -1,0 +1,38 @@
+import {Router} from 'express';
+import {setTimeout as delay} from 'node:timers/promises';
+import {once} from 'node:events';
+import {persistenceModels} from '../../models/persistence.js';
+import {analysisService,publicRun} from './analysis.service.js';
+import {sendSuccess} from '../../utils/responses.js';
+import {assertInput} from '../profiles/persistence.errors.js';
+import {terminal} from './config.js';
+export function analysisRoutes(options={}){
+ const router=Router(),service=options.service??analysisService(options.persistence??persistenceModels(),options);
+ const endpoint=(fn,status=200)=>async(req,res)=>sendSuccess(req,res,await fn(req),status);
+ router.get('/analysis/modules',endpoint(()=>service.registry.list()));
+ router.get('/analysis/worker-health',endpoint(async()=>{const active=await service.models.AnalysisRun.find({status:'RUNNING'}).select({analysisId:1,lease:1,requiresRecovery:1,_id:0}).limit(100).lean();return {queued:await service.models.AnalysisRun.countDocuments({status:'QUEUED'}),running:active.map(r=>({analysisId:r.analysisId,workerId:r.lease?.workerId,heartbeatAt:r.lease?.heartbeatAt,expiresAt:r.lease?.expiresAt,requiresRecovery:r.requiresRecovery})),scope:'Active leases only; idle worker liveness is unknown'};}));
+ router.post('/profiles/:profileId/analyses',endpoint(req=>service.create(req.params.profileId,req.body,req.headers['idempotency-key']),202));
+ router.get('/profiles/:profileId/analyses',endpoint(req=>service.list(req.params.profileId,req.query)));
+ for(const suffix of ['', '/status'])router.get(`/analyses/:analysisId${suffix}`,endpoint(async req=>publicRun(await service.get(req.params.analysisId))));
+ router.get('/analyses/:analysisId/modules',endpoint(async req=>(await service.get(req.params.analysisId)).slots));
+ router.get('/analyses/:analysisId/modules/:moduleId',endpoint(async req=>{const r=await service.get(req.params.analysisId);const slot=r.slots.find(s=>s.moduleId===req.params.moduleId);assertInput(slot,'Module not requested',404,'NOT_FOUND');const attempts=await service.models.AnalysisModuleRun.find({analysisId:r.analysisId,moduleId:slot.moduleId}).sort({attempt:1}).select({_id:0,__v:0}).limit(5).lean();return {...slot,attempts};}));
+ router.get('/analyses/:analysisId/results',endpoint(req=>service.results(req.params.analysisId,null,req.query)));
+ router.get('/analyses/:analysisId/results/:moduleId',endpoint(req=>service.results(req.params.analysisId,req.params.moduleId,req.query)));
+ router.post('/analyses/:analysisId/cancel',endpoint(req=>service.cancel(req.params.analysisId),202));
+ router.post('/analyses/:analysisId/retry',endpoint(req=>service.retry(req.params.analysisId,req.headers['idempotency-key']),202));
+ router.get('/analyses/:analysisId/events',async(req,res,next)=>{
+  let closed=false;const controller=new globalThis.AbortController();
+  const close=()=>{closed=true;controller.abort();};
+  try{
+   const initial=await service.get(req.params.analysisId),value=req.headers['last-event-id']??'0';assertInput(typeof value==='string'&&/^\d{1,15}$/.test(value),'Invalid Last-Event-ID',400);let after=Number(value);assertInput(after<=initial.sequence,'Last-Event-ID is ahead of analysis',400);
+   res.status(200).set({'Content-Type':'text/event-stream','Cache-Control':'no-cache, no-transform','Connection':'keep-alive','X-Accel-Buffering':'no'});res.flushHeaders();res.on('close',close);
+   async function write(text){if(closed)return;if(!res.write(text)){try{await once(res,'drain',{signal:controller.signal});}catch{close();}}}
+   await write(`event: snapshot\ndata: ${JSON.stringify({status:initial.status,progress:initial.progress,successfulCoverage:initial.successfulCoverage,sequence:initial.sequence})}\n\n`);
+   let lastHeartbeat=Date.now(),replayed=0;
+   while(!closed){const events=await service.events(initial.analysisId,after);for(const event of events){if(closed)break;await write(`id: ${event.sequence}\nevent: ${event.type}\ndata: ${JSON.stringify(event.payload)}\n\n`);after=event.sequence;replayed++;}if(replayed>5000){await write('event: resync_required\ndata: {"reason":"Replay limit; fetch status and reconnect using snapshot sequence"}\n\n');break;}const current=await service.get(initial.analysisId);if(terminal(current.status)&&after>=current.sequence)break;if(Date.now()-lastHeartbeat>=service.settings.ANALYSIS_SSE_HEARTBEAT_MS){await write(': heartbeat\n\n');lastHeartbeat=Date.now();}try{await delay(service.settings.ANALYSIS_SSE_POLL_INTERVAL_MS,undefined,{signal:controller.signal});}catch{break;}}
+   if(!closed)res.end();
+  }catch(error){if(!res.headersSent)next(error);else if(!closed)res.end();}
+  finally{res.off('close',close);controller.abort();}
+ });
+ return router;
+}

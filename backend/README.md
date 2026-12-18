@@ -34,3 +34,13 @@ See [architecture](../docs/ARCHITECTURE.md), [ownership](../docs/TEAM_OWNERSHIP.
 ## Phase 1 ingestion
 
 Stateless inspect and normalize endpoints now support MAF/VCF/VCF.GZ plus supplementary CN CSV/TSV. See [ingestion guide](../docs/INGESTION.md). Run `npm run benchmark:ingestion` for synthetic performance checks. The test command runs all backend suites with Vitest, including the biological contract suite converted by its owner.
+
+## Phase 2 persistence
+
+Case management and persistent profile uploads are available under `/api/v1/cases` and `/api/v1/profiles`. See [persistence, Postman and recovery guide](../docs/PERSISTENCE.md). This unauthenticated phase is restricted to controlled local development with synthetic/public research data, not real patient data. `.env` remains local; the example lists new batch/reconstruction limits.
+
+`npm test` now starts an isolated real MongoDB for persistence tests (first use may download a binary); existing stateless tests remain DB-free. Run `npm run smoke:persistence` and `npm run benchmark:persistence` against disposable local instances; neither loads your application database credentials. No case/profile persistence is added to the stateless ingestion service.
+
+## Phases 3–5 analyses
+
+Create queued runs from READY profiles using `POST /api/v1/profiles/:profileId/analyses`. Start `npm run worker` separately. See [orchestration/API and recovery](../docs/ANALYSIS_ORCHESTRATION.md), [registry handoff](../docs/ANALYSIS_MODULE_REGISTRY.md) and [SSE reconnect](../docs/ANALYSIS_EVENTS.md). Default production registry has no compatible handlers and reports explicit skips, not invented results. `npm run smoke:analysis` runs isolated API/worker/SSE tests; `npm run benchmark:orchestration` uses only an explicit synthetic disposable harness. No authentication was added; controlled synthetic/public research data only.

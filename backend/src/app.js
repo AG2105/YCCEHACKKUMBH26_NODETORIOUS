@@ -1,4 +1,6 @@
 import express from 'express';
+import { analysisRoutes } from './modules/analysis/analysis.routes.js';
+import { persistenceRoutes } from './modules/profiles/persistence.routes.js';
 import { ingestionRoutes } from './modules/ingestion/ingestion.routes.js';
 import cors from 'cors';
 import helmet from 'helmet';
@@ -7,7 +9,7 @@ import errorHandler from './middleware/errorHandler.js';
 import { requestContext } from './middleware/requestContext.js';
 import { sendSuccess } from './utils/responses.js';
 
-export function createApp({ databaseState = () => mongoose.connection.readyState, ingestion = {} } = {}) {
+export function createApp({ databaseState = () => mongoose.connection.readyState, ingestion = {}, persistence = {}, analysis = {} } = {}) {
   const app = express();
   app.disable('x-powered-by');
   app.use(requestContext);
@@ -33,6 +35,8 @@ export function createApp({ databaseState = () => mongoose.connection.readyState
   app.get('/api/health', health);
   app.get('/api/v1/health', health);
   app.use('/api/v1/ingestion', ingestionRoutes(ingestion));
+  app.use('/api/v1', persistenceRoutes(persistence));
+  app.use('/api/v1', analysisRoutes({...analysis,persistence:persistence.models}));
   app.use((req, res, next) => {
     const error = new Error('Route not found');
     error.status = 404;

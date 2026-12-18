@@ -1,4 +1,6 @@
 import mongoose from 'mongoose';
+import { initializeAnalyses } from '../models/analysis.js';
+import { initializePersistence } from '../models/persistence.js';
 import { logger } from './logger.js';
 
 export async function connectDatabase() {
@@ -10,6 +12,8 @@ export async function connectDatabase() {
 
   try {
     await mongoose.connect(uri, { serverSelectionTimeoutMS: 30000 });
+    await initializePersistence();
+    await initializeAnalyses();
   } catch (error) {
     // Use our own messages so driver errors cannot expose connection credentials.
     const authenticationFailed = error.code === 18 || error.code === 8000;
