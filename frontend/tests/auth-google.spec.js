@@ -54,3 +54,17 @@ test('auth panels fit desktop and mobile without clipping or overflow', async ({
   await page.getByRole('button',{name:'Show password'}).click();
   await expect(page.getByLabel('Password',{exact:true})).toHaveAttribute('type','text');
 });
+
+test('registration preserves the selected patient or doctor account type', async ({ page }) => {
+  await page.route('https://accounts.google.com/gsi/client', route => route.fulfill({contentType:'text/javascript',body:sdk}));
+  await page.route('**/api/v1/auth/register', route => route.fulfill({status:400,json:{success:false,error:{message:'Synthetic test response.'}}}));
+  await page.goto('/register');
+  await expect(page.getByLabel('Account type')).toHaveValue('patient');
+  await page.getByLabel('Account type').selectOption('doctor');
+  await page.getByLabel('Full name').fill('Synthetic Researcher');
+  await page.getByLabel('Email address').fill('researcher@example.org');
+  await page.getByLabel('Password',{exact:true}).fill('SyntheticPass123!');
+  const request = page.waitForRequest(request => request.url().endsWith('/auth/register'));
+  await page.getByRole('button',{name:'Create account',exact:true}).click();
+  expect((await request).postDataJSON()).toMatchObject({role:'doctor'});
+});

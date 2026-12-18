@@ -515,3 +515,22 @@ body:has(.helixa-auth-page) {
   .helixa-mode-pill a { font-size: 11px; padding-inline: 11px; }
   .helixa-auth-form-wrap h2 { font-size: 30px; }
 }
+
+/* Keep the merged patient/doctor selector consistent with the other fields. */
+.helixa-auth-form select {
+  width: 100%;
+  min-width: 0;
+  height: 46px;
+  padding: 0 14px;
+  border: 1px solid #dfe6ec;
+  border-radius: 10px;
+  background: #fff;
+  color: #101010;
+  font: inherit;
+  font-size: 14px;
+}
+.helixa-auth-form select:focus {
+  outline: none;
+  border-color: var(--hx-blue);
+  box-shadow: 0 0 0 3px rgba(41, 143, 240, .14);
+}
