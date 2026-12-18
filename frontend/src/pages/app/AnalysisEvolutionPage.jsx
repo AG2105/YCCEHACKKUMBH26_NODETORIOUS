@@ -247,7 +247,7 @@ export default function AnalysisEvolutionPage() {
   const slots = analysis?.slots || analysis?.modules || [];
   const slotCompleted = slots.some(s => s.moduleId === 'clonalEvolution' && s.status === 'COMPLETED');
   const resultQuery = useAnalysisModuleResultQuery(analysisId, 'clonalEvolution', {
-    enabled: capability.state === 'available' && slotCompleted,
+    enabled: slotCompleted,
   });
 
   useEffect(() => {

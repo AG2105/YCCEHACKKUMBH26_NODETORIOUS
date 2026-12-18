@@ -38,7 +38,7 @@ const analysisA = {
   profileId: profileA.profileId,
   caseId: caseA.caseId,
   status: 'COMPLETED',
-  successfulCoverage: 1,
+  successfulCoverage: 100,
   createdAt: '2026-12-18T10:10:00Z',
   slots: [
     { moduleId: 'clinicalEvidence', status: 'COMPLETED', skipReason: null, errors: [], warnings: [] },
@@ -351,6 +351,9 @@ test('navigates end-to-end through /app cases, upload, profile, and clinical evi
 
   await page.getByRole('button', { name: 'Run clinical pipeline' }).click();
   await expect(page).toHaveURL(new RegExp(`/app/analyses/${analysisA.analysisId}/evidence$`));
+  await expect(page.getByText('Coverage 100%', { exact: true })).toBeVisible();
+  await expect(page.locator('.evidence-card').first()).toBeVisible();
+  await page.screenshot({ path: '/private/tmp/helixa-blue-evidence.png', fullPage: true, animations: 'disabled' });
   await expect(page.getByRole('heading', { name: 'Vemurafenib', exact: true })).toBeVisible();
 });
 
@@ -421,6 +424,7 @@ test('live twin loads real contract shapes and submits a scenario without demo f
     const req=route.request()
     const path=decodeURIComponent(new URL(req.url()).pathname)
     const send=data=>route.fulfill({json:{success:true,data}})
+    if(path.endsWith('/analyses/'+analysisA.analysisId)||path.endsWith('/analyses/'+analysisA.analysisId+'/status'))return send({...analysisA,slots:[...analysisA.slots,{moduleId:'clonalEvolution',status:'COMPLETED'}]})
     if(path.endsWith('/results'))return send({items:[{moduleId:'clonalEvolution'}]})
     if(path.endsWith('/results/clonalEvolution'))return send({result:{data:{clones:[
       {cloneId:'lineage',exclusivePopulationFraction:.8,cellularPrevalence:.8,mutationIds:['m1']}
@@ -456,7 +460,7 @@ test('live twin loads real contract shapes and submits a scenario without demo f
   await expect(page.locator('.tt-view')).toHaveCount(0)
 })
 
-test('blue workspace and searchable setup retain the current profile context',async({page})=>{
+test('setup keeps workspace settings and profile tools stay inside the profile',async({page})=>{
  const errors=[];page.on('pageerror',error=>errors.push(error.message));
  await setupMockBackend(page);await loginAs(page,userA.email);
  await expect(page.locator('.helixa-console')).toBeVisible();
@@ -468,13 +472,20 @@ test('blue workspace and searchable setup retain the current profile context',as
  await page.getByRole('link',{name:'Settings',exact:true}).click();
  await expect(page.getByRole('heading',{name:'Setup',exact:true})).toBeVisible();
  await page.screenshot({path:'/private/tmp/helixa-console-setup.png',fullPage:true,animations:'disabled'});
+ await expect(page.locator('.console-setup-grid a[href*="/profiles/"]')).toHaveCount(0);
+ await expect(page.locator('.console-setup-grid a[href*="/analyses/"]')).toHaveCount(0);
+ await expect(page.getByText(/Choose profile|Choose analysis/)).toHaveCount(0);
  await page.getByRole('textbox',{name:'Search setup'}).fill('Genome');
- await expect(page.locator('.console-setup-grid').getByRole('link',{name:'Genome Browser',exact:true})).toHaveAttribute('href',`/app/profiles/${profileA.profileId}/genome`);
- await page.getByRole('textbox',{name:'Search setup'}).fill('not-a-real-view-xyz');
  await expect(page.getByRole('heading',{name:'No matching tools'})).toBeVisible();
  await page.getByRole('button',{name:'Clear',exact:true}).click();
- await page.getByRole('textbox',{name:'Search setup'}).fill('Mutation Explorer');
- await page.locator('.console-setup-grid').getByRole('link',{name:'Mutation Explorer',exact:true}).click();
+ await page.getByRole('textbox',{name:'Search setup'}).fill('Research account');
+ await expect(page.locator('.console-setup-grid').getByRole('link',{name:'Research account',exact:true})).toBeVisible();
+ await page.goto(`/app/profiles/${profileA.profileId}`,{waitUntil:'domcontentloaded'});
+ const profileNav=page.getByRole('navigation',{name:'Profile sections'});
+ await expect(profileNav.getByRole('link',{name:'Protein Explorer',exact:true})).toHaveCount(0);
+ await expect(profileNav.getByRole('link',{name:'Genome Browser',exact:true})).toHaveCount(0);
+ await expect(page.getByRole('navigation',{name:'Research workflow'}).getByRole('link',{name:'Visualisers',exact:true})).toHaveAttribute('href',`/app/profiles/${profileA.profileId}/visualisers`);
+ await profileNav.getByRole('link',{name:'Mutations',exact:true}).click();
  await expect(page).toHaveURL(new RegExp(`/app/profiles/${profileA.profileId}/mutations$`));
  expect(errors).toEqual([]);
 });
@@ -482,10 +493,11 @@ test('blue workspace and searchable setup retain the current profile context',as
 test('view finder keeps analysis destinations and setup works on mobile',async({page})=>{
  await setupMockBackend(page);await loginAs(page,userA.email);
  await page.goto(`/app/analyses/${analysisA.analysisId}/evidence`,{waitUntil:'domcontentloaded'});
+ await expect(page.getByRole('navigation',{name:'Analysis sections'}).getByRole('link',{name:'Report',exact:true})).toHaveAttribute('href',`/app/analyses/${analysisA.analysisId}/report`);
  await page.getByRole('button',{name:/Find a view or tool/}).click();
  const finder=page.getByRole('dialog');
- await page.getByRole('textbox',{name:'Find a workspace view'}).fill('Simulator');
- await expect(finder.getByRole('link',{name:'Simulator',exact:false})).toHaveAttribute('href',`/app/analyses/${analysisA.analysisId}/simulator`);
+ await page.getByRole('textbox',{name:'Find a workspace view'}).fill('Visualisers');
+ await expect(finder.getByRole('link',{name:'Visualisers',exact:false})).toHaveAttribute('href',`/app/analyses/${analysisA.analysisId}/visualisers`);
  await page.screenshot({path:'/private/tmp/helixa-console-finder.png',animations:'disabled'});
  await page.keyboard.press('Escape');await expect(finder).not.toBeVisible();
  await page.setViewportSize({width:390,height:844});
@@ -493,7 +505,8 @@ test('view finder keeps analysis destinations and setup works on mobile',async({
  await page.getByRole('link',{name:'Settings',exact:true}).click();
  await expect(page.getByRole('heading',{name:'Setup',exact:true})).toBeVisible();
  await page.getByRole('textbox',{name:'Search setup'}).fill('Simulator');
- await expect(page.locator('.console-setup-grid').getByRole('link',{name:'Simulator',exact:false})).toHaveAttribute('href',`/app/analyses/${analysisA.analysisId}/simulator`);
+ await expect(page.getByRole('heading',{name:'No matching tools'})).toBeVisible();
+ await expect(page.locator('.console-setup-grid a[href*="/analyses/"]')).toHaveCount(0);
  await page.getByRole('button',{name:'Clear',exact:true}).click();
  await page.screenshot({path:'/private/tmp/helixa-console-setup-mobile.png',fullPage:true,animations:'disabled'});
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
@@ -543,7 +556,7 @@ test('merged patient view keeps the simple sidebar and plain-language analysis t
  await expect(page.locator('.sidebar').getByRole('link',{name:'Cancer cohorts',exact:true})).toHaveCount(0);
  await page.goto(`/app/analyses/${analysisA.analysisId}`,{waitUntil:'domcontentloaded'});
  const sections=page.getByRole('navigation',{name:'Analysis sections'});
- await expect(sections.getByRole('link')).toHaveCount(2);
+ await expect(sections.getByRole('link')).toHaveCount(3);
  await expect(sections.getByRole('link',{name:'Plain-Language Summary',exact:true})).toBeVisible();
  await expect(sections.getByRole('link',{name:'Printable Summary',exact:true})).toBeVisible();
  await expect(page.getByRole('combobox',{name:'More analysis tools'})).toHaveCount(0);
@@ -551,4 +564,213 @@ test('merged patient view keeps the simple sidebar and plain-language analysis t
  await expect(page.getByRole('heading',{name:'Setup',exact:true})).toBeVisible();
  await page.getByRole('textbox',{name:'Search setup'}).fill('Simulator');
  await expect(page.getByRole('heading',{name:'No matching tools',exact:true})).toBeVisible();
+});
+
+
+test('visualisers use top tabs and retain the selected analysis across profile views', async ({ page }) => {
+  await setupMockBackend(page);
+  await page.route(`**/profiles/${profileA.profileId}/proteins`, route => route.fulfill({ json: { success: true, data: { contractVersion: '1.0.0', geneCount: 0, proteins: [] } } }));
+  await loginAs(page, userA.email);
+  await page.goto(`/app/analyses/${analysisA.analysisId}/evidence`, { waitUntil: 'domcontentloaded' });
+  const workflow = page.getByRole('navigation', { name: 'Research workflow' });
+  await workflow.getByRole('link', { name: 'Visualisers', exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`/app/analyses/${analysisA.analysisId}/simulator$`));
+  const tabs = page.getByRole('navigation', { name: 'Visualiser sections' });
+  await expect(tabs.getByRole('link')).toHaveCount(6);
+  await expect(page.getByRole('navigation', { name: 'Analysis sections' })).toHaveCount(0);
+  await expect(page.locator('.visualiser-card')).toHaveCount(0);
+  await tabs.getByRole('link', { name: 'Protein structure', exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`/app/analyses/${analysisA.analysisId}/visualisers/proteins$`));
+  await expect(page.getByText('No protein mappings available', { exact: true })).toBeVisible();
+  await expect(tabs.getByRole('link', { name: 'Protein structure', exact: true })).toHaveAttribute('aria-current', 'page');
+  await expect(tabs.getByRole('link')).toHaveCount(6);
+  await expect(tabs.getByRole('link', { name: 'Genome browser', exact: true })).toHaveAttribute('href', `/app/analyses/${analysisA.analysisId}/visualisers/genome`);
+  await page.screenshot({ path: '/private/tmp/helixa-visualiser-tabs.png', fullPage: true, animations: 'disabled' });
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await workflow.getByRole('link', { name: 'Analysis', exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`/app/analyses/${analysisA.analysisId}$`));
+  await expect(page.getByRole('navigation', { name: 'Analysis sections' })).toBeVisible();
+});
+
+test('profile visualiser tabs remain available before selecting an analysis', async ({ page }) => {
+  await setupMockBackend(page);
+  await loginAs(page, userA.email);
+  await page.goto(`/app/profiles/${profileA.profileId}`, { waitUntil: 'domcontentloaded' });
+  await page.getByRole('navigation', { name: 'Research workflow' }).getByRole('link', { name: 'Visualisers', exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`/app/profiles/${profileA.profileId}/proteins$`));
+  const tabs = page.getByRole('navigation', { name: 'Visualiser sections' });
+  await expect(tabs.getByRole('link')).toHaveCount(6);
+  await expect(tabs.getByRole('link', { name: 'Genome browser', exact: true })).toHaveAttribute('href', `/app/profiles/${profileA.profileId}/genome`);
+  await expect(tabs.getByRole('link', { name: 'Protein structure', exact: true })).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByRole('navigation', { name: 'Profile sections' })).toHaveCount(0);
+});
+
+
+test('3D tumour explains missing inputs and opens clonal configuration', async ({ page }) => {
+  await setupMockBackend(page);
+  await page.route('**/api/v1/analysis/modules', route => route.fulfill({ json: { success: true, data: capabilitiesPayload.modules } }));
+  await page.route(`**/profiles/${profileA.profileId}/readiness`, route => route.fulfill({ json: { success: true, data: {
+    clonalEvolution: { status: 'BLOCKED', missingPrerequisites: ['allele-specific copy-number coverage', 'allele-specific read counts'] },
+  } } }));
+  await loginAs(page, userA.email);
+  await page.goto(`/app/analyses/${analysisA.analysisId}/simulator`);
+  await expect(page.getByRole('heading', { name: 'No completed clonal analysis' })).toBeVisible();
+  await expect(page.getByText('allele-specific copy-number coverage', { exact: true })).toBeVisible();
+  await expect(page.locator('.tt-view')).toHaveCount(0);
+  await expect(page.getByText('Advanced numerical inputs and saved runs')).toHaveCount(0);
+  await page.screenshot({ path: '/private/tmp/helixa-tumour-prerequisites.png', fullPage: true, animations: 'disabled' });
+  await page.getByRole('button', { name: 'Configure clonal analysis', exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`/app/analyses/${analysisA.analysisId}/simulator$`));
+  await expect(page.getByRole('heading', { name: 'Configure this visualiser' })).toBeVisible();
+  await expect(page.getByLabel('clonalEvolution', { exact: true })).toBeChecked();
+  await expect(page.getByRole('button', { name: 'Launch analysis' })).toBeDisabled();
+  await expect(page.getByLabel('Common mutation multiplicity', { exact: true })).toBeVisible();
+  await page.screenshot({ path: '/private/tmp/helixa-inline-visualiser-setup.png', fullPage: true, animations: 'disabled' });
+});
+
+
+test('clonal configuration sends explicit multiplicity and returns to the 3D view', async ({ page }) => {
+  await setupMockBackend(page);
+  await page.route('**/api/v1/analysis/modules', route => route.fulfill({ json: { success: true, data: capabilitiesPayload.modules } }));
+  await page.route(`**/profiles/${profileA.profileId}/readiness`, route => route.fulfill({ json: { success: true, data: { clonalEvolution: { status: 'INPUT_READY', missingPrerequisites: [] } } } }));
+  let submitted;
+  await page.route(`**/profiles/${profileA.profileId}/analyses`, route => {
+    if (route.request().method() !== 'POST') return route.fallback();
+    submitted = route.request().postDataJSON();
+    return route.fulfill({ json: { success: true, data: analysisA } });
+  });
+  await loginAs(page, userA.email);
+  await page.goto(`/app/profiles/${profileA.profileId}/analyze?modules=clonalEvolution&returnTo=visualisers`);
+  await page.getByLabel('Common mutation multiplicity', { exact: true }).fill('1');
+  await page.getByRole('button', { name: 'Launch analysis' }).click();
+  await expect(page).toHaveURL(new RegExp(`/app/analyses/${analysisA.analysisId}/simulator$`));
+  expect(submitted.modules).toEqual(['clonalEvolution']);
+  expect(submitted.parameters).toEqual({ clonalEvolution: { mutationMultiplicity: 1 } });
+});
+
+
+test('visualiser setup switches runs and profiles without leaving the active visualiser', async ({ page }) => {
+  await setupMockBackend(page);
+  const nextRun = { ...analysisA, analysisId: 'analysis:22222222-2222-2222-2222-222222222222' };
+  await page.route(`**/profiles/${profileA.profileId}/analyses?**`, route => route.fulfill({ json: { success: true, data: { items: [analysisA, nextRun], pagination: { total: 2, page: 1 } } } }));
+  await page.route(`**/analyses/${nextRun.analysisId}/status`, route => route.fulfill({ json: { success: true, data: nextRun } }));
+  await page.route('**/api/v1/analysis/modules', route => route.fulfill({ json: { success: true, data: capabilitiesPayload.modules } }));
+  await page.route(`**/profiles/${profileA.profileId}/readiness`, route => route.fulfill({ json: { success: true, data: { clonalEvolution: { status: 'INPUT_READY', missingPrerequisites: [] } } } }));
+  let submitted;
+  await page.route(`**/profiles/${profileA.profileId}/analyses`, route => {
+    if (route.request().method() !== 'POST') return route.fallback();
+    submitted = route.request().postDataJSON();
+    return route.fulfill({ json: { success: true, data: nextRun } });
+  });
+  await loginAs(page, userA.email);
+  await page.goto(`/app/analyses/${analysisA.analysisId}/simulator`);
+  await page.getByRole('combobox', { name: 'Visualiser analysis', exact: true }).selectOption(nextRun.analysisId);
+  await expect(page).toHaveURL(new RegExp(`/app/analyses/${nextRun.analysisId}/simulator$`));
+  await page.getByRole('combobox', { name: 'Visualiser profile', exact: true }).selectOption(profileA.profileId);
+  await expect(page).toHaveURL(new RegExp(`/app/profiles/${profileA.profileId}/simulator$`));
+  await expect(page.getByRole('navigation', { name: 'Visualiser sections' }).getByRole('link')).toHaveCount(6);
+  await page.getByRole('button', { name: 'Configure clonal analysis', exact: true }).click();
+  await page.getByLabel('Common mutation multiplicity', { exact: true }).fill('1');
+  await page.getByRole('button', { name: 'Launch analysis', exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`/app/analyses/${nextRun.analysisId}/simulator$`));
+  expect(submitted.modules).toEqual(['clonalEvolution']);
+  expect(submitted.parameters.clonalEvolution.mutationMultiplicity).toBe(1);
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
+test('visualiser imports and copy-number inputs stay inline and protect staged files', async ({ page }) => {
+  await setupMockBackend(page);
+  await loginAs(page, userA.email);
+  await page.goto(`/app/analyses/${analysisA.analysisId}/simulator`);
+  await page.getByRole('button', { name: 'Import profile / copy-number data', exact: true }).click();
+  await expect(page.getByText('1. File selection', { exact: true })).toBeVisible();
+  await page.locator('input[type=file]').first().setInputFiles({
+    name: 'sample.maf', mimeType: 'text/plain',
+    buffer: Buffer.from('Hugo_Symbol\tChromosome\tStart_Position\tReference_Allele\nBRAF\t7\t140753336\tA\n'),
+  });
+  page.once('dialog', dialog => dialog.dismiss());
+  await page.getByRole('button', { name: 'Close visualiser setup panel', exact: true }).click();
+  await expect(page.getByText('sample.maf', { exact: true })).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(`/app/analyses/${analysisA.analysisId}/simulator$`));
+  await page.getByRole('navigation', { name: 'Visualiser sections' }).getByRole('link', { name: 'Protein structure', exact: true }).click();
+  await expect(page.getByText('sample.maf', { exact: true })).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(`/app/analyses/${analysisA.analysisId}/visualisers/proteins$`));
+  await page.getByRole('button', { name: 'Inspect file', exact: true }).click();
+  await page.getByRole('button', { name: 'Configure metadata', exact: true }).click();
+  await page.getByRole('button', { name: 'Preview normalized records', exact: true }).click();
+  await page.getByRole('button', { name: 'Review & confirm', exact: true }).click();
+  await page.getByRole('button', { name: 'Persist genomic profile', exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`/app/profiles/${profileA.profileId}/proteins$`));
+  await expect(page.getByRole('combobox', { name: 'Visualiser profile', exact: true })).toHaveValue(profileA.profileId);
+  await page.screenshot({ path: '/private/tmp/helixa-inline-visualiser-import.png', fullPage: true, animations: 'disabled' });
+});
+
+
+test('case and profile choices remain inside the current visualiser tab', async ({ page }) => {
+  await setupMockBackend(page);
+  const otherProfile = { ...profileA, profileId: 'profile:22222222-2222-2222-2222-222222222222', caseId: caseB.caseId };
+  await page.route('**/api/v1/cases?**', route => route.fulfill({ json: { success: true, data: { items: [caseA, caseB], pagination: { total: 2, page: 1 } } } }));
+  await page.route(`**/cases/${caseB.caseId}/profiles?**`, route => route.fulfill({ json: { success: true, data: { items: [otherProfile], pagination: { total: 1, page: 1 } } } }));
+  await page.route(`**/cases/${caseB.caseId}`, route => route.fulfill({ json: { success: true, data: caseB } }));
+  await page.route(`**/profiles/${otherProfile.profileId}`, route => route.fulfill({ json: { success: true, data: otherProfile } }));
+  await loginAs(page, userA.email);
+  await page.goto(`/app/analyses/${analysisA.analysisId}/simulator`);
+  await page.getByRole('combobox', { name: 'Visualiser case', exact: true }).selectOption(caseB.caseId);
+  await page.getByRole('combobox', { name: 'Visualiser profile', exact: true }).selectOption(otherProfile.profileId);
+  await expect(page).toHaveURL(new RegExp(`/app/profiles/${otherProfile.profileId}/simulator$`));
+  await expect(page.getByRole('combobox', { name: 'Visualiser case', exact: true })).toHaveValue(caseB.caseId);
+  await expect(page.getByRole('navigation', { name: 'Visualiser sections' }).getByRole('link', { name: '3D tumour', exact: true })).toHaveAttribute('aria-current', 'page');
+});
+
+
+test('profile review and mutation selection open inside the visualiser', async ({ page }) => {
+  await setupMockBackend(page);
+  await page.route(`**/profiles/${profileA.profileId}/quality`, route => route.fulfill({ json: { success: true, data: { counts: { normalizedMutations: 4 }, diagnostics: [], validationWarnings: [] } } }));
+  await page.route(`**/profiles/${profileA.profileId}/mutations?**`, route => route.fulfill({ json: { success: true, data: { items: [{ mutationId: 'm1', gene: 'BRAF', chromosome: '7', position: 140753336, referenceAllele: 'A', alternateAllele: 'T', variantType: 'SBS', proteinChange: 'p.V600E', vaf: 0.4 }], pagination: { total: 1, page: 1 } } } }));
+  await page.route(`**/profiles/${profileA.profileId}/genome-browser`, route => route.fulfill({ json: { success: true, data: { tracks: [{ contractVersion: '1.0.0', sampleId: 'SAMPLE_A', genomeBuild: 'GRCh38', genomeAssembly: 'hg38', defaultLocus: 'chr7:100-1000', tracks: [] }], warnings: [] } } }));
+  await loginAs(page, userA.email);
+  await page.goto(`/app/analyses/${analysisA.analysisId}/visualisers/genome?locus=chr7:100-1000`);
+  await page.getByRole('button', { name: 'Review profile data', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Data Quality & Readiness' })).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(`/app/analyses/${analysisA.analysisId}/visualisers/genome`));
+  await page.getByRole('button', { name: 'Inspect mutations', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Mutation Explorer', exact: true })).toBeVisible();
+  await page.locator('.visualiser-inline-panel tbody').getByText('BRAF', { exact: true }).click();
+  await page.getByRole('link', { name: 'View in Genome Browser', exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`/app/analyses/${analysisA.analysisId}/visualisers/genome\\?locus=`));
+  await expect(page.getByRole('navigation', { name: 'Visualiser sections' })).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Genomic locus or gene', exact: true })).toHaveValue('chr7:140753286-140753386');
+});
+
+test('clonal missing measurements are validated and submitted inside the visualiser', async ({ page }) => {
+  await setupMockBackend(page);
+  await page.route('**/api/v1/analysis/modules', route => route.fulfill({ json: { success: true, data: capabilitiesPayload.modules } }));
+  await page.route(`**/profiles/${profileA.profileId}/mutations?**`, route => route.fulfill({ json: { success: true, data: { items: [{ mutationId: 'm1', gene: 'BRAF', chromosome: '7', position: 140753336, vaf: .2, totalCopyNumber: null }], pagination: { page: 1, limit: 25, total: 1 } } } }));
+  await page.route(`**/profiles/${profileA.profileId}/readiness`, route => {
+    const checked = route.request().method() === 'POST' ? route.request().postDataJSON().parameters : {};
+    const c = checked.clonalEvolution;
+    const ready = c?.tumourPurity === .8 && c?.mutationMultiplicity === 1 && c?.mutationInputs?.m1?.totalCopyNumber === 2;
+    return route.fulfill({ json: { success: true, data: { clonalEvolution: { status: ready ? 'INPUT_READY' : 'BLOCKED', missingPrerequisites: ready ? [] : ['measured purity and copy number'] } } } });
+  });
+  let submitted;
+  await page.route(`**/profiles/${profileA.profileId}/analyses`, route => {
+    if (route.request().method() !== 'POST') return route.fallback();
+    submitted = route.request().postDataJSON();
+    return route.fulfill({ json: { success: true, data: analysisA } });
+  });
+  await loginAs(page, userA.email);
+  await page.goto(`/app/analyses/${analysisA.analysisId}/simulator`);
+  await page.getByRole('button', { name: 'Configure clonal analysis', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Launch analysis' })).toBeDisabled();
+  await page.getByLabel('Run tumour purity', { exact: true }).fill('.8');
+  await page.getByLabel('Common mutation multiplicity', { exact: true }).fill('1');
+  await page.getByLabel('Copy number m1', { exact: true }).fill('2');
+  await expect(page.getByRole('button', { name: 'Launch analysis' })).toBeEnabled();
+  await expect(page).toHaveURL(new RegExp(`/analyses/${analysisA.analysisId}/simulator$`));
+  await page.screenshot({path:'/private/tmp/helixa-clonal-measured-inputs.png',fullPage:true,animations:'disabled'});
+  await page.getByRole('button', { name: 'Launch analysis' }).click();
+  await expect.poll(() => submitted?.parameters.clonalEvolution).toEqual({ tumourPurity: .8, mutationMultiplicity: 1, mutationInputs: { m1: { totalCopyNumber: 2 } } });
+  await expect(page).toHaveURL(new RegExp(`/analyses/${analysisA.analysisId}/simulator$`));
 });

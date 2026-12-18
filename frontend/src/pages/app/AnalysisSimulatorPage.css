@@ -1,0 +1,12 @@
+.tumour-simulator-heading{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:24px}
+.helixa-console .tumour-simulator-heading h1{font-size:22px;letter-spacing:-.5px;font-weight:500;color:#365c81;margin:10px 0}
+.tumour-simulator-heading p,.tumour-prerequisites>p{font-size:12px;color:#7992ac;line-height:1.9}
+.tumour-simulator-heading>label{width:260px;flex-shrink:0}
+.tumour-prerequisites{padding:30px}
+.helixa-console .tumour-prerequisites h2{font-size:18px;font-weight:500;color:#416488;margin:18px 0 12px}
+.tumour-prerequisites>p{max-width:800px}
+.tumour-prerequisites .page-actions{display:flex;flex-wrap:wrap;gap:12px;margin:24px 0 0}
+.tumour-missing{background:#f5f9ff;border:1px solid #dce8f5;border-radius:7px;padding:18px;margin-top:20px;color:#6a87a4;font-size:12px;line-height:1.9}
+.tumour-missing strong{font-weight:500;color:#416488}.tumour-missing ul{margin:8px 0;padding-left:20px}
+.tumour-advanced{padding:18px}.tumour-advanced>summary{font-size:12px;color:#6688a8;cursor:pointer}
+@media(max-width:700px){.tumour-simulator-heading{align-items:stretch;flex-direction:column;padding:20px}.tumour-simulator-heading>label{width:100%}.tumour-prerequisites{padding:22px}}

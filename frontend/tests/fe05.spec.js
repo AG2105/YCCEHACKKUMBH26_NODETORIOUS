@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
 
 test.beforeEach(async ({ page }) => {
@@ -224,4 +225,34 @@ test('FE-05: renders gated signatures, pathways, clonal evolution, and unknown-a
   await expect(page.getByRole('heading', { name: 'Resistance Radar' })).toBeVisible();
   await expect(page.getByText('drug:vemurafenib')).toBeVisible();
   await expect(page.getByText('— (null)')).toBeVisible();
+});
+
+
+test('canonical signature maps render real charts and reuse saved artifacts with a disabled service', async ({ page }) => {
+  await mockFe05Api(page);
+  const data = JSON.parse(readFileSync(new URL('../../contracts/fixtures/SignatureResult.valid.json', import.meta.url), 'utf8'));
+  data.analysisId = analysisId;
+  data.sbs96Spectrum['A[C>A]A'] = 10;
+  data.reconstructedSpectrum['A[C>A]A'] = 10;
+  data.signatureWeights = [{ signatureId: 'SBS1', weight: 10, unit: 'mutation_count' }];
+  data.detectedSignatureIds = ['SBS1'];
+  await page.route(`**/analyses/${analysisId}/status`, route => route.fulfill({ json: { success: true, data: { analysisId, profileId, status: 'COMPLETED', slots: [{ moduleId: 'signatures', status: 'COMPLETED' }] } } }));
+  let requests = 0;
+  await page.route(`**/analyses/${analysisId}/results/signatures`, route => {
+    requests++;
+    return route.fulfill({ json: { success: true, data: { result: { status: 'COMPLETED', data } } } });
+  });
+  await login(page);
+  await page.goto(`/app/analyses/${analysisId}/signatures`);
+  await expect(page.getByRole('heading', { name: 'SBS96 Mutational Signatures' })).toBeVisible();
+  await expect(page.locator('.helixa-plot').first().locator('.main-svg').first()).toBeVisible();
+  const chart = await page.locator('.helixa-plot').first().evaluate(element => ({ channels: element.data[0].x.length, count: element.data[0].y[0], title: element.layout.xaxis.title.text }));
+  expect(chart).toEqual({ channels: 96, count: 10, title: 'Trinucleotide channel' });
+  await expect(page.getByText('synthetic-l2', { exact: true })).toBeVisible();
+  const initialRequests = requests;
+  await page.getByRole('navigation', { name: 'Visualiser sections' }).getByRole('link', { name: 'Knowledge graph', exact: true }).click();
+  await page.getByRole('navigation', { name: 'Visualiser sections' }).getByRole('link', { name: 'Mutational signatures', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'SBS96 Mutational Signatures' })).toBeVisible();
+  expect(requests).toBe(initialRequests);
+  await page.screenshot({ path: '/private/tmp/helixa-signatures-verified.png', fullPage: true, animations: 'disabled' });
 });

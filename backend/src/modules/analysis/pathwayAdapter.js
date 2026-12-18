@@ -1,4 +1,4 @@
-﻿import { MlClient } from '../../clients/ml.js';
+import { MlClient } from '../../clients/ml.js';
 import { envelope } from './scientificAdapters.js';
 
 export function registerPathwayAdapter(registry, {

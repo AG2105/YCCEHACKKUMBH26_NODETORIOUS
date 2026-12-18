@@ -1,11 +1,13 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { useOutletContext, useParams } from 'react-router-dom';
-import { FlaskConical, Play, Plus, Trash2 } from 'lucide-react';
+import { Box, FlaskConical, Play, Plus, Trash2 } from 'lucide-react';
 import { Badge, Button, Empty, ErrorNotice } from '../../components/ui';
 import { ApiErrorState, ModuleStatusNotice, ScientificLimitationNote, SkeletonBlock } from '../../components/common/StateViews';
 import LazyPlotlyChart from '../../components/charts/LazyPlotlyChart';
+import './AnalysisSimulatorPage.css';
 import { computeRelativeFractions } from '../../features/science/chartTransforms';
 import {
+  useProfileReadinessQuery,
   useAnalysisModuleResultQuery,
   useAnalysisSimulationsQuery,
   useAnalysisStatusQuery,
@@ -14,19 +16,44 @@ import {
 
 const Twin = lazy(() => import('../../components/twin/Twin'));
 export default function AnalysisSimulatorPage() {
-  const [demo,setDemo]=useState(false);
-  const { profile } = useOutletContext() || {};
+  const [demo, setDemo] = useState(false);
+  const { analysis, profile, openVisualiserPanel } = useOutletContext() || {};
   const synthetic = profile?.sampleMetadata?.some(sample=>sample.metadata?.syntheticFixture === true || sample.cancerType === 'SYNTHETIC');
-  return <div className="page-stack">
-    <div className="panel" style={{padding:16}}>
-      <div className="section-header"><div><h2>Tumor simulation workspace</h2><p>Explore tumor populations and treatment experiments.</p></div>
-        <label>Data source<select aria-label="Simulation data source" value={demo?'demo':'live'} onChange={e=>setDemo(e.target.value==='demo')}>
-          <option value="live">Current analysis</option><option value="demo">Synthetic development example</option>
-        </select></label></div>
-      {(demo || synthetic) && <p>Synthetic fixture</p>}
+  const profileId = analysis?.profileId || profile?.profileId;
+  const slots = analysis?.modules || analysis?.slots || [];
+  const clonalSlot = slots.find(slot => slot.moduleId === 'clonalEvolution');
+  const clonalReady = clonalSlot?.status === 'COMPLETED';
+  const running = ['PENDING', 'QUEUED', 'RUNNING'].includes(clonalSlot?.status)
+    || ['QUEUED', 'RUNNING'].includes(analysis?.status);
+  const readiness = useProfileReadinessQuery(profileId);
+  const missing = readiness.data?.clonalEvolution?.missingPrerequisites || [];
+
+  useEffect(() => { document.title = '3D Tumour · Helix'; }, []);
+
+  return <div className="page-stack tumour-simulator-page">
+    <div className="panel tumour-simulator-heading">
+      <div><div className="eyebrow">3D TUMOUR VISUALISER</div><h1>Tumour simulation workspace</h1><p>Explore inferred tumour populations and hypothetical scenarios.</p></div>
+      <label>Data source<select aria-label="Simulation data source" value={demo ? 'demo' : 'live'} onChange={event => setDemo(event.target.value === 'demo')}>
+        <option value="live">Current analysis</option><option value="demo">Synthetic development example</option>
+      </select></label>
+      {!demo && synthetic && <p>Synthetic fixture</p>}
     </div>
-    <Suspense fallback={<SkeletonBlock height={400}/>}><Twin key={String(demo)} demo={demo}/></Suspense>
-    <details className="panel" style={{padding:16}}><summary>Advanced numerical inputs and saved runs</summary><AdvancedSimulator/></details>
+    {demo && <div className="info-notice" role="status"><FlaskConical size={17} /><span>Synthetic example — these populations are demonstration data, separate from this profile.</span></div>}
+    {!demo && !clonalReady ? <section className="panel tumour-prerequisites">
+      <span className="feature-icon"><Box size={24} /></span>
+      <h2>{running ? 'Waiting for clonal analysis' : clonalSlot ? 'Clonal analysis did not complete' : 'No completed clonal analysis'}</h2>
+      <p>{running ? 'The 3D view will become available when clonal evolution completes.' : 'This run has no completed clonal evolution result. A completed evidence lookup does not include the tumour populations needed for the 3D view.'}</p>
+      {!running && <>
+        {readiness.isLoading ? <p>Checking profile prerequisites…</p> : missing.length ? <div className="tumour-missing"><strong>Required profile data is missing</strong><ul>{missing.map(item => <li key={item}>{item}</li>)}</ul><p>Supply these measurements in Configure clonal analysis, or import an updated profile here.</p></div> : <p>Configure clonal evolution for this profile to generate the population data. Copy-number coverage, variant allele fractions, tumour purity, and explicit mutation multiplicities are required.</p>}
+        {readiness.isError && <p>Profile readiness could not be checked. Review data quality before launching a run.</p>}
+        <div className="page-actions">
+          {profileId && <Button className="button-small" onClick={() => openVisualiserPanel?.('configure')}>Configure clonal analysis</Button>}
+          {profileId && <Button className="button-outline button-small" onClick={() => openVisualiserPanel?.('quality')}>Review profile prerequisites</Button>}
+          <Button className="button-outline button-small" onClick={() => setDemo(true)}><FlaskConical size={15} /> Explore synthetic example</Button>
+        </div>
+      </>}
+    </section> : <Suspense fallback={<SkeletonBlock height={400} />}><Twin key={String(demo)} demo={demo} /></Suspense>}
+    {analysis?.analysisId && (demo || clonalReady) && <details className="panel tumour-advanced"><summary>Advanced numerical inputs and saved runs</summary><AdvancedSimulator /></details>}
   </div>;
 }
 function AdvancedSimulator() {

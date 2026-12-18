@@ -23,8 +23,9 @@ function useDebouncedValue(value, delayMs = 300) {
   return debounced;
 }
 
-export default function ProfileMutationsPage() {
-  const { profileId } = useParams();
+export default function ProfileMutationsPage({ profileOverride, embedded = false, onNavigate } = {}) {
+  const { profileId: routeProfileId, analysisId } = useParams();
+  const profileId = profileOverride?.profileId || routeProfileId;
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [geneInput, setGeneInput] = useState(() => searchParams.get('gene') || '');
@@ -57,8 +58,8 @@ export default function ProfileMutationsPage() {
   });
 
   useEffect(() => {
-    document.title = 'Mutation Explorer · Helix';
-  }, []);
+    if (!embedded) document.title = 'Mutation Explorer · Helix';
+  }, [embedded]);
 
   // Sync debounced text inputs into URL search params.
   useEffect(() => {
@@ -228,7 +229,7 @@ export default function ProfileMutationsPage() {
       <div className="page-title">
         <div>
           <div className="eyebrow">GENOMIC PROFILE EXPLORER</div>
-          <h1>Mutation Explorer</h1>
+          {embedded ? <h2>Mutation Explorer</h2> : <h1>Mutation Explorer</h1>}
           <p>Server-paginated and filtered normalized variants. Missing values remain unknown (—), never zero.</p>
         </div>
         <div className="page-actions">
@@ -539,7 +540,8 @@ export default function ProfileMutationsPage() {
           {selectedMutation.chromosome && typeof selectedMutation.position === 'number' && (
             <div className="wizard-actions">
               <Link
-                to={`/app/profiles/${profileId}/genome?locus=chr${selectedMutation.chromosome}:${Math.max(1, selectedMutation.position - 50)}-${selectedMutation.position + 50}`}
+                onClick={onNavigate}
+                to={`${embedded && analysisId ? `/app/analyses/${analysisId}/visualisers/genome` : `/app/profiles/${profileId}/genome`}?locus=chr${selectedMutation.chromosome}:${Math.max(1, selectedMutation.position - 50)}-${selectedMutation.position + 50}`}
                 className="button button-outline button-small"
               >
                 View in Genome Browser

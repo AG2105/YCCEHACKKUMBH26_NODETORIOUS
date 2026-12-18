@@ -246,7 +246,8 @@ test('FE-04: capability & readiness-gated configuration, dependency preview, and
   await page.goto(`/app/profiles/${profileId}/analyze`, { waitUntil: 'domcontentloaded' });
   await expect(page.getByRole('heading', { name: 'Configure & launch analysis' })).toBeVisible();
 
-  await expect(page.getByLabel('clonalEvolution')).toBeDisabled();
+  // Available modules remain selectable so missing inputs can be configured inline
+  await expect(page.getByLabel('clonalEvolution')).toBeEnabled();
   await expect(page.getByLabel('tumorResearch')).toBeChecked();
   await page.getByLabel('Include experimental STRING propagation').check();
 

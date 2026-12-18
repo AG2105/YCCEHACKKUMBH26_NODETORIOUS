@@ -1,7 +1,10 @@
-import { Link, Outlet, useParams } from 'react-router-dom';
+import { useRef, useState } from 'react';
+import { Link, Outlet, useLocation, useParams } from 'react-router-dom';
 import { Activity, Dna } from 'lucide-react';
 import ResearchWorkflow from '../components/navigation/ResearchWorkflow';
 import RecordNavigation from '../components/navigation/RecordNavigation';
+import VisualiserNavigation from '../components/navigation/VisualiserNavigation';
+import VisualiserControls from '../components/navigation/VisualiserControls';
 import { Badge } from '../components/ui';
 import { useViewMode } from '../features/viewMode/useViewMode';
 import { ApiErrorState, PageLoading, ResourceNotFound } from '../components/common/StateViews';
@@ -20,7 +23,11 @@ function toneForStatus(status) {
 }
 
 export default function AnalysisLayout() {
+  const [visualiserPanel, setVisualiserPanel] = useState('');
+  const visualiserControlRef = useRef(null);
   const { analysisId } = useParams();
+  const { pathname } = useLocation();
+  const visualiserView = /\/visualisers(?:\/|$)|\/(simulator|evolution|knowledge-graph|signatures)$/.test(pathname);
   const { isPatientMode } = useViewMode();
   const initialQuery = useAnalysisStatusQuery(analysisId, { poll: false });
   const statusValue = initialQuery.data?.status;
@@ -57,7 +64,7 @@ export default function AnalysisLayout() {
   const isActive = analysis.status === 'QUEUED' || analysis.status === 'RUNNING';
 
   return (
-    <div className="nested-shell"><ResearchWorkflow current="analysis" caseId={profileQuery.data?.caseId||analysis.caseId} profileId={profileId} analysisId={analysisId}/>
+    <div className="nested-shell"><ResearchWorkflow current={visualiserView ? 'visualisers' : 'analysis'} caseId={profileQuery.data?.caseId||analysis.caseId} profileId={profileId} analysisId={analysisId}/>
       <div className="context-bar panel">
         <div className="context-bar-main">
           <span className="feature-icon">
@@ -87,18 +94,20 @@ export default function AnalysisLayout() {
           </div>
         </div>
 
-        <RecordNavigation label="Analysis sections" primary={isPatientMode?[
+        <>{visualiserView ? <VisualiserNavigation analysisId={analysisId} profileId={profileId} /> : <RecordNavigation label="Analysis sections" primary={isPatientMode?[
           {label:'Plain-Language Summary',to:`/app/analyses/${analysisId}`},
           {label:'Printable Summary',to:`/app/analyses/${analysisId}/report`},
+          {label:'Visualisers',to:`/app/analyses/${analysisId}/visualisers`},
         ]:[
           {label:'Overview',to:`/app/analyses/${analysisId}`},
           {label:'Clinical Evidence',to:`/app/analyses/${analysisId}/evidence`},
-          {label:'Simulator',to:`/app/analyses/${analysisId}/simulator`},
           {label:'Report',to:`/app/analyses/${analysisId}/report`},
+          {label:'Visualisers',to:`/app/analyses/${analysisId}/visualisers`},
         ]} groups={isPatientMode?[]:[
           {label:'Biological context',items:[
             {label:'Mutational Signatures',to:`/app/analyses/${analysisId}/signatures`},
             {label:'Pathway Intelligence',to:`/app/analyses/${analysisId}/pathways`},
+            {label:'PubMed Literature',to:`/app/analyses/${analysisId}/literature`},
             {label:'Knowledge Graph',to:`/app/analyses/${analysisId}/knowledge-graph`},
           ]},
           {label:'Compare and predict',items:[
@@ -107,17 +116,18 @@ export default function AnalysisLayout() {
             {label:'Counterfactual Analysis',to:`/app/analyses/${analysisId}/counterfactuals`},
           ]},
           {label:'Tumour research',items:[
-            {label:'Tumour Evolution',to:`/app/analyses/${analysisId}/evolution`},
-            {label:'Resistance Radar',to:`/app/analyses/${analysisId}/resistance`},
+              {label:'Resistance Radar',to:`/app/analyses/${analysisId}/resistance`},
           ]},
-        ]}/>
+        ]}/>}</>
 
       </div>
 
+      {visualiserView && <VisualiserControls key={`${analysisId}:${profileId}`} analysis={analysis} profile={profileQuery.data} controlRef={visualiserControlRef} panel={visualiserPanel} onPanelChange={setVisualiserPanel} />}
       <ErrorBoundary>
-        <Outlet
+        <Outlet key={`${analysisId}:${profileId}`}
           context={{
             analysis,
+            openVisualiserPanel: panel => visualiserControlRef.current?.open(panel),
             summary: summaryQuery.data || null,
             profile: profileQuery.data || null,
             connectionState,

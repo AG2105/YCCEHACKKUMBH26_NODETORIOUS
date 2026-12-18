@@ -11,6 +11,8 @@ export class EvidenceRepository {
     this.snapshot = snapshot ? snapshotSchema.parse(snapshot) : null;
     this.cache = new Map();
     this.pending = new Map();
+    // Share work only among callers with the same cancellation owner.
+    this.signalPending = new WeakMap();
   }
 
   static async fromEnvironment() {
@@ -51,45 +53,33 @@ export class EvidenceRepository {
     const cached = this.cache.get(key);
     if (cached && cached.expires > Date.now()) return { ...cached.result, mode: 'memory_cache' };
     if (cached) this.cache.delete(key);
-
-    let pending = this.pending.get(key);
-    if (!pending) {
-      pending = (async () => {
-        try {
-          const result = await this.live(mutation, {});
-          if (result.kind === 'resolved') {
-            if (this.cache.size >= this.maxEntries) this.cache.delete(this.cache.keys().next().value);
-            this.cache.set(key, { result, expires: Date.now() + this.ttlMs });
-          }
-          return result;
-        } catch (error) {
-          if (!(error instanceof CivicError)) throw error;
-          const fallback = this.snapshotResult(mutation, 'snapshot_fallback');
-          if (fallback.kind === 'resolved') return { ...fallback, warning: error.code };
-          // A missing snapshot entry must never hide an upstream failure.
-          throw error;
-        } finally {
-          this.pending.delete(key);
-        }
-      })();
-      this.pending.set(key, pending);
+    let pendingRequests = this.pending;
+    if (signal) {
+      if (!this.signalPending.has(signal)) this.signalPending.set(signal, new Map());
+      pendingRequests = this.signalPending.get(signal);
     }
-
-    if (!signal) return pending;
-    return new Promise((resolve, reject) => {
-      const onAbort = () => reject(signal.reason instanceof Error ? signal.reason : new DOMException('Aborted', 'AbortError'));
-      signal.addEventListener('abort', onAbort, { once: true });
-      pending.then(
-        (val) => {
-          signal.removeEventListener('abort', onAbort);
-          resolve(val);
-        },
-        (err) => {
-          signal.removeEventListener('abort', onAbort);
-          reject(err);
+    if (pendingRequests.has(key)) return pendingRequests.get(key);
+    const pending = (async () => {
+      try {
+        const result = await this.live(mutation,{signal});
+        if (result.kind === 'resolved') {
+          if (this.cache.size >= this.maxEntries) this.cache.delete(this.cache.keys().next().value);
+          this.cache.set(key, { result, expires: Date.now() + this.ttlMs });
         }
-      );
-    });
+        return result;
+      } catch (error) {
+        signal?.throwIfAborted();
+        if (!(error instanceof CivicError)) throw error;
+        const fallback = this.snapshotResult(mutation, 'snapshot_fallback');
+        if (fallback.kind === 'resolved') return { ...fallback, warning: error.code };
+        // A missing snapshot entry must never hide an upstream failure.
+        throw error;
+      } finally {
+        pendingRequests.delete(key);
+      }
+    })();
+    pendingRequests.set(key, pending);
+    return pending;
   }
 
   exportSnapshot() {

@@ -1,6 +1,6 @@
 const valid = n => Number.isFinite(n) && n >= 0
 const close = (a,b) => Math.abs(a-b) <= 1e-7 * Math.max(a,b,1e-12)
-const palette = ['#62baff','#48e2bb','#bd93ff','#ff996e','#ffd766','#ff789c']
+const palette = ['#62baff','#4895e2','#bd93ff','#ff996e','#ffd766','#ff789c']
 export function normalize(clones, result) {
   if (!clones?.length || new Set(clones.map(c=>c.cloneId)).size !== clones.length ||
       clones.some(c=>!c.cloneId || !valid(c.exclusivePopulationFraction))) {
@@ -17,7 +17,9 @@ export function normalize(clones, result) {
     const values = result ? result.populationTrajectories.find(p=>p.cloneId===c.cloneId)?.values : [c.exclusivePopulationFraction]
     if(values?.length!==times.length || values.some(v=>!valid(v)) || !close(values[0],c.exclusivePopulationFraction))
       throw Error('Clone identity or initial conditions differ from this analysis.')
-    return {...c,values,color:palette[i]??'hsl('+((i*137.508)%360)+',80%,68%)'}
+    const hue = (i * 137.508) % 360
+    const chartHue = hue >= 55 && hue <= 175 ? hue + 150 : hue
+    return {...c,values,color:palette[i]??'hsl('+chartHue+',80%,68%)'}
   })
   const totals = times.map((_,i)=>rows.reduce((n,c)=>n+c.values[i],0))
   if(result && totals.some((n,i)=>!valid(result.totalTumourBurden[i])||!close(n,result.totalTumourBurden[i])))

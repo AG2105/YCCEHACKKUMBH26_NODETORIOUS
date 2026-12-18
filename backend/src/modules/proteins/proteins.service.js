@@ -83,7 +83,12 @@ export class ProteinsService {
     }
 
     if(byGene.size>25)throw Object.assign(new Error('Protein gene limit exceeded'),{status:413});
-    const results=[];for(const [gene,muts] of byGene)results.push(await this.getProteinIntelligence(gene,muts));
+    const entries = [...byGene], results = [];
+    // Bound provider traffic while avoiding a serial waterfall for multi-gene profiles.
+    for (let offset = 0; offset < entries.length; offset += 3) {
+      results.push(...await Promise.all(entries.slice(offset, offset + 3)
+        .map(([gene, rows]) => this.getProteinIntelligence(gene, rows))));
+    }
 
     return {
       contractVersion: '1.0.0',

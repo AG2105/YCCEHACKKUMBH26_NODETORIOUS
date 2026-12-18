@@ -12,11 +12,24 @@ export class BoundedCache extends Map {
   delete(key) { this.expiry.delete(key); return super.delete(key); }
   clear() { this.expiry.clear(); super.clear(); }
 }
+const MAX_ACTIVE=8,MAX_WAITING=64;
 let active=0;
+const waiters=[];
+function acquire(provider,signal){
+  signal?.throwIfAborted();
+  if(active<MAX_ACTIVE){active++;return Promise.resolve();}
+  if(waiters.length>=MAX_WAITING)throw new ProviderError(provider,'CONCURRENCY_LIMIT');
+  return new Promise((resolve,reject)=>{
+    const entry={resolve(){signal?.removeEventListener('abort',onAbort);resolve();}};
+    const onAbort=()=>{const index=waiters.indexOf(entry);if(index!==-1)waiters.splice(index,1);reject(new ProviderError(provider,'CANCELLED'));};
+    waiters.push(entry);
+    signal?.addEventListener('abort',onAbort,{once:true});
+  });
+}
+function release(){const next=waiters.shift();if(next)next.resolve();else active--;}
 // Bound both active retrieval and waiting callers; never log URLs or submitted data.
 export async function requestJson(url, {provider='service', fetchImpl=globalThis.fetch, timeoutMs=10000, maxBytes=8388608, retries=0, signal, ...options}={}) {
-  if (active>=8) throw new ProviderError(provider,'CONCURRENCY_LIMIT');
-  active++;
+  await acquire(provider,signal);
   try {
     for (let attempt=0;;attempt++) {
       signal?.throwIfAborted();
@@ -48,5 +61,5 @@ export async function requestJson(url, {provider='service', fetchImpl=globalThis
         await delay(100*(attempt+1),undefined,{signal});
       }
     }
-  } finally {active--;}
+  } finally {release();}
 }

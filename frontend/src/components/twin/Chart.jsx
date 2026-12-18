@@ -10,7 +10,7 @@ export default function Chart({model,day,selected,choose,seek}){
     const {times,rows,totals}=model
     const peak=Math.max(...totals)
     const base=totals.map(v=>(peak-v)/2)
-    const traces=mode==='Burden'?[{x:times,y:totals,line:{color:'#a3edce'},name:'Total',mode:'lines+markers'}]:
+    const traces=mode==='Burden'?[{x:times,y:totals,line:{color:'#a3c8ed'},name:'Total',mode:'lines+markers'}]:
       rows.map((c,index)=>{
         const low=[...base]
         const y=c.values.map((v,i)=>mode==='Fishplot'?(base[i]+=v):totals[i]?100*v/totals[i]:0)

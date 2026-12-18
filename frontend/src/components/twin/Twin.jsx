@@ -1,5 +1,7 @@
 import {useCallback,useEffect,useMemo,useRef,useState,lazy,Suspense} from 'react'
 import {useOutletContext,useParams} from 'react-router-dom'
+import {useQueryClient} from '@tanstack/react-query'
+import {useUserScope} from '../../lib/query/hooks'
 import {Vector3} from 'three'
 import {Dna,Eye,EyeOff,Maximize,Pause,Play,RotateCcw,Scan,SkipBack,SkipForward,SplitSquareHorizontal} from 'lucide-react'
 import {normalize,sample} from './model'
@@ -19,6 +21,8 @@ const disclosure='Illustrative 3D representation of inferred tumor populations. 
 
 export default function Twin({demo=false}){
   const {analysisId}=useParams()
+  const queryClient=useQueryClient()
+  const scope=useUserScope()
   const context=useOutletContext()
   const status=context?.analysis.status
   const profile=context?.analysis.profileId||context?.profile?.profileId
@@ -27,10 +31,10 @@ export default function Twin({demo=false}){
   useEffect(()=>{
     const ctrl=new AbortController()
     if(!demo&&(!profile||['QUEUED','RUNNING'].includes(status)))return
-    const task=demo?import('./demo.json').then(m=>m.default):loadLive(analysisId,profile,ctrl.signal)
+    const task=demo?import('./demo.json').then(m=>m.default):queryClient.fetchQuery({queryKey:['analysis',scope,analysisId,'twin-data',profile],queryFn:({signal})=>loadLive(analysisId,profile,signal),staleTime:Infinity,gcTime:5*60_000,retry:false})
     task.then(data=>{if(!ctrl.signal.aborted)set({key,data})}).catch(e=>{if(!ctrl.signal.aborted)set({key,error:e.message})})
     return ()=>ctrl.abort()
-  },[demo,analysisId,profile,status,key])
+  },[demo,analysisId,profile,status,key,queryClient,scope])
   if(state.key!==key||state.error)return <div className="tt">{state.error||'Waiting for analysis results…'} {!demo&&<p>Use the data source selector above to explore the labeled synthetic example.</p>}</div>
   return <Dashboard key={key} {...{demo,analysisId,status}} data={state.data}/>
 }

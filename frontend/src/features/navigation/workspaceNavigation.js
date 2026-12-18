@@ -44,11 +44,13 @@ export const navigationGroups = [{
     to: profile('quality')
   }, {
     label: 'Genome Browser',
+    visualiser: true,
     icon: Activity,
     context: 'profile',
     to: profile('genome')
   }, {
     label: 'Protein Explorer',
+    visualiser: true,
     icon: SlidersHorizontal,
     context: 'profile',
     to: profile('proteins')
@@ -92,6 +94,7 @@ export const navigationGroups = [{
     to: analysis('evidence')
   }, {
     label: 'Mutational Signatures',
+    visualiser: true,
     icon: Activity,
     context: 'analysis',
     module: 'signatures',
@@ -115,7 +118,13 @@ export const navigationGroups = [{
     module: 'cohortComparison',
     to: analysis('cohorts')
   }, {
+    label: 'PubMed Literature',
+    icon: BookOpen,
+    context: 'analysis',
+    to: analysis('literature')
+  }, {
     label: 'Knowledge Graph',
+    visualiser: true,
     icon: Network,
     context: 'analysis',
     module: 'knowledgeGraph',
@@ -127,12 +136,19 @@ export const navigationGroups = [{
   icon: FlaskConical,
   description: 'Explore populations and hypothetical scenarios.',
   items: [{
+    label: 'Visualisers',
+    icon: Boxes,
+    context: 'analysis',
+    to: analysis('visualisers')
+  }, {
     label: 'Simulator',
+    visualiser: true,
     icon: Boxes,
     context: 'analysis',
     to: analysis('simulator')
   }, {
     label: 'Tumour Evolution',
+    visualiser: true,
     icon: GitBranch,
     context: 'analysis',
     module: 'clonalEvolution',
@@ -145,6 +161,7 @@ export const navigationGroups = [{
     to: analysis('resistance')
   }, {
     label: 'Simulation Laboratory',
+    visualiser: true,
     icon: FlaskConical,
     context: 'analysis',
     module: 'simulation',
@@ -211,6 +228,9 @@ export const navigationGroups = [{
   }]
 }];
 export function resolveNavigation(item, context = {}) {
+  if (item.label === 'Visualisers' && !context.analysisId && context.profileId) {
+    return { ...item, to: `/app/profiles/${context.profileId}/visualisers`, hint: null };
+  }
   const missing = item.context === 'profile' && !context.profileId ? 'profile' : item.context === 'analysis' && !context.analysisId ? 'analysis' : null;
   const fallback = missing === 'analysis' && context.profileId ? `/app/profiles/${context.profileId}/analyses` : '/app/cases';
   return {
@@ -219,10 +239,10 @@ export function resolveNavigation(item, context = {}) {
     hint: missing ? `Choose ${missing}` : null
   };
 }
-export function filterNavigation(query, context = {}, {patientMode=false} = {}) {
+export function filterNavigation(query, context = {}, {patientMode=false, scope='all'} = {}) {
   const term = query.trim().toLowerCase();
   return navigationGroups.map(group => ({
     ...group,
-    items: group.items.filter(item => !patientMode||['Dashboard','Research Cases','Profile Overview','Protein Explorer','Analysis Overview','Research Report','Research account','Analysis service availability','Settings','CIViC documentation','Research use & interpretation'].includes(item.label)).filter(item => !term || `${group.label} ${item.label} ${item.description || ''}`.toLowerCase().includes(term)).map(item => resolveNavigation(item, context))
+    items: group.items.filter(item => !item.visualiser).filter(item => scope !== 'workspace' || !item.context).filter(item => !patientMode||['Dashboard','Research Cases','Profile Overview','Protein Explorer','Visualisers','Analysis Overview','Research Report','Research account','Analysis service availability','Settings','CIViC documentation','Research use & interpretation'].includes(item.label)).filter(item => !term || `${group.label} ${item.label} ${item.description || ''}`.toLowerCase().includes(term)).map(item => resolveNavigation(item, context))
   })).filter(group => group.items.length);
 }

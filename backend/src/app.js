@@ -23,6 +23,7 @@ import { requireAuth } from './modules/auth/auth.middleware.js';
 import { createEvidenceRouter } from './modules/evidence/evidence.routes.js';
 import { requestContext } from './middleware/requestContext.js';
 import { sendSuccess } from './utils/responses.js';
+import { createProductionRegistry } from './modules/analysis/productionRegistry.js';
 
 export function createApp({ auth = {}, databaseState = () => mongoose.connection.readyState, evidenceService, clinicalPipeline, annotations = {}, ingestion = {}, persistence = {}, analysis = {}, researchData = {} } = {}) {
   const app = express();
@@ -70,9 +71,10 @@ export function createApp({ auth = {}, databaseState = () => mongoose.connection
   });
   app.use('/api/v1/ingestion', ingestionRoutes(ingestion));
   app.use('/api/v1/assistant', createAssistantRouter({ persistence: persistence.models ?? persistenceModels() }));
-  app.use('/api/v1', persistenceRoutes(persistence));
+  const registry = analysis.service?.registry ?? analysis.registry ?? createProductionRegistry(persistence.models ?? persistenceModels());
+  app.use('/api/v1', persistenceRoutes({...persistence, readinessRegistry: registry}));
   app.use('/api/v1', enrichmentRoutes(persistence.models??persistenceModels()));
-  app.use('/api/v1', analysisRoutes({...analysis,persistence:persistence.models}));
+  app.use('/api/v1', analysisRoutes({...analysis,registry,persistence:persistence.models}));
   app.use((req, res, next) => {
     const error = new Error('Route not found');
     error.status = 404;

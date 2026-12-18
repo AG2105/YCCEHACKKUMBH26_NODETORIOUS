@@ -7,6 +7,7 @@ import {caseIdSchema} from '../cases/cases.validation.js';
 import {uploadMiddleware} from '../ingestion/upload/upload.middleware.js';
 import {assertInput,PersistenceError} from './persistence.errors.js';
 import {sendSuccess} from '../../utils/responses.js';
+import {liveModuleReadiness} from '../analysis/readiness.js';
 const uploadOptions=z.object({selectedSample:z.string().min(1).optional(),genomeBuild:z.string().min(1).optional(),caseId:z.string().optional(),metadata:z.record(z.string(),z.unknown()).optional()}).strict();
 export function persistenceRoutes(config={}){
  const router=Router(),models=config.models??persistenceModels(),cases=caseService(models),profiles=profileService(models,config.limits);
@@ -26,7 +27,15 @@ export function persistenceRoutes(config={}){
  router.get('/profiles/:profileId/mutations',endpoint(req=>profiles.listMutations(req.params.profileId,req.query)));
  router.get('/profiles/:profileId/copy-number-segments',endpoint(req=>profiles.listSegments(req.params.profileId,req.query)));
  router.get('/profiles/:profileId/quality',endpoint(req=>profiles.getQuality(req.params.profileId)));
- router.get('/profiles/:profileId/readiness',endpoint(req=>profiles.getReadiness(req.params.profileId)));
+ router.get('/profiles/:profileId/readiness',endpoint(async req=>config.readinessRegistry
+  ? liveModuleReadiness(config.readinessRegistry,await profiles.getCanonicalMutationProfile(req.params.profileId))
+  : profiles.getReadiness(req.params.profileId)));
+ router.post('/profiles/:profileId/readiness',endpoint(async req=>{
+  const {parameters}=z.object({parameters:z.record(z.string(),z.unknown()).default({})}).strict().parse(req.body);
+  assertInput(config.readinessRegistry,'Live module readiness unavailable',503,'SERVICE_UNAVAILABLE');
+  for(const [id,value] of Object.entries(parameters)) {const entry=config.readinessRegistry.get(id);assertInput(entry,'Unknown module');entry.parameters.parse(value);}
+  return liveModuleReadiness(config.readinessRegistry,await profiles.getCanonicalMutationProfile(req.params.profileId),parameters);
+ }));
  router.get('/profiles/:profileId/provenance',endpoint(req=>profiles.listProvenance(req.params.profileId,req.query)));
  return router;
 }

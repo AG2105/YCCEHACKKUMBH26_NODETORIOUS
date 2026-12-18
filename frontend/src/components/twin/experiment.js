@@ -51,7 +51,7 @@ export function response(amount,control,initial,time){
   if(!time)return {color:'#EF4444',label:'Active baseline'}
   if(control==null||control<=0)return {color:'#64748B',label:'Unknown'}
   const ratio=amount/control
-  if(ratio<=.5)return {color:'#22C55E',label:'Modeled response (≤50% of control)'}
+  if(ratio<=.5)return {color:'#2273c5',label:'Modeled response (≤50% of control)'}
   if(ratio<=.9)return {color:'#F59E0B',label:'Partial response (≤90% of control)'}
   return {color:'#EF4444',label:amount>initial?'Persistent / growing':'No demonstrated response'}
 }

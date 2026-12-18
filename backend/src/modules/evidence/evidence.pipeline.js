@@ -71,7 +71,13 @@ export function createClinicalPipeline(models, { annotate = annotateMutationProf
         })
       );
       for (const batchResults of chunkResults) {
-        if (batchResults) results.push(...batchResults);
+        for (const result of batchResults ?? []) {
+          const enrichment = byId.get(result.mutationId);
+          if (result.status === 'insufficient_annotation' && enrichment?.annotationSource && enrichment.annotationSource !== 'fallback_input') {
+            result.warnings.push(`Ensembl annotated this variant as ${enrichment.consequence ?? 'a variant without a protein change'}. No protein change was returned. Check the file coordinates and genome build; noncoding variants cannot be matched by this protein-based lookup.`);
+          }
+          results.push(result);
+        }
       }
     }
     abort(signal);

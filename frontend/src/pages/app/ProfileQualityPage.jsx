@@ -11,9 +11,11 @@ import {
   useProfileSegmentsQuery,
 } from '../../lib/query/hooks';
 
-export default function ProfileQualityPage() {
-  const { profileId } = useParams();
-  const { profile } = useOutletContext() || {};
+export default function ProfileQualityPage({ embedded = false, profileOverride } = {}) {
+  const { profileId: routeProfileId } = useParams();
+  const context = useOutletContext() || {};
+  const profile = profileOverride || context.profile;
+  const profileId = profile?.profileId || routeProfileId;
   const [segPage, setSegPage] = useState(1);
   const [provPage, setProvPage] = useState(1);
   const [chrFilter, setChrFilter] = useState('');
@@ -25,8 +27,8 @@ export default function ProfileQualityPage() {
   const provenanceQuery = useProfileProvenanceQuery(profileId, { page: provPage, limit: 5 });
 
   useEffect(() => {
-    document.title = 'Data Quality & Readiness · Helix';
-  }, []);
+    if (!embedded) document.title = 'Data Quality & Readiness · Helix';
+  }, [embedded]);
 
   const q = qualityQuery.data || {};
   const counts = q.counts || {};
@@ -67,12 +69,12 @@ export default function ProfileQualityPage() {
       <div className="page-title">
         <div>
           <div className="eyebrow">DATA QUALITY & PROVENANCE</div>
-          <h1>Data Quality & Readiness</h1>
+          {embedded ? <h2>Data Quality & Readiness</h2> : <h1>Data Quality & Readiness</h1>}
           <p>Actual ingestion metrics, profile readiness, copy-number segments, and source provenance.</p>
         </div>
-        <Link to={`/app/profiles/${profileId}`} className="button button-outline button-small">
+        {!embedded && <Link to={`/app/profiles/${profileId}`} className="button button-outline button-small">
           Back to profile overview
-        </Link>
+        </Link>}
       </div>
 
       {qualityQuery.isLoading ? (

@@ -272,7 +272,7 @@ export async function buildCaseRagContext({
         .lean()
     : [];
 
-  let selectedRun = null;
+  let selectedRun;
   if (analysisId) {
     const requested = await analysisSvc.models.AnalysisRun.findOne({ analysisId, caseId }).lean();
     assertInput(requested, 'Analysis not found for this case', 404, 'NOT_FOUND');

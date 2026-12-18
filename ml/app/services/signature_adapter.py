@@ -14,7 +14,8 @@ from ml.signatures.schemas import signature_result
 
 
 def reference(build):
-    value = os.environ.get(f"REFERENCE_FASTA_{build.upper()}")
+    default = Path(__file__).resolve().parents[2] / "data/reference/genome" / ("hg38.fa" if build == "GRCh38" else "hg19.fa")
+    value = os.environ.get(f"REFERENCE_FASTA_{build.upper()}", str(default))
     if not value or not Path(value).is_file() or not Path(value + ".fai").is_file():
         raise ResourceUnavailable("Matching indexed FASTA required")
     with Fasta(value, as_raw=True, rebuild=False) as genome:
@@ -25,6 +26,8 @@ def reference(build):
 
 
 def capabilities():
+    from ml.prediction.inference import load_model
+
     builds = []
     for build in ("GRCh37", "GRCh38"):
         try:
@@ -33,10 +36,15 @@ def capabilities():
             builds.append(build)
         except (OSError, ValueError, ResourceUnavailable):
             continue
+    try:
+        load_model()
+        prediction_available = True
+    except (OSError, ValueError):
+        prediction_available = False
     return {"signatures": bool(builds), "referenceBuilds": builds,
             "indelSignatures": False, "pathways": True,
-            "prediction": True, "explainability": True,
-            "counterfactuals": True}
+            "prediction": prediction_available, "explainability": prediction_available,
+            "counterfactuals": prediction_available}
 
 
 def analyze(request):

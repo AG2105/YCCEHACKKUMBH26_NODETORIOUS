@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate, useOutletContext, useParams } from 'react-router-dom';
-import { AlertTriangle, ArrowRight, Info, Play } from 'lucide-react';
+import { Link, useNavigate, useOutletContext, useParams, useSearchParams } from 'react-router-dom';
+import { AlertTriangle, ArrowRight, Info, Play, RefreshCw } from 'lucide-react';
 import { Badge, Button, ErrorNotice } from '../../components/ui';
 import { ApiErrorState, ScientificLimitationNote, SkeletonBlock } from '../../components/common/StateViews';
 import {
@@ -9,6 +9,8 @@ import {
   useLaunchAnalysisMutation,
   useProfileReadinessQuery,
 } from '../../lib/query/hooks';
+
+import ClonalMeasurements from '../../components/navigation/ClonalMeasurements';
 
 const CONFIGURABLE_MODULES = [
   'annotations',
@@ -24,37 +26,38 @@ function makeIdempotencyKey() {
   return `run_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
 }
 
-export default function ProfileAnalyzePage() {
-  const { profileId } = useParams();
-  const { profile } = useOutletContext() || {};
+export default function ProfileAnalyzePage({ embedded = false, profileOverride, initialModules, onLaunched } = {}) {
+  const { profileId: routeProfileId } = useParams();
+  const [searchParams] = useSearchParams();
+  const context = useOutletContext() || {};
+  const profile = profileOverride || context.profile;
+  const profileId = profile?.profileId || routeProfileId;
   const navigate = useNavigate();
 
   const capQuery = useCapabilitiesQuery();
   const modulesQuery = useAnalysisModulesQuery();
-  const readinessQuery = useProfileReadinessQuery(profileId);
   const launchMutation = useLaunchAnalysisMutation(profileId);
 
-  const [selected, setSelected] = useState(['tumorResearch']);
+  const [selected, setSelected] = useState(() => initialModules || (searchParams.get('modules') === 'clonalEvolution' ? ['clonalEvolution'] : ['tumorResearch']));
   const [enableNetwork, setEnableNetwork] = useState(false);
+  const [mutationMultiplicity, setMutationMultiplicity] = useState('');
   const [includeOptional, setIncludeOptional] = useState(false);
   const [drugIdsInput, setDrugIdsInput] = useState('');
   const [idempotencyKey, setIdempotencyKey] = useState(makeIdempotencyKey);
+  const [purity, setPurity] = useState('');
+  const [mutationInputs, setMutationInputs] = useState({});
 
   useEffect(() => {
-    document.title = 'Configure Analysis · Helix';
-  }, []);
+    if (!embedded) document.title = 'Configure Analysis · Helix';
+  }, [embedded]);
 
   const moduleList = useMemo(() => {
     const raw = modulesQuery.data || capQuery.data?.modules || [];
     return raw.filter(m => CONFIGURABLE_MODULES.includes(m.id));
   }, [modulesQuery.data, capQuery.data]);
 
-  const readinessMap = readinessQuery.data || {};
-
   function isModuleSelectable(mod) {
     if (!mod.available) return false;
-    const r = readinessMap[mod.id];
-    if (r && r.status === 'BLOCKED') return false;
     return true;
   }
 
@@ -85,7 +88,38 @@ export default function ProfileAnalyzePage() {
     return [...deps];
   }, [moduleList, selected, includeOptional]);
 
-  const needsDrugIds = selected.includes('resistanceForecast');
+  const plannedModules = useMemo(() => [...new Set([...selected, ...resolvedDeps])], [selected, resolvedDeps]);
+  const needsClonalInputs = plannedModules.includes('clonalEvolution');
+  const runParameters = useMemo(() => {
+    const parameters = {};
+    const clonal = {};
+    if (mutationMultiplicity !== '' && Number.isFinite(Number(mutationMultiplicity))) clonal.mutationMultiplicity = Number(mutationMultiplicity);
+    if (purity !== '' && Number.isFinite(Number(purity))) clonal.tumourPurity = Number(purity);
+    const measurements = {}, multiplicities = {};
+    for (const [id, fields] of Object.entries(mutationInputs)) {
+      const { mutationMultiplicity: perMutation, ...observed } = fields;
+      if (perMutation !== undefined) multiplicities[id] = Number(perMutation);
+      if (Object.keys(observed).length) measurements[id] = Object.fromEntries(Object.entries(observed).map(([key, value]) => [key, Number(value)]));
+    }
+    if (Object.keys(measurements).length) clonal.mutationInputs = measurements;
+    if (Object.keys(multiplicities).length) clonal.mutationMultiplicities = multiplicities;
+    if (Object.keys(clonal).length && plannedModules.includes('clonalEvolution')) parameters.clonalEvolution = clonal;
+    const drugIds = drugIdsInput.split(',').map(s => s.trim()).filter(Boolean);
+    if (drugIds.length && plannedModules.includes('resistanceForecast')) parameters.resistanceForecast = { drugIds };
+    return parameters;
+  }, [mutationMultiplicity, purity, mutationInputs, drugIdsInput, plannedModules]);
+  const [checkedParameters, setCheckedParameters] = useState({});
+  useEffect(() => {
+    const timer = setTimeout(() => setCheckedParameters(runParameters), 350);
+    return () => clearTimeout(timer);
+  }, [runParameters]);
+  const readinessQuery = useProfileReadinessQuery(profileId, checkedParameters);
+
+  const readinessMap = readinessQuery.data || {};
+  const multiplicityInvalid = needsClonalInputs && mutationMultiplicity !== '' && (!Number.isFinite(Number(mutationMultiplicity)) || Number(mutationMultiplicity) <= 0);
+  const numericInputsInvalid = needsClonalInputs && ((purity !== '' && !(Number(purity) > 0 && Number(purity) <= 1)) || Object.values(mutationInputs).some(fields => Object.entries(fields).some(([key, value]) => !Number.isFinite(Number(value)) || (key === 'vaf' ? Number(value) < 0 || Number(value) > 1 : Number(value) <= 0))));
+  const selectedBlocked = modulesQuery.isLoading || readinessQuery.isLoading || readinessQuery.isError || readinessQuery.isFetching || JSON.stringify(checkedParameters) !== JSON.stringify(runParameters) || plannedModules.some(id => !moduleList.some(mod => mod.id === id && isModuleSelectable(mod)) || readinessMap[id]?.status === 'BLOCKED') || numericInputsInvalid || (needsClonalInputs && readinessMap.clonalEvolution?.status === 'CONFIGURATION_REQUIRED' && mutationMultiplicity === '');
+  const needsDrugIds = plannedModules.includes('resistanceForecast');
   const parsedDrugIds = drugIdsInput
     .split(',')
     .map(s => s.trim())
@@ -93,12 +127,9 @@ export default function ProfileAnalyzePage() {
   const drugIdsInvalid = needsDrugIds && parsedDrugIds.length === 0;
 
   async function handleLaunch() {
-    if (selected.length === 0 || drugIdsInvalid || launchMutation.isPending) return;
-    const parameters = {};
+    if (selected.length === 0 || selectedBlocked || multiplicityInvalid || drugIdsInvalid || launchMutation.isPending) return;
+    const parameters = Object.fromEntries(Object.entries(runParameters).filter(([id]) => plannedModules.includes(id)));
     if (selected.includes('tumorResearch')) parameters.tumorResearch = { network: enableNetwork };
-    if (needsDrugIds) {
-      parameters.resistanceForecast = { drugIds: parsedDrugIds };
-    }
     const payload = {
       modules: selected,
       includeOptional,
@@ -108,7 +139,8 @@ export default function ProfileAnalyzePage() {
 
     try {
       const run = await launchMutation.mutateAsync({ payload, idempotencyKey });
-      navigate(`/app/analyses/${run.analysisId}`);
+      if (onLaunched) { onLaunched(run); return; }
+      navigate(`/app/analyses/${run.analysisId}${searchParams.get('returnTo') === 'visualisers' && selected.includes('clonalEvolution') ? '/simulator' : ''}`);
     } catch {
       // Retain idempotencyKey so retries of the same logical submission reuse it.
     }
@@ -119,17 +151,18 @@ export default function ProfileAnalyzePage() {
       <div className="page-title">
         <div>
           <div className="eyebrow">ANALYSIS ORCHESTRATION</div>
-          <h1>Configure & launch analysis</h1>
+          {embedded ? <h2>Configure this visualiser</h2> : <h1>Configure & launch analysis</h1>}
           <p>
             Select available modules compatible with this profile ({profile?.mutationCount ?? '—'} mutations).
           </p>
         </div>
-        <Link to={`/app/profiles/${profileId}/analyses`} className="button button-outline button-small">
+        <Button className="button-outline button-small" onClick={() => { modulesQuery.refetch(); readinessQuery.refetch(); }} disabled={readinessQuery.isFetching}><RefreshCw size={14} /> Refresh readiness</Button>
+        {!embedded && <Link to={`/app/profiles/${profileId}/analyses`} className="button button-outline button-small">
           Analysis history
-        </Link>
+        </Link>}
       </div>
 
-      <ErrorNotice error={launchMutation.error} />
+      <ErrorNotice error={launchMutation.error || readinessQuery.error} />
       {selected.includes('tumorResearch') && <label className="checkbox-row">
         <input type="checkbox" checked={enableNetwork} onChange={event => {
           setEnableNetwork(event.target.checked);
@@ -137,17 +170,16 @@ export default function ProfileAnalyzePage() {
         }} /> Include experimental STRING propagation
       </label>}
 
-
       {modulesQuery.isLoading || readinessQuery.isLoading ? (
         <SkeletonBlock rows={4} />
       ) : modulesQuery.isError ? (
         <ApiErrorState error={modulesQuery.error} onRetry={() => modulesQuery.refetch()} />
       ) : (
         <div className="module-grid">
-          {moduleList.map(mod => {
+          {moduleList.filter(mod => !embedded || !initialModules?.length || initialModules.includes(mod.id) || resolvedDeps.includes(mod.id)).map(mod => {
             const r = readinessMap[mod.id];
             const selectable = isModuleSelectable(mod);
-            const checked = selected.includes(mod.id);
+            const checked = plannedModules.includes(mod.id);
             const missing = r?.missingPrerequisites || [];
 
             return (
@@ -175,8 +207,8 @@ export default function ProfileAnalyzePage() {
                 <div className="module-meta">
                   <span>
                     Readiness:{' '}
-                    <Badge tone={r?.status === 'READY' ? 'green' : r ? 'amber' : 'neutral'}>
-                      {r?.status || 'Checked at run'}
+                    <Badge tone={['READY', 'INPUT_READY'].includes(r?.status) ? 'green' : r ? 'amber' : 'neutral'}>
+                      {r?.status === 'INPUT_READY' ? 'Inputs ready' : r?.status === 'CONFIGURATION_REQUIRED' ? 'Configure below' : r?.status || 'Checked at run'}
                     </Badge>
                   </span>
                   {mod.hardDependencies?.length > 0 && (
@@ -186,10 +218,11 @@ export default function ProfileAnalyzePage() {
                     <small>Optional deps: {mod.optionalDependencies.join(', ')}</small>
                   )}
                   {missing.length > 0 && (
-                    <small className="field-error">Missing: {missing.join(', ')}</small>
+                    <small className="field-error">Required: {missing.join(', ')}</small>
                   )}
                 </div>
 
+                {mod.id === 'clonalEvolution' && checked && <div className="module-param-box"><label>Common mutation multiplicity (optional)<input type="number" min="1" step="1" aria-label="Common mutation multiplicity" value={mutationMultiplicity} onChange={event => { setMutationMultiplicity(event.target.value); setIdempotencyKey(makeIdempotencyKey()); }} placeholder="Use per-mutation values from the profile" /></label><p className="muted-note">Only supply a common value when it is justified for every mutation. Otherwise, use the per-mutation multiplicities imported with the profile.</p>{multiplicityInvalid && <p className="field-error">Multiplicity must be a positive number.</p>}</div>}
                 {mod.id === 'resistanceForecast' && checked && (
                   <div className="module-param-box">
                     <label>
@@ -211,6 +244,8 @@ export default function ProfileAnalyzePage() {
           })}
         </div>
       )}
+
+      {needsClonalInputs && <ClonalMeasurements profile={profile} purity={purity} values={mutationInputs} onPurity={value => { setPurity(value); setIdempotencyKey(makeIdempotencyKey()); }} onValues={value => { setMutationInputs(value); setIdempotencyKey(makeIdempotencyKey()); }} />}
 
       <section className="panel compact-panel">
         <div className="eyebrow">EXECUTION PLAN REVIEW</div>
@@ -240,7 +275,7 @@ export default function ProfileAnalyzePage() {
             <code>clonalEvolution</code> completes.
           </p>
           <p className="notes-text">
-            <small>Idempotency key: <code>{idempotencyKey}</code></small>
+            {!embedded && <small>Idempotency key: <code>{idempotencyKey}</code></small>}
           </p>
         </div>
 
@@ -254,7 +289,7 @@ export default function ProfileAnalyzePage() {
         <div className="wizard-actions">
           <Button
             loading={launchMutation.isPending}
-            disabled={selected.length === 0 || drugIdsInvalid || launchMutation.isPending}
+            disabled={selected.length === 0 || selectedBlocked || multiplicityInvalid || drugIdsInvalid || launchMutation.isPending}
             onClick={handleLaunch}
           >
             <Play size={16} /> Launch analysis <ArrowRight size={16} />
@@ -263,8 +298,7 @@ export default function ProfileAnalyzePage() {
       </section>
 
       <ScientificLimitationNote title="Research execution">
-        Module execution requires the background worker. Unregistered or gated modules (such as signatures without a
-        reference FASTA) cannot be launched.
+        Module execution requires the background worker. Select any available module to configure it here. Launch becomes available after the live input, reference, and service checks pass.
       </ScientificLimitationNote>
     </div>
   );

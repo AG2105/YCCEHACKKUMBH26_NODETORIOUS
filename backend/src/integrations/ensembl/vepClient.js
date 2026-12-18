@@ -127,6 +127,7 @@ export class EnsemblVepClient {
     const baseUrl = getEnsemblBaseUrl(genomeBuild);
     const results = new Map();
     const uncached = [];
+    const uncachedByKey = new Map();
 
     for (const mut of mutations) {
       const normalized = { ...mut, genomeBuild: mut.genomeBuild || genomeBuild };
@@ -134,7 +135,14 @@ export class EnsemblVepClient {
       if (this.cache.has(key)) {
         results.set(mut.mutationId, { vepRecord: this.cache.get(key), source: 'cache' });
       } else {
-        uncached.push({ mut: normalized, key });
+        const existing = uncachedByKey.get(key);
+        if (existing) {
+          existing.mutationIds.push(mut.mutationId);
+        } else {
+          const entry = { mut: normalized, key, mutationIds: [mut.mutationId] };
+          uncachedByKey.set(key, entry);
+          uncached.push(entry);
+        }
       }
     }
 
@@ -154,15 +162,20 @@ export class EnsemblVepClient {
           if (record) {
             this.cache.set(item.key, record);
           }
-          results.set(item.mut.mutationId, {
+          const outcome = {
             vepRecord: record,
             source: record ? 'ensembl_vep' : 'unavailable',
-          });
+          };
+          for (const mutationId of item.mutationIds) {
+            results.set(mutationId, outcome);
+          }
         }
       } catch {
         signal?.throwIfAborted();
         for (const item of chunk) {
-          results.set(item.mut.mutationId, { vepRecord: null, source: 'unavailable' });
+          for (const mutationId of item.mutationIds) {
+            results.set(mutationId, { vepRecord: null, source: 'unavailable' });
+          }
         }
       }
     }

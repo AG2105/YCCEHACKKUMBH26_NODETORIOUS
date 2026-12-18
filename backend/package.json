@@ -23,7 +23,8 @@
     "evidence:lookup": "node scripts/evidence-lookup.js",
     "drugs:import": "node scripts/import-drug-data.js",
     "cohorts:import": "node scripts/import-cbio-cohort.js",
-    "drugs:download-prism": "node scripts/download-prism-subset.js"
+    "drugs:download-prism": "node scripts/download-prism-subset.js",
+    "ml": "node scripts/start-ml.js"
   },
   "engines": {
     "node": "^22.13.0 || ^24.0.0 || >=26.0.0"
@@ -36,6 +37,7 @@
     "csv-parse": "^7.0.3",
     "dotenv": "^18.0.10",
     "express": "^5.3.0",
+    "fast-xml-parser": "^5.12.1",
     "helmet": "^9.0.0",
     "mongoose": "^9.13.6",
     "morgan": "^1.12.1",

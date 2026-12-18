@@ -14,7 +14,7 @@ const schema = z.object({
   PORT: z.coerce.number().int().min(1).max(65535).default(5000),
   MONGODB_URI: z.string().trim().min(1).regex(/^mongodb(?:\+srv)?:\/\//),
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
-  SIGNATURE_ML_ENABLED: z.enum(['true','false']).default('false'),
+  SIGNATURE_ML_ENABLED: z.enum(['true','false']).default('true'),
   SIGNATURE_ML_SERVICE_URL: httpUrl.default('http://localhost:8001'),
   CLONAL_ML_SERVICE_URL: httpUrl.default('http://localhost:8002'),
   ML_REQUEST_TIMEOUT_MS: z.coerce.number().int().positive().default(120000),

@@ -14,6 +14,11 @@ const parameters = {
   clonalEvolution: z.object({
     mutationMultiplicity: positive.optional(),
     mutationMultiplicities: z.record(z.string(), positive).optional(),
+    tumourPurity: positive.max(1).optional(),
+    mutationInputs: z.record(z.string(), z.object({
+      vaf: z.number().finite().min(0).max(1).optional(),
+      totalCopyNumber: positive.optional(),
+    }).strict()).optional(),
     inferMultiplicity: z.boolean().default(false),
     focusSampleId: z.string().min(1).optional(),
     normalCopyNumbersBySample: z.record(z.string(), z.object({
@@ -36,7 +41,19 @@ const parameters = {
   }).strict(),
 };
 
-function mutationReady(profile, configuration) {
+export function configuredClonalProfile(source, configuration = {}) {
+  const config = parameters.clonalEvolution.parse(configuration);
+  const profile = structuredClone(source);
+  if (profile.sampleMetadata.length !== 1) return profile;
+  if (config.tumourPurity !== undefined) profile.sampleMetadata[0].tumourPurity = config.tumourPurity;
+  const ids = new Set(profile.mutations.map(m => m.mutationId));
+  if (Object.keys(config.mutationInputs ?? {}).some(id => !ids.has(id)) || Object.keys(config.mutationMultiplicities ?? {}).some(id => !ids.has(id))) throw new ExecutionFailure('VALIDATION_ERROR', false);
+  for (const mutation of profile.mutations) Object.assign(mutation, config.mutationInputs?.[mutation.mutationId] ?? {});
+  return profile;
+}
+
+function mutationReady(source, configuration = {}) {
+  const profile = configuredClonalProfile(source, configuration);
   if (!profile.sampleMetadata.length || !profile.mutations.length) return false;
   if (profile.sampleMetadata.length > 16) return false;
   if (profile.sampleMetadata.some(s=>!Number.isFinite(s.tumourPurity)
@@ -68,11 +85,12 @@ function mutationReady(profile, configuration) {
       .some(key=>original[key]!==undefined && !isRecord(original[key]))) return false;
     const multiplicity = configuration.mutationMultiplicities?.[mutation.mutationId]
       ?? configuration.mutationMultiplicity ?? original.mutationMultiplicities?.[mutation.mutationId];
-    const cn = mutation.totalCopyNumber ?? profile.copyNumberSegments.find(segment =>
+    const segments = profile.copyNumberSegments.filter(segment =>
       segment.sampleId === mutation.sampleId && segment.chromosome === mutation.chromosome
       && segment.genomeBuild === mutation.genomeBuild
       && segment.startPosition <= mutation.position && segment.endPosition >= mutation.endPosition
-    )?.totalCopyNumber;
+    );
+    const cn = mutation.totalCopyNumber ?? (segments.length === 1 ? segments[0].totalCopyNumber : undefined);
     const states=configuration.copyNumberStates?.[mutation.mutationId]
       ??original.copyNumberStates?.[mutation.mutationId];
     const advanced=profile.sampleMetadata.length>1 || configuration.inferMultiplicity
@@ -91,8 +109,11 @@ function mutationReady(profile, configuration) {
         && mutation.alternateReadCount>=0 && mutation.alternateReadCount<=mutation.totalReadDepth
         && (cn!==null && cn!==undefined || states!==undefined) && hasSexCopyNumber;
     }
-    return mutation.vaf !== null && cn !== null && cn !== undefined
-      && typeof multiplicity === 'number' && multiplicity > 0;
+    const ccf = mutation.vaf * (sample.tumourPurity * cn + (1 - sample.tumourPurity) * 2) / (sample.tumourPurity * multiplicity);
+    return /^(?:[1-9]|1[0-9]|2[0-2])$/.test(mutation.chromosome)
+      && (!mutation.filters.length || mutation.filters.join(',') === 'PASS')
+      && Number.isFinite(mutation.vaf) && mutation.vaf >= 0 && mutation.vaf <= 1 && cn > 0
+      && Number.isFinite(multiplicity) && multiplicity > 0 && multiplicity <= cn && ccf >= 0 && ccf <= 1;
   });
 }
 
@@ -134,7 +155,7 @@ function envelope(context, data, started) {
 }
 
 function prepareClonalProfile(source, config) {
-  const profile = structuredClone(source);
+  const profile = configuredClonalProfile(source, config);
   for (const sample of profile.sampleMetadata) {
     const metadataConfig = sample.metadata?.clonality;
     if (metadataConfig !== undefined && !isRecord(metadataConfig)) {
@@ -183,6 +204,7 @@ export function registerClonalAdapters(registry, { client = createClonalClient()
   const register = (id, hardDependencies, optionalDependencies, readiness, operation) => {
     registry.register(id, {
       moduleVersion: 'param-http-1', parameters: parameters[id],
+      description: {clonalEvolution:'Copy-number adjusted CCF clustering and conditional phylogeny', resistanceForecast:'Matched clone–drug assays, or explicit UNKNOWN results when quantitative data is absent', simulation:'Hypothetical tumour population dynamics with caller-specified rates'}[id],
       requiresCurrentDependencyIdentity: true,
       hardDependencies, optionalDependencies, idempotent: true,
       maxAttempts: 2, timeoutMs: Number(process.env.ML_REQUEST_TIMEOUT_MS ?? 120000) + 1000,
@@ -199,7 +221,7 @@ export function registerClonalAdapters(registry, { client = createClonalClient()
     'clonalEvolution',
     [],
     [],
-    ({profile, configuration}) => checkedReadiness(client, mutationReady(profile, configuration)),
+    async ({profile, configuration}) => ({...await checkedReadiness(client, mutationReady(profile, configuration)), missingPrerequisites: ['consistent VAF, purity, copy number and multiplicity (CCF in [0,1])']}),
     async context => {
       const config = parameters.clonalEvolution.parse(context.configuration);
       const profile = prepareClonalProfile(context.profile, config);
@@ -211,6 +233,9 @@ export function registerClonalAdapters(registry, { client = createClonalClient()
     }
     if (config.mutationMultiplicity !== undefined) {
       result.assumptions.push('Mutation multiplicity explicitly supplied as a common caller assumption');
+    }
+    if (config.tumourPurity !== undefined || Object.keys(config.mutationInputs ?? {}).length) {
+      result.assumptions.push('Run-specific measured purity/VAF/copy-number inputs explicitly supplied by the caller; original stored profile retained');
     }
     return result;
     },

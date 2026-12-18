@@ -48,7 +48,7 @@ export function registerScientificAdapters(registry,{includeParam=true,vep=new E
   const data=await clonal.execute('/simulation/run','SimulationRequest','SimulationResult',{schemaVersion:'1.0.0',analysisId:c.analysisId,clonalResult:clone,resistanceResult:c.dependencyArtifacts.resistanceForecast.data,researchOnly:true,...configuration},c);return envelope(c,'param-simulation-adapter-1',data);
  }});
  }
- if(process.env.SIGNATURE_ML_ENABLED==='true')registry.register('signatures',{...policy,moduleVersion:'cosmic-sbs-adapter-1',hardDependencies:[],optionalDependencies:[],readiness:async({profile})=>{
+ if(process.env.SIGNATURE_ML_ENABLED!=='false')registry.register('signatures',{...policy,moduleVersion:'cosmic-sbs-adapter-1',hardDependencies:[],optionalDependencies:[],readiness:async({profile})=>{
   if(profile.sampleMetadata.length!==1 || profile.sampleMetadata[0].sequencingType!=='WGS' || !profile.mutations.some(m=>m.variantType==='SBS') || profile.mutations.some(m=>m.filters.length&&m.filters.join(',')!=='PASS'))return {ready:false,reason:'UNSUPPORTED_CONFIGURATION'};
   try{const h=await signature.capabilities();return {ready:h.signatures===true&&h.referenceBuilds?.includes(profile.sampleMetadata[0]?.genomeBuild),reason:'MISSING_REFERENCE_RESOURCE'};}catch{return {ready:false,reason:'SERVICE_UNAVAILABLE'};}
  },handler:async c=>envelope(c,'cosmic-sbs-adapter-1',await signature.execute('/api/v1/signatures/analyze','ProfileAnalysisRequest','SignatureResult',request(c),c))});

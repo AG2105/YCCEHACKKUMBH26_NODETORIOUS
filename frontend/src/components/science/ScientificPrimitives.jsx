@@ -8,8 +8,28 @@ import {
   ScientificLimitationNote,
 } from '../common/StateViews';
 import { downloadJson } from '../../lib/api';
+import { useOutletContext } from 'react-router-dom';
+import { useProfileReadinessQuery } from '../../lib/query/hooks';
+import { Button } from '../ui';
+
+function ModulePrerequisites({ state, title }) {
+  const context = useOutletContext() || {};
+  const readiness = useProfileReadinessQuery(context.analysis?.profileId || context.profile?.profileId);
+  const required = readiness.data?.[state.moduleId]?.missingPrerequisites || [];
+  return <section className="panel state-panel" role="status">
+    <div className="empty-icon"><Info size={24} /></div>
+    <h2>{title || 'This visualiser'} needs additional inputs</h2>
+    <p>{state.reason}</p>
+    {required.length > 0 && <ul className="visualiser-requirements">{required.map(item => <li key={item}>{item}</li>)}</ul>}
+    {context.openVisualiserPanel && <div className="state-actions">
+      <Button onClick={() => context.openVisualiserPanel('configure')}>Configure this visualiser</Button>
+      <Button className="button-outline" onClick={() => context.openVisualiserPanel('quality')}>Review profile data</Button>
+    </div>}
+  </section>;
+}
 
 export function ResultStateGate({ state, title, children }) {
+  if (state.kind === 'prerequisites') return <ModulePrerequisites state={state} title={title} />;
   if (state.kind === 'loading') {
     return <PageLoading message={state.reason} />;
   }
