@@ -9,6 +9,7 @@ from scipy.special import expit
 
 from contracts.python.validate import validate_contract
 
+from .annotations import details
 from .baseline import export
 
 MODEL = Path(__file__).with_name("panel-0.1.0.json")
@@ -175,6 +176,7 @@ def explain(record):
     """Phase 4 interface. Absent indicators contribute zero. No intervention semantics."""
     model, terms, logit, warnings = _score(record)
     return {
+        **details(model, record, logit, warnings),
         "analysisId": record["analysisId"],
         "modelVersion": model["modelVersion"],
         "artifactSHA256": DIGEST,
