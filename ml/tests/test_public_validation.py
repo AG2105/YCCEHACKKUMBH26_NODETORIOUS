@@ -34,3 +34,18 @@ def test_independent_public_dataset_audit():
     assert result["drugResponse"]["cellLines"] == 48
     assert result["drugResponse"]["doseCellLineGroups"] == 432
     assert result["drugResponse"]["allRatiosIndependentlyChecked"] is True
+    assert result["simulation"]["heldOutGroups"] == 351
+    assert result["simulation"]["excludedGroups"] == 81
+    assert result["simulation"]["calendarTimeValidated"] is False
+    assert result["simulation"]["meanAbsoluteRatioError"] == pytest.approx(.0870732377791234)
+
+
+def test_holdout_does_not_leak_duplicate_replicates():
+    from evaluation.validate_public_data import replicate_check
+
+    group = dict(biologicalReplicates=["a", "z", "z"], treatedPopulations=[1, 2, 8],
+                 controlPopulations=[2, 2, 2])
+    # Training ratio 0.5, held-out geometric mean 2.
+    assert replicate_check([group])["meanAbsoluteRatioError"] == pytest.approx(1.5)
+    group["biologicalReplicates"] = ["a"] * 3
+    assert replicate_check([group])["meanAbsoluteRatioError"] is None

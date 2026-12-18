@@ -58,5 +58,12 @@
       "No clinical resistance probabilities or per-day rates inferred",
       "Provider companion data verified by pinned bytes and hashes, not independently repeated assays"
     ]
+  },
+  "simulation": {
+    "heldOutGroups": 351,
+    "excludedGroups": 81,
+    "meanAbsoluteRatioError": 0.0870732377791234,
+    "scope": "Last sorted replicate ID per group held out. Normalized endpoint only.",
+    "calendarTimeValidated": false
   }
 }

@@ -11,14 +11,14 @@ from .input_parser import check_context, records
 from .sbs96 import BUILDS, profile
 
 
-def analyze(path, build, fasta, fasta_build, sample_id=None, *, sequencing_type=None, sparse=False):
+def analyze(path, build, fasta, fasta_build, sample_id=None, *, sequencing_type=None, sparse=False, select=False):
     if build != fasta_build:
         raise ValueError("FASTA build must match sample")
     reference = load(build)
     context = {}
     check_context(sequencing_type, context)
     counts, audit = profile(records(path, build, context), fasta, build)
-    result = fit(counts, reference, sparse=sparse)
+    result = fit(counts, reference, sparse=sparse, select=select)
     if not context.get("sequencingType"):
         result["qualityWarnings"].append("Sequencing type unknown. Genome reference assumes WGS.")
     result["sequencingType"] = context.get("sequencingType")
@@ -42,15 +42,17 @@ def main():
     evaluation.add_argument("--seed", type=int, default=42)
     evaluation.add_argument("--genome-build", choices=BUILDS, default="GRCh38")
     for command in (analysis, evaluation):
-        command.add_argument("--sparse", action="store_true")
+        methods = command.add_mutually_exclusive_group()
+        methods.add_argument("--sparse", action="store_true")
+        methods.add_argument("--select", action="store_true", help="Forward multinomial fit")
         command.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     try:
         if args.command == "benchmark":
-            result = benchmark(args.seed, args.genome_build, sparse=args.sparse)
+            result = benchmark(args.seed, args.genome_build, sparse=args.sparse, select=args.select)
         else:
             result = analyze(args.input, args.genome_build, args.fasta, args.fasta_build, args.sample_id,
-                             sequencing_type=args.sequencing_type, sparse=args.sparse)
+                             sequencing_type=args.sequencing_type, sparse=args.sparse, select=args.select)
             if args.analysis_id is not None:
                 from .schemas import signature_result
                 result = signature_result(result, args.analysis_id)

@@ -10,6 +10,42 @@ from sklearn.metrics import adjusted_rand_score
 
 from app.engines.clonal.clustering import cluster
 from app.engines.resistance.assays import relative_population_summary
+from app.engines.resistance.population_model import integrate_populations
+from app.schemas.simulation import Scenario
+
+
+def replicate_check(measurements):
+    """Predict one held-out replicate per group in normalized assay time."""
+    errors = []
+    for group in measurements:
+        treated = group["treatedPopulations"]
+        control = group["controlPopulations"]
+        ids = group["biologicalReplicates"]
+        if len(set(ids)) < 2:
+            continue
+        held = max(ids)
+        training = [i for i, key in enumerate(ids) if key != held]
+        testing = [i for i, key in enumerate(ids) if key == held]
+
+        def estimate(indices):
+            return relative_population_summary(
+                [control[i] for i in indices], [treated[i] for i in indices],
+            )
+
+        # One model time unit represents the entire assay, with no calendar conversion.
+        scenario = Scenario(
+            clones=[dict(clone_id="culture", role="ambiguous", parent_id=None,
+                         fraction=1, mutation_indices=[], confidence=None)],
+            parameters=[dict(clone_id="culture", agent="relative", provenance="simulated",
+                             rate_per_day=estimate(training)["meanLogRatio"])],
+            schedules={"endpoint": [dict(agent="relative", days=1)]},
+        )
+        _, trajectory = integrate_populations(scenario, "endpoint")
+        errors.append(abs(float(trajectory[-1, 0]) - estimate(testing)["ratio"]))
+    return {"heldOutGroups": len(errors), "excludedGroups": len(measurements)-len(errors),
+            "meanAbsoluteRatioError": float(np.mean(errors)) if errors else None,
+            "scope": "Last sorted replicate ID per group held out. Normalized endpoint only.",
+            "calendarTimeValidated": False}
 
 
 def run(directory: Path, seed: int = 42) -> dict:
@@ -97,7 +133,7 @@ def run(directory: Path, seed: int = 42) -> dict:
     }
     return {
         "synthetic": False, "sources": specification,
-        "clonality": aml, "drugResponse": drug,
+        "clonality": aml, "drugResponse": drug, "simulation": replicate_check(measurements),
     }
 
 

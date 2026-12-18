@@ -20,11 +20,12 @@ beforeAll(async()=>{
     new URL(process.platform==='win32'?'../../ml/.venv/Scripts/python.exe':'../../ml/.venv/bin/python',import.meta.url));
   // Port zero reserves a free port atomically inside the child process.
   python=spawn(executable,['-u','-c',
-    'import socket,uvicorn; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1],flush=True); uvicorn.Server(uvicorn.Config("app.clonal_main:app",log_level="error")).run(sockets=[s])',
+    'import socket,uvicorn; from app.clonal_main import app; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1],flush=True); uvicorn.Server(uvicorn.Config(app,log_level="error")).run(sockets=[s])',
   ],{cwd:fileURLToPath(new URL('../../ml/',import.meta.url)),stdio:['ignore','pipe','pipe']});
   const port=await new Promise((resolve,reject)=>{
     const timeout=setTimeout(()=>reject(new Error('Python startup timeout')),90000);
     python.once('error',error=>{clearTimeout(timeout);reject(error);});
+    python.once('exit',code=>{clearTimeout(timeout);reject(new Error('Python exited during startup: '+code));});
     python.stdout.once('data',chunk=>{clearTimeout(timeout);resolve(Number(String(chunk).trim()));});
   });
   url='http://127.0.0.1:'+port;
@@ -36,7 +37,7 @@ beforeAll(async()=>{
   const models=analysisModels(db.connection);await initializeAnalyses(models);
   const actualClient=createClonalClient({baseUrl:url,timeoutMs:60000});
   const registry=createProductionRegistry(db.models,{
-    clonalClient:{call:async(operation,payload,options)=>{
+    clonalClient:{health:actualClient.health,call:async(operation,payload,options)=>{
       if(operation==='simulation'&&rejectSimulation)throw new ExecutionFailure('SERVICE_UNAVAILABLE',true);
       return actualClient.call(operation,payload,options);
     }},
