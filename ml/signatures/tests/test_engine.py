@@ -7,6 +7,7 @@ import pytest
 from ml.signatures.benchmark import benchmark
 from ml.signatures.cli import analyze
 from ml.signatures.cosmic_loader import load, location, parse_matrix
+from ml.signatures import decomposition
 from ml.signatures.decomposition import fit
 from ml.signatures.input_parser import records
 from ml.signatures.sbs96 import BUILDS, LABELS, category, profile
@@ -80,6 +81,28 @@ def test_fit():
         parse_matrix(data.replace(b",1,", b",-1,"))
 
 
+@pytest.mark.parametrize("method", [{}, {"sparse": True}, {"select": True}])
+def test_multinomial_exposure_bootstrap_refits_selected_method(method):
+    ids = ["SBS1", "SBS2", "SBS3", "SBS4"]
+    ref = ids, np.eye(96, len(ids)), {}
+    counts = dict(zip(LABELS, [56, 40, 4, *([0] * 93)], strict=True))
+    nominal = fit(counts, ref, **method)
+    result = fit(counts, ref, bootstrap=True, **method)
+    uncertainty = result.pop("exposureUncertainty")
+    assert result == nominal
+    assert (uncertainty["resamples"], uncertainty["seed"], uncertainty["confidenceLevel"]) == (200, 42, .95)
+    draws = np.random.default_rng(42).multinomial(100, np.fromiter(counts.values(), float) / 100, size=200)
+    exposures = np.array([[row["exposure"] for row in fit(dict(zip(LABELS, draw, strict=True)), ref, **method)["signatures"]]
+                          for draw in draws])
+    np.testing.assert_allclose([row["lower"] for row in uncertainty["signatures"].values()], np.quantile(exposures,.025,axis=0))
+    np.testing.assert_allclose([row["upper"] for row in uncertainty["signatures"].values()], np.quantile(exposures,.975,axis=0))
+    np.testing.assert_allclose([row["stability"] for row in uncertainty["signatures"].values()], (exposures>0).mean(axis=0))
+    assert uncertainty["signatures"]["SBS4"] == {"lower":0,"upper":0,"stability":0}
+    if method.get("sparse"):
+        assert nominal["signatures"][2]["exposure"] == 0
+        assert 0 < uncertainty["signatures"]["SBS3"]["stability"] < 1
+
+
 @real
 def test_schema(tmp_path, fasta):
     path = tmp_path / "a.json"
@@ -89,6 +112,26 @@ def test_schema(tmp_path, fasta):
     assert result["qualityWarnings"]
     with pytest.raises(ValueError):
         analyze(path, BUILD, fasta, "GRCh37")
+
+
+def test_failed_bootstrap_refit_leaves_the_nominal_fit_intact(monkeypatch):
+    ref = ["SBS1", "SBS2"], np.eye(96, 2), {}
+    counts = dict.fromkeys(LABELS, 0) | {LABELS[0]: 9, LABELS[1]: 1}
+    nominal = fit(counts, ref)
+    solver = decomposition.nnls
+    calls = 0
+
+    def fails_after_nominal(matrix, values):
+        nonlocal calls
+        calls += 1
+        if calls > 1:
+            raise RuntimeError("NNLS failed to converge")
+        return solver(matrix, values)
+
+    monkeypatch.setattr(decomposition, "nnls", fails_after_nominal)
+    result = fit(counts, ref, bootstrap=True)
+    assert "bootstrap refit failed" in result.pop("exposureUncertaintyWarning")
+    assert result == nominal
 
 
 @real

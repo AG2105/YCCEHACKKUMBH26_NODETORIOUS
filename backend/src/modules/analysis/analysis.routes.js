@@ -5,14 +5,14 @@ import {clinicalReportStore} from '../evidence/evidence.reports.js';
 import {setTimeout as delay} from 'node:timers/promises';
 import {once} from 'node:events';
 import {persistenceModels} from '../../models/persistence.js';
-import {analysisService,publicRun} from './analysis.service.js';
+import {analysisService,digest,publicRun} from './analysis.service.js';
 import {sendSuccess} from '../../utils/responses.js';
 import {assertInput} from '../profiles/persistence.errors.js';
 import {terminal} from './config.js';
 export function analysisRoutes(options={}){
  const router=Router(),service=options.service??analysisService(options.persistence??persistenceModels(),options);
  const endpoint=(fn,status=200)=>async(req,res)=>sendSuccess(req,res,await fn(req),status);
- router.get('/analyses/:analysisId/clinical-evidence',endpoint(async req=>{const run=await service.get(req.params.analysisId);const slot=run.slots.find(s=>s.moduleId==='clinicalEvidence');assertInput(slot&&['COMPLETED','FAILED'].includes(slot.status),'Clinical report is still pending',409,'SERVICE_UNAVAILABLE');return clinicalReportStore(service.models.AnalysisRun.db).read(req.params.analysisId);}));
+ router.get('/analyses/:analysisId/clinical-evidence',endpoint(async req=>{const run=await service.get(req.params.analysisId);const slot=run.slots.find(s=>s.moduleId==='clinicalEvidence');assertInput(slot&&['COMPLETED','FAILED'].includes(slot.status),'Clinical report is still pending',409,'SERVICE_UNAVAILABLE');const sourceId=slot.reusedFrom&&slot.artifactId?(await service.readArtifact(slot.artifactId)).analysisId:req.params.analysisId;return clinicalReportStore(service.models.AnalysisRun.db).read(sourceId);}));
  router.get('/capabilities',endpoint(()=>({schemaVersion:'capabilities-1',researchOnly:true,modules:service.registry.list(),unavailable:{clinicalTrials:'No integrated trial discovery service'},availableWithPrerequisites:{literature:'PubMed on-demand literature search with publication metadata and available abstracts; not curated treatment evidence',prediction:'Conditional METABRIC_173 research classifier in tumorResearch',indelSignatures:'Pinned GRCh37 WGS ID83 fitting in tumorResearch',cohortComparison:'Descriptive comparison of observed gene symbols against imported cBioPortal cohorts; no cancer diagnosis or clinical prediction',similarTumours:'Gene-overlap reference lookup against imported cohorts; not clinically validated'},signatureGate:'SIGNATURE_ML_ENABLED requires verified matching FASTA/index and COSMIC matrix; service readiness is checked at execution'})));
  router.get('/analysis/modules',endpoint(()=>service.registry.list()));
  router.get('/analysis/history',endpoint(async req=>{
@@ -32,6 +32,18 @@ export function analysisRoutes(options={}){
  router.get('/analyses/:analysisId/modules/:moduleId',endpoint(async req=>{const r=await service.get(req.params.analysisId);const slot=r.slots.find(s=>s.moduleId===req.params.moduleId);assertInput(slot,'Module not requested',404,'NOT_FOUND');const attempts=await service.models.AnalysisModuleRun.find({analysisId:r.analysisId,moduleId:slot.moduleId}).sort({attempt:1}).select({_id:0,__v:0}).limit(5).lean();return {...slot,attempts};}));
  router.get('/analyses/:analysisId/results',endpoint(req=>service.results(req.params.analysisId,null,req.query)));
  router.get('/analyses/:analysisId/results/:moduleId',endpoint(req=>service.results(req.params.analysisId,req.params.moduleId,req.query)));
+ router.post('/analyses/:analysisId/results/clonalEvolution/joint-report',endpoint(async req=>{
+  const run=await service.get(req.params.analysisId);
+  const canonical=await service.results(run.analysisId,'clonalEvolution');
+  const entry=service.registry.get('clonalEvolution');
+  assertInput(entry.jointReport&&canonical.result.moduleVersion===entry.moduleVersion,'Joint diagnostics unavailable for this result version',404,'NOT_FOUND');
+  const profile=await service.profiles.getCanonicalMutationProfile(run.profileId,{maxRecords:service.settings.ANALYSIS_PROFILE_MAX_RECORDS,maxBytes:service.settings.ANALYSIS_PROFILE_MAX_BYTES});
+  const report=await entry.jointReport({analysisId:canonical.result.analysisId,configuration:canonical.clonalInputs,profile});
+  assertInput(report,'Joint diagnostics require a joint clonality run',404,'NOT_FOUND');
+  assertInput(digest(report.result.clones)===digest(canonical.result.data.clones),'Joint diagnostics differ from the stored result',409,'VALIDATION_ERROR');
+  delete report.result;
+  return report;
+ }));
  router.post('/analyses/:analysisId/cancel',endpoint(req=>service.cancel(req.params.analysisId),202));
  router.post('/analyses/:analysisId/retry',endpoint(req=>service.retry(req.params.analysisId,req.headers['idempotency-key']),202));
  router.post('/analyses/:analysisId/counterfactual',endpoint(async req=>{

@@ -79,6 +79,12 @@ function semanticErrors(name, data, path = '') {
     if (data.timePoints.some((value, index, array) => index > 0 && value <= array[index - 1])) fail('Time points must increase');
     for (const schedule of data.hypotheticalTherapySchedule) if (schedule.startTime > schedule.endTime) fail('Reversed therapy interval');
     if (name === 'SimulationResult' && (data.totalTumourBurden.length !== data.timePoints.length || data.populationTrajectories.some(row => row.values.length !== data.timePoints.length))) fail('Trajectory length mismatch');
+    if (name === 'SimulationResult' && data.simulatedControl) {
+      const {totalTumourBurden, populationTrajectories} = data.simulatedControl;
+      if (totalTumourBurden.length !== data.timePoints.length || populationTrajectories.length !== data.populationTrajectories.length
+        || populationTrajectories.some((row,index) => row.values.length !== data.timePoints.length
+          || row.cloneId !== data.populationTrajectories[index].cloneId || row.values[0] !== data.populationTrajectories[index].values[0])) fail('Control trajectories must share the treatment grid and initial clone populations');
+    }
   }
   if (name === 'PredictionResult' && data.classProbabilities.length) {
     if (new Set(data.classProbabilities.map(row => row.classId)).size !== data.classProbabilities.length || Math.abs(data.classProbabilities.reduce((sum, row) => sum + row.probability, 0) - 1) > 1e-6) fail('Class probabilities must be unique and sum to one');

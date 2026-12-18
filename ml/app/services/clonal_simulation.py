@@ -1,5 +1,6 @@
 """Canonical, explicitly hypothetical independent-population simulation."""
 import itertools
+from functools import partial
 from typing import Any
 from uuid import uuid4
 
@@ -11,13 +12,17 @@ from app.engines.resistance.evolution import configuration, integrate_phase
 
 
 def simulate(request: dict[str, Any]) -> dict[str, Any]:
+    return _simulate(request, include_control=True)
+
+
+def _simulate(request: dict[str, Any], *, include_control: bool = False) -> dict[str, Any]:
     config = request["scenarioConfiguration"]
     if config.get("parameterProvenance") == "assay-derived":
         from app.services.assay_calibration import calibrated_simulation
-        return calibrated_simulation(request, simulate)
+        return calibrated_simulation(request, partial(_simulate, include_control=include_control))
     if "uncertainty" in config:
         from app.services.simulation_uncertainty import ensemble
-        return ensemble(request, simulate)
+        return ensemble(request, _simulate, nominal_operation=partial(_simulate, include_control=include_control))
     if request["timeUnit"] != "days":
         raise ValueError("Baseline requires day units")
     if any(request["analysisId"] != request[key]["analysisId"]
@@ -132,7 +137,7 @@ def simulate(request: dict[str, Any]) -> dict[str, Any]:
             {"name": f"transition:{source}:{target}", "value": value, "unit": "1/day"}
             for target, value in targets.items()
         )
-    return {
+    result = {
         "schemaVersion": "1.0.0", "simulationId": str(uuid4()),
         "analysisId": request["analysisId"], "researchOnly": True,
         "scenarioConfiguration": config,
@@ -154,3 +159,16 @@ def simulate(request: dict[str, Any]) -> dict[str, Any]:
         "warnings": [{"code": "HYPOTHETICAL_PARAMETERS",
                       "message": "Trajectories are conditional simulations, not drug claims"}],
     }
+    if include_control:
+        control = _simulate({
+            **request,
+            "hypotheticalTherapySchedule": [],
+            "scenarioConfiguration": {**config, "drugKillRatesPerDay": {}},
+        }) if schedule else result
+        result["simulatedControl"] = {
+            "populationTrajectories": control["populationTrajectories"],
+            "totalTumourBurden": control["totalTumourBurden"],
+            "modelParameters": control["modelParameters"],
+            "assumptions": ["Same initial clone populations, growth and interaction parameters, and time grid with no treatment schedule"],
+        }
+    return result

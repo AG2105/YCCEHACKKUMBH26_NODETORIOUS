@@ -92,6 +92,13 @@ def semantic_errors(name, data):
         if name == 'SimulationResult':
             check(len(data['totalTumourBurden']) == len(times) and
                   all(len(t['values']) == len(times) for t in data['populationTrajectories']), 'Trajectory length mismatch')
+            if control := data.get('simulatedControl'):
+                rows = control['populationTrajectories']
+                treated = data['populationTrajectories']
+                check(len(control['totalTumourBurden']) == len(times) and len(rows) == len(treated) and
+                      all(len(u['values']) == len(times) and u['cloneId'] == t['cloneId'] and
+                          u['values'][:1] == t['values'][:1] for u, t in zip(rows, treated)),
+                      'Control trajectories must share the treatment grid and initial clone populations')
     if name == 'PredictionResult' and data['classProbabilities']:
         probabilities = data['classProbabilities']
         check(len({p['classId'] for p in probabilities}) == len(probabilities) and
@@ -117,7 +124,14 @@ def semantic_errors(name, data):
     def walk(schema, value):
         if value is None: return
         if '$ref' in schema:
-            errors.extend(semantic_errors(schema['$ref'].removesuffix('.schema.json'), value))
+            ref = schema['$ref']
+            if ref.startswith('#/'):
+                target = root_schema
+                for part in ref[2:].split('/'):
+                    target = target[part.replace('~1', '/').replace('~0', '~')]
+                walk(target, value)
+            else:
+                errors.extend(semantic_errors(ref.removesuffix('.schema.json'), value))
             return
         for branch in schema.get('anyOf', []):
             if branch.get('type') != 'null': walk(branch, value)
@@ -126,12 +140,12 @@ def semantic_errors(name, data):
                 if key in value: walk(child, value[key])
         if isinstance(value, list) and 'items' in schema:
             for item in value: walk(schema['items'], item)
-    schema = SCHEMAS[name]
+    root_schema = SCHEMAS[name]
     if isinstance(data, dict):
-        for key, child in schema.get('properties', {}).items():
+        for key, child in root_schema.get('properties', {}).items():
             if key in data: walk(child, data[key])
     if name == 'ModuleResult' and data['status'] == 'COMPLETED':
-        branch = next(b for b in schema['allOf'] if b['if']['properties'].get('module', {}).get('const') == data['module'])
+        branch = next(b for b in root_schema['allOf'] if b['if']['properties'].get('module', {}).get('const') == data['module'])
         walk(branch['then']['properties']['data'], data['data'])
     return errors
 

@@ -7,7 +7,7 @@ import numpy as np
 from app.core.exceptions import InputTypeError
 
 
-def ensemble(request: dict[str, Any], operation) -> dict[str, Any]:
+def ensemble(request: dict[str, Any], operation, *, nominal_operation=None) -> dict[str, Any]:
     config = request["scenarioConfiguration"]
     specification = config.get("uncertainty")
     if not isinstance(specification, dict):
@@ -21,7 +21,7 @@ def ensemble(request: dict[str, Any], operation) -> dict[str, Any]:
     rng = np.random.default_rng(seed)
     baseline_request = deepcopy(request)
     baseline_request["scenarioConfiguration"].pop("uncertainty")
-    result = operation(baseline_request)
+    result = (nominal_operation or operation)(baseline_request)
     checked = []
     keys = set()
     for item in ranges:

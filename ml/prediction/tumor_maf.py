@@ -58,6 +58,7 @@ class AnalysisOptions:
     id_reference: Path | None = None
     pathway_universe: tuple[str, ...] | None = None
     enable_network: bool = False
+    bootstrap_signatures: bool = False
 
 
 @dataclass(frozen=True)
@@ -330,15 +331,17 @@ def _activities(spectrum, build, metadata, options, *, is_id=False):
         )
     if not spectrum.data["accepted"]:
         return StageResult("unavailable", ("empty_spectrum",))
-    if is_id and (build != "GRCh37" or options.id_reference is None):
+    if is_id and build != "GRCh37":
+        return StageResult("unavailable", ("verified_grch38_id83_reference_unavailable",))
+    if is_id and options.id_reference is None:
         return StageResult("unavailable", ("pinned_grch37_id_reference_required",))
     counts = spectrum.data["counts"]
     try:
         if is_id:
-            data = indel.decompose(counts, Path(options.id_reference).read_bytes())
+            data = indel.decompose(counts, Path(options.id_reference).read_bytes(), build=build, bootstrap=options.bootstrap_signatures)
             data["reference_sha256"] = indel.ID_REFERENCE_SHA256
         else:
-            data = decomposition.fit(counts, cosmic_loader.load(build))
+            data = decomposition.fit(counts, cosmic_loader.load(build), bootstrap=options.bootstrap_signatures)
     except (OSError, RuntimeError, ValueError) as exc:
         return StageResult(
             "unavailable", ("activity_reference_or_fit_failed", str(exc))

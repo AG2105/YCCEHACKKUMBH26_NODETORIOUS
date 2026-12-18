@@ -5,7 +5,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 from app.services.clonal_simulation import simulate
-from app.services.contract_validation import validate
+from app.services.contract_validation import helper, validate
 
 FIXTURES = Path(__file__).resolve().parents[2] / "contracts" / "fixtures"
 
@@ -38,7 +38,23 @@ def test_piecewise_ode_matches_analytic_and_contract():
     actual = np.array([row["values"] for row in result["populationTrajectories"]])
     np.testing.assert_allclose(actual, expected, rtol=1e-7)
     np.testing.assert_allclose(result["totalTumourBurden"], expected.sum(axis=0))
+    control = result["simulatedControl"]
+    untreated = np.array([.6 * np.exp(.1*t), .3 * np.exp(.2*t)])
+    np.testing.assert_allclose([row["values"] for row in control["populationTrajectories"]], untreated, rtol=1e-7)
+    np.testing.assert_allclose(control["totalTumourBurden"], untreated.sum(axis=0), rtol=1e-7)
+    assert [row["name"] for row in control["modelParameters"]] == ["growth:synthetic-c1", "growth:synthetic-c2"]
     assert result["uncertainty"] is None
+
+
+def test_control_uses_the_same_grid_and_clone_order():
+    request = scenario()
+    request["hypotheticalTherapySchedule"] = []
+    request["scenarioConfiguration"]["drugKillRatesPerDay"] = {}
+    result = simulate(request)
+    assert result["simulatedControl"]["populationTrajectories"] == result["populationTrajectories"]
+    bad = deepcopy(result)
+    bad["simulatedControl"]["populationTrajectories"] = list(reversed(bad["simulatedControl"]["populationTrajectories"]))
+    assert any("Control trajectories" in error for error in helper().validate_contract("SimulationResult", bad))
 
 
 @pytest.mark.parametrize("change", [

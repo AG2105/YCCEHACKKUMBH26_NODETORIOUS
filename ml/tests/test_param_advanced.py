@@ -163,6 +163,7 @@ def test_uncertainty_seeded_and_documented():
     first, second = simulate(request), simulate(request)
     validate("SimulationResult", first)
     assert first["uncertainty"] == second["uncertainty"]
+    assert first["simulatedControl"] == second["simulatedControl"]
     assert first["uncertainty"]["lower"] < first["uncertainty"]["upper"]
     assert first["uncertainty"]["confidenceLevel"] is None
 
@@ -195,6 +196,7 @@ def test_assay_derived_rates_match_observed_ratio():
     control = np.array([2, 2.1, 1.9])
     expected = .6*np.exp(np.log(control).mean())*.5
     assert result["totalTumourBurden"][-1] == pytest.approx(expected)
+    assert result["simulatedControl"]["totalTumourBurden"][-1] == pytest.approx(expected / .5)
     assert result["warnings"][0]["code"] == "ASSAY_EXTRAPOLATION"
 
 

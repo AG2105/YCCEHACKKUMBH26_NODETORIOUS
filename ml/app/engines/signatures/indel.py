@@ -11,7 +11,7 @@ import numpy as np
 from pyfaidx import Fasta
 from scipy.optimize import nnls
 
-from ml.signatures.decomposition import cosine
+from ml.signatures.decomposition import cosine, exposure_bootstrap_fields
 from ml.signatures.sbs96 import BUILDS
 
 if TYPE_CHECKING:
@@ -73,8 +73,10 @@ def channel(sequence, start, ref, alt):
     return f"{min(n, 5)}:{op}:{label}:{repeat}"
 
 
-def decompose(counts, reference):
+def decompose(counts, reference, *, build="GRCh37", bootstrap=False):
     """Fit the pinned GRCh37 table separately from SBS96."""
+    if build != "GRCh37":
+        raise ValueError("No verified COSMIC ID83 reference for the requested assembly")
     if hashlib.sha256(reference).hexdigest() != ID_REFERENCE_SHA256:
         raise ValueError("Unverified ID reference")
     if set(counts) != set(CHANNELS) or any(
@@ -88,12 +90,17 @@ def decompose(counts, reference):
     matrix /= matrix.sum(0)
     y = np.array([counts[k] for k in CHANNELS], dtype=float)
     weights, error = nnls(matrix, y)
-    return {
+    result = {
         "reference": "COSMIC_v3.6_ID_GRCh37",
         "attributedCounts": dict(zip(header[1:], weights.tolist())),
         "error": float(error),
         "reconstructionCosine": cosine(y, matrix @ weights),
     }
+    if bootstrap and y.sum() and weights.sum():
+        result.update(exposure_bootstrap_fields(
+            y, header[1:], lambda values: nnls(matrix, values)[0], "Non-negative least squares (NNLS)"
+        ))
+    return result
 
 
 def catalogue(rows: list[Mutation], genome: Path) -> dict[str, int]:

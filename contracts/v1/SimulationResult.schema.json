@@ -148,6 +148,18 @@
         "additionalProperties": false
       }
     },
+    "simulatedControl": {
+      "type": "object",
+      "description": "Untreated simulation aligned to the same timePoints, timeUnit and populationUnit.",
+      "properties": {
+        "populationTrajectories": { "$ref": "#/properties/populationTrajectories" },
+        "totalTumourBurden": { "$ref": "#/properties/totalTumourBurden" },
+        "modelParameters": { "$ref": "#/properties/modelParameters" },
+        "assumptions": { "$ref": "#/properties/assumptions" }
+      },
+      "required": ["populationTrajectories", "totalTumourBurden", "modelParameters", "assumptions"],
+      "additionalProperties": false
+    },
     "uncertainty": {
       "anyOf": [
         {

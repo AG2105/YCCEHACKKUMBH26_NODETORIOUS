@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useOutletContext, useParams } from 'react-router-dom';
+import { Link, useOutletContext, useParams } from 'react-router-dom';
 import { GitBranch } from 'lucide-react';
+import { useMutation } from '@tanstack/react-query';
+import { api } from '../../lib/api';
 import { Badge, Empty } from '../../components/ui';
 import LazyPlotlyChart from '../../components/charts/LazyPlotlyChart';
 import LazyCytoscapeGraph from '../../components/charts/LazyCytoscapeGraph';
@@ -12,11 +14,74 @@ import {
 } from '../../components/science/ScientificPrimitives';
 import { resolveModuleResultState } from '../../features/science/resultResolver';
 import { resolveModuleCapability } from '../../features/capabilities/capabilityRegistry';
-import { useAnalysisModuleResultQuery, useCapabilitiesQuery } from '../../lib/query/hooks';
+import { useAnalysisModuleResultQuery, useCapabilitiesQuery, useProfileMutationsQuery } from '../../lib/query/hooks';
 
 import { buildClonalTreeElements } from '../../features/science/chartTransforms';
 
-export function EvolutionResultView({ data, envelope }) {
+function JointDiagnostics({ analysisId, clones, trees }) {
+  const report = useMutation({mutationFn:()=>api(`/analyses/${analysisId}/results/clonalEvolution/joint-report`,{method:'POST'})});
+  const data = report.data;
+  return <section className="panel compact-panel">
+    <h2>Joint clonality diagnostics</h2>
+    {!data && <button type="button" className="button button-outline button-small" disabled={report.isPending} onClick={()=>report.mutate()}>
+      {report.isPending ? 'Computing joint diagnostics…' : 'Compute joint diagnostics'}
+    </button>}
+    {report.isError && <p role="alert">{report.error.message}</p>}
+    {data && <>
+      <p>Focus sample {data.focusSampleId} · Conditional inference · {data.truncated ? 'Topology enumeration truncated' : 'Topology enumeration complete'}</p>
+      <div className="table-scroll"><table className="case-table" aria-label="Joint sample prevalence and intervals">
+        <thead><tr><th>Clone</th><th>Sample</th><th>Mean CCF</th><th>Conditional 95% interval</th></tr></thead>
+        <tbody>{data.prevalences.flatMap((values,index)=>values.map((value,sampleIndex)=><tr key={`${index}-${sampleIndex}`}>
+          <td>{clones[index]?.cloneId}</td><td>{data.sampleIds[sampleIndex]}</td><td>{value.toFixed(3)}</td>
+          <td>{data.intervals[index]?.[0]?.[sampleIndex]?.toFixed(3) ?? '—'} to {data.intervals[index]?.[1]?.[sampleIndex]?.toFixed(3) ?? '—'}</td>
+        </tr>))}</tbody>
+      </table></div>
+      {(data.topologyConditionalSupport.length > 0) && <details><summary>Conditional topology support</summary><ul>
+        {data.topologyConditionalSupport.map((support,index)=><li key={index}>{trees[index]?.treeId ?? `Tree ${index+1}`} · {(support*100).toFixed(2)}%</li>)}
+      </ul></details>}
+      <details><summary>Per-mutation joint observations and multiplicity weights</summary><pre className="json-mini">{JSON.stringify(data.observations,null,2)}</pre></details>
+      <p>Clinical validation {data.clinicalValidation ? 'available' : 'unavailable'}</p>
+    </>}
+  </section>;
+}
+
+function CloneInputs({ profile, inputs, clones }) {
+  const [page,setPage] = useState(1);
+  const variants = useProfileMutationsQuery(profile.profileId,{page,limit:50});
+  const cloneByMutation = new Map(clones.flatMap(clone=>clone.mutationIds.map(id=>[id,clone.cloneId])));
+  const samples = new Map((profile.sampleMetadata ?? []).map(sample=>[sample.sampleId,sample]));
+  const total = variants.data?.pagination.total;
+  return <section className="panel compact-panel">
+    <h2>Clonality inputs</h2>
+    {[...samples.values()].map(sample=><p key={sample.sampleId}>{sample.sampleId} · Tumour purity {sample.tumourPurity ?? 'unavailable'}</p>)}
+    <p>Stored variant measurements and clone assignments for this analysis. <Link to={`/app/profiles/${profile.profileId}/quality`}>Copy-number segments and profile provenance</Link></p>
+    {variants.isPending && <p role="status">Loading mutation inputs…</p>}
+    {variants.isError && <p role="alert">Mutation inputs unavailable.</p>}
+    {variants.data && <>
+      <div className="table-scroll"><table className="case-table" aria-label="Clonality mutation inputs">
+        <thead><tr><th>Sample</th><th>Variant</th><th>Clone</th><th>VAF</th><th>Alternate / total reads</th><th>Total / minor CN</th><th>Supplied multiplicity</th></tr></thead>
+        <tbody>{variants.data.items.map(row=>{
+          const options = samples.get(row.sampleId)?.metadata?.clonality;
+          const multiplicity = inputs?.mutationMultiplicities?.[row.mutationId] ?? inputs?.mutationMultiplicity ?? options?.mutationMultiplicities?.[row.mutationId];
+          return <tr key={row.mutationId}>
+            <td>{row.sampleId}</td><td>{row.gene ?? '—'} · {row.chromosome}:{row.position} {row.referenceAllele}→{row.alternateAllele}</td>
+            <td>{cloneByMutation.get(row.mutationId) ?? '—'}</td><td>{row.vaf?.toFixed(4) ?? '—'}</td>
+            <td>{row.alternateReadCount ?? '—'} / {row.totalReadDepth ?? '—'}</td><td>{row.totalCopyNumber ?? '—'} / {row.minorCopyNumber ?? '—'}</td>
+            <td>{multiplicity ?? '—'}</td>
+          </tr>;
+        })}</tbody>
+      </table></div>
+      {total > 50 && <div className="page-actions">
+        <button type="button" className="button button-outline button-small" disabled={page===1} onClick={()=>setPage(page-1)}>Previous variants</button>
+        <span>Page {page} of {Math.ceil(total/50)}</span>
+        <button type="button" className="button button-outline button-small" disabled={page*50>=total} onClick={()=>setPage(page+1)}>Next variants</button>
+      </div>}
+    </>}
+    {inputs && Object.keys(inputs).length > 0 && <details><summary>Clonality run settings</summary><pre className="json-mini">{JSON.stringify(inputs,null,2)}</pre></details>}
+  </section>;
+}
+
+export function EvolutionResultView({ data, envelope, profile, analysisId }) {
   const clones = useMemo(() => data?.clones || [], [data]);
   const [treeIdx, setTreeIdx] = useState(0);
 
@@ -40,13 +105,14 @@ export function EvolutionResultView({ data, envelope }) {
       <ResultHeader
         eyebrow="CLONAL EVOLUTION"
         title="Tumour Clonal Architecture"
-        subtitle="Inferred single-bulk clusters. Overlapping cellular prevalence (CCF) is not exclusive population fraction."
+        subtitle="Inferred clone clusters · CCF and exclusive population fraction"
         envelope={envelope}
         exportName={`helix-evolution-${data.analysisId || 'result'}.json`}
         badgeText={`${clones.length} clones`}
       />
 
       <UncertaintyNotice uncertainty={data.reconstructionConfidence} label="Tree reconstruction confidence" />
+      {profile?.sampleMetadata?.some(sample=>sample.metadata?.syntheticFixture === true || sample.cancerType === 'SYNTHETIC') && <p>Synthetic fixture</p>}
 
       {!clones.length ? (
         <Empty icon={GitBranch} title="No clonal clusters identified">
@@ -116,7 +182,7 @@ export function EvolutionResultView({ data, envelope }) {
               </div>
             </div>
             <div className="table-scroll">
-              <table className="case-table">
+              <table className="case-table" aria-label="Clone summary">
                 <thead>
                   <tr>
                     <th>CLONE</th>
@@ -157,6 +223,9 @@ export function EvolutionResultView({ data, envelope }) {
         </>
       )}
 
+      {profile?.profileId && <CloneInputs profile={profile} inputs={envelope?.clonalInputs} clones={clones} />}
+      {analysisId && data.assumptions?.some(note=>note.startsWith('Joint GMM')) && <JointDiagnostics key={analysisId}
+        analysisId={analysisId} clones={clones} trees={data.alternativeTrees ?? []} />}
       <ProvenancePanel
         provenance={{ sources: envelope?.result?.provenance?.sources, notes: data.assumptions }}
         warnings={data.warnings}
@@ -167,7 +236,7 @@ export function EvolutionResultView({ data, envelope }) {
 
 export default function AnalysisEvolutionPage() {
   const { analysisId } = useParams();
-  const { analysis } = useOutletContext() || {};
+  const { analysis, profile } = useOutletContext() || {};
   const capQuery = useCapabilitiesQuery();
   const capability = resolveModuleCapability('evolution', {
     capabilities: capQuery.data,
@@ -194,7 +263,7 @@ export default function AnalysisEvolutionPage() {
 
   return (
     <ResultStateGate state={state} title="Tumour Evolution">
-      {state.data && <EvolutionResultView data={state.data} envelope={state.envelope} />}
+      {state.data && <EvolutionResultView data={state.data} envelope={state.envelope} profile={profile} analysisId={analysisId} />}
     </ResultStateGate>
   );
 }

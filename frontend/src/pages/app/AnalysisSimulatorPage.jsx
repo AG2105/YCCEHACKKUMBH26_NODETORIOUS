@@ -18,6 +18,7 @@ const Twin = lazy(() => import('../../components/twin/Twin'));
 export default function AnalysisSimulatorPage() {
   const [demo, setDemo] = useState(false);
   const { analysis, profile, openVisualiserPanel } = useOutletContext() || {};
+  const synthetic = profile?.sampleMetadata?.some(sample=>sample.metadata?.syntheticFixture === true || sample.cancerType === 'SYNTHETIC');
   const profileId = analysis?.profileId || profile?.profileId;
   const slots = analysis?.modules || analysis?.slots || [];
   const clonalSlot = slots.find(slot => slot.moduleId === 'clonalEvolution');
@@ -35,6 +36,7 @@ export default function AnalysisSimulatorPage() {
       <label>Data source<select aria-label="Simulation data source" value={demo ? 'demo' : 'live'} onChange={event => setDemo(event.target.value === 'demo')}>
         <option value="live">Current analysis</option><option value="demo">Synthetic development example</option>
       </select></label>
+      {!demo && synthetic && <p>Synthetic fixture</p>}
     </div>
     {demo && <div className="info-notice" role="status"><FlaskConical size={17} /><span>Synthetic example — these populations are demonstration data, separate from this profile.</span></div>}
     {!demo && !clonalReady ? <section className="panel tumour-prerequisites">
@@ -179,23 +181,36 @@ function AdvancedSimulator() {
 
   const trajectoryTraces = useMemo(() => {
     if (!simData) return [];
+    const scheduled = simData.hypotheticalTherapySchedule?.length > 0;
+    const control = simData.simulatedControl;
+    const colors = ['#176ab5','#a34c31','#15806c','#7c54a1','#965900'];
     const traces = (simData.populationTrajectories || []).map(t => ({
       type: 'scatter',
       mode: 'lines+markers',
-      name: t.cloneId,
+      name: scheduled ? `SIMULATED treated · ${t.cloneId}` : `SIMULATED untreated · ${t.cloneId}`,
       x: simData.timePoints,
       y: t.values,
-    }));
+    })).map((trace,index)=>({...trace,line:{color:colors[index%colors.length]}}));
+    if (scheduled && control) {
+      traces.push(...control.populationTrajectories.map((row,index)=>({
+        type:'scatter',mode:'lines',name:`SIMULATED untreated · ${row.cloneId}`,
+        x:simData.timePoints,y:row.values,line:{dash:'dash',color:colors[index%colors.length]},
+      })));
+    }
     if (simData.totalTumourBurden) {
       traces.push({
         type: 'scatter',
         mode: 'lines',
-        name: 'Total tumour burden',
+        name: scheduled ? 'SIMULATED treated total burden' : 'SIMULATED untreated total burden',
         x: simData.timePoints,
         y: simData.totalTumourBurden,
         line: { dash: 'dot', width: 2.5, color: '#183c61' },
       });
     }
+    if (scheduled && control) traces.push({
+      type:'scatter',mode:'lines',name:'SIMULATED untreated total burden',
+      x:simData.timePoints,y:control.totalTumourBurden,line:{dash:'dashdot',width:2.5,color:'#183c61'},
+    });
     return traces;
   }, [simData]);
 
@@ -470,9 +485,33 @@ function AdvancedSimulator() {
         </div>
       )}
 
+      {simData && <details className="panel compact-panel">
+        <summary>Simulated scenario parameters and provenance</summary>
+        <p>Rate source {simData.scenarioConfiguration?.parameterProvenance ?? 'unavailable'} · Population unit {simData.populationUnit}</p>
+        {simData.modelParameters?.length > 0 && <div className="table-scroll">
+          <table className="case-table"><thead><tr><th>Parameter</th><th>Value</th><th>Unit</th></tr></thead>
+            <tbody>{simData.modelParameters.map((parameter,index)=><tr key={index}><td>{parameter.name}</td><td>{parameter.value}</td><td>{parameter.unit}</td></tr>)}</tbody>
+          </table>
+        </div>}
+        <h3>Hypothetical treatment schedule</h3>
+        {!simData.hypotheticalTherapySchedule?.length ? <p>No scheduled treatment</p> : <ul>
+          {simData.hypotheticalTherapySchedule.map((phase,index)=><li key={index}>{phase.drugId} · {phase.startTime}–{phase.endTime} {simData.timeUnit}
+            {phase.exposure != null ? ` · Exposure ${phase.exposure} ${phase.exposureUnit ?? ''}` : ''}</li>)}
+        </ul>}
+        {simData.uncertainty ? <p>{simData.uncertainty.method} · {simData.uncertainty.lower ?? '—'} to {simData.uncertainty.upper ?? '—'}</p> : <p>Simulation uncertainty unavailable.</p>}
+        {simData.assumptions?.map(note=><p key={note}>{note}</p>)}
+        {simData.simulatedControl && <details><summary>SIMULATED untreated control assumptions and parameters</summary>
+          {simData.simulatedControl.assumptions.map(note=><p key={note}>{note}</p>)}
+          <dl>{simData.simulatedControl.modelParameters.map(parameter=><div key={parameter.name}>
+            <dt>{parameter.name}</dt><dd>{parameter.value} {parameter.unit}</dd>
+          </div>)}</dl>
+        </details>}
+        {simData.warnings?.map((warning,index)=><p key={index}>{warning.message}</p>)}
+      </details>}
+
       {comparisonCompatible && (
         <section className="panel compact-panel">
-          <div className="eyebrow">SCENARIO COMPARISON (TOTAL BURDEN — NO TREATMENT WINNER INFERRED)</div>
+            <div className="eyebrow">SIMULATED SCENARIO COMPARISON (TOTAL BURDEN)</div>
           <LazyPlotlyChart
             data={[
               {

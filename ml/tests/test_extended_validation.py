@@ -44,3 +44,11 @@ def test_real_id_reference():
     assert result["attributedCounts"]["ID1"] > 99000
     with pytest.raises(ValueError):
         decompose({"unknown": 1}, raw)
+    with pytest.raises(ValueError, match="requested assembly"):
+        decompose(counts, raw, build="GRCh38", bootstrap=True)
+    fitted = decompose(counts, raw, bootstrap=True)
+    uncertainty = fitted.pop("exposureUncertainty")
+    assert fitted == result
+    assert uncertainty == decompose(counts, raw, bootstrap=True)["exposureUncertainty"]
+    assert set(uncertainty["signatures"]) == set(result["attributedCounts"])
+    assert uncertainty["signatures"]["ID1"]["stability"] == 1
