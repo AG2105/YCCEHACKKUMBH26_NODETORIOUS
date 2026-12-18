@@ -36,6 +36,7 @@ const AnalysisCounterfactualsPage = lazy(() => import('./pages/app/AnalysisCount
 const ModulePlaceholderPage = lazy(() => import('./pages/app/ModulePlaceholderPage'));
 const AnalysisCohortsPage = lazy(() => import('./pages/app/AnalysisCohortsPage'));
 const ReferenceLibraryPage = lazy(() => import('./pages/app/ReferenceLibraryPage'));
+const AssistantPage = lazy(() => import('./pages/app/AssistantPage'));
 const SettingsPage = lazy(() => import('./pages/app/SettingsPage'));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
 
@@ -81,6 +82,7 @@ export default function App() {
           <Route path="cases" element={<CasesPage />} />
           <Route path="cohorts" element={<ReferenceLibraryPage kind="cohorts" />} />
           <Route path="drugs" element={<ReferenceLibraryPage kind="drugs" />} />
+          <Route path="assistant" element={<AssistantPage />} />
           <Route path="cases/new" element={<CasesPage openCreate />} />
           <Route path="cases/:caseId" element={<CaseDetailPage />} />
           <Route path="cases/:caseId/upload" element={<CaseUploadPage />} />

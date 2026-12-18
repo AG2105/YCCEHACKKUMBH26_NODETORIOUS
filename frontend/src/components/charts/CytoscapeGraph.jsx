@@ -22,9 +22,9 @@ export default function CytoscapeGraph({
         {
           selector: 'node',
           style: {
-            'background-color': '#284e3a',
+            'background-color': '#298ff0',
             label: 'data(label)',
-            color: '#263c2e',
+            color: '#183c61',
             'font-size': 10,
             'text-valign': 'bottom',
             'text-margin-y': 4,
@@ -36,21 +36,21 @@ export default function CytoscapeGraph({
           selector: 'edge',
           style: {
             width: 1.5,
-            'line-color': '#9bb186',
-            'target-arrow-color': '#9bb186',
+            'line-color': '#93c5f5',
+            'target-arrow-color': '#93c5f5',
             'target-arrow-shape': 'triangle',
             'curve-style': 'bezier',
             label: 'data(relationship)',
             'font-size': 8,
-            color: '#738562',
+            color: '#526c89',
           },
         },
         {
           selector: ':selected',
           style: {
             'border-width': 3,
-            'border-color': '#94b472',
-            'line-color': '#284e3a',
+            'border-color': '#176ab5',
+            'line-color': '#298ff0',
           },
         },
         ...styleSheet,

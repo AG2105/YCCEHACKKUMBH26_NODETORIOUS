@@ -22,6 +22,9 @@ import {
   ModuleResultEnvelopeSchema,
   GenomeBrowserResponseSchema,
   ProteinsResponseSchema,
+  AssistantContextResponseSchema,
+  AssistantHistoryResponseSchema,
+  AssistantChatResponseSchema,
 } from '../../contracts/api';
 import { queryKeys } from './keys';
 import { useAuth } from '../../features/auth/useAuth';
@@ -478,6 +481,71 @@ export function useRunCounterfactualMutation(analysisId) {
         method: 'POST',
         body: payload || {},
       }),
+  });
+}
+
+export function useAssistantContextQuery(caseId, analysisId = null) {
+  const { user } = useAuth();
+  const scope = useUserScope();
+  const qs = analysisId ? `?analysisId=${encodeURIComponent(analysisId)}` : '';
+  return useQuery({
+    queryKey: queryKeys.assistantContext(scope, caseId, analysisId),
+    queryFn: ({ signal }) =>
+      api(`/assistant/cases/${caseId}/context${qs}`, {
+        signal,
+        schema: AssistantContextResponseSchema,
+      }),
+    enabled: Boolean(user && caseId),
+    retry: false,
+  });
+}
+
+export function useAssistantHistoryQuery(caseId) {
+  const { user } = useAuth();
+  const scope = useUserScope();
+  return useQuery({
+    queryKey: queryKeys.assistantHistory(scope, caseId),
+    queryFn: ({ signal }) =>
+      api(`/assistant/cases/${caseId}/history`, {
+        signal,
+        schema: AssistantHistoryResponseSchema,
+      }),
+    enabled: Boolean(user && caseId),
+    retry: false,
+  });
+}
+
+export function useAssistantChatMutation(caseId) {
+  const qc = useQueryClient();
+  const scope = useUserScope();
+  return useMutation({
+    mutationFn: ({ message, analysisId = null }) =>
+      api(`/assistant/cases/${caseId}/chat`, {
+        method: 'POST',
+        body: { message, ...(analysisId ? { analysisId } : {}) },
+        schema: AssistantChatResponseSchema,
+      }),
+    onSuccess: data => {
+      qc.setQueryData(queryKeys.assistantHistory(scope, caseId), prev => ({
+        caseId,
+        messages: [...(prev?.messages || []), data.userMessage, data.assistantMessage],
+      }));
+      qc.invalidateQueries({ queryKey: queryKeys.assistantContext(scope, caseId, data.contextSummary?.analysisId || null) });
+    },
+  });
+}
+
+export function useClearAssistantHistoryMutation(caseId) {
+  const qc = useQueryClient();
+  const scope = useUserScope();
+  return useMutation({
+    mutationFn: () =>
+      api(`/assistant/cases/${caseId}/history`, {
+        method: 'DELETE',
+      }),
+    onSuccess: () => {
+      qc.setQueryData(queryKeys.assistantHistory(scope, caseId), { caseId, messages: [] });
+    },
   });
 }
 

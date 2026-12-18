@@ -4,7 +4,7 @@ import '@xyflow/react/dist/style.css'
 import {candidates,compile} from './experiment'
 
 function Node({data}){
- return <div style={{padding:12,background:'#fff',border:'1px solid #9bb580',borderRadius:8,minWidth:160,color:'#284e3a'}}>
+ return <div style={{padding:12,background:'#fff',border:'1px solid #93c5f5',borderRadius:8,minWidth:160,color:'#183c61'}}>
  <Handle type="target" position={Position.Left}/><strong>{data.label}</strong><small style={{display:'block'}}>{data.kind==='drug'?data.start+'–'+data.end+' days':'Hypothetical additive loss'}</small><Handle type="source" position={Position.Right}/></div>
 }
 const nodeTypes={lab:Node}

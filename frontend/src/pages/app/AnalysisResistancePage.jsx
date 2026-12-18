@@ -59,8 +59,8 @@ export function ResistanceResultView({ data, envelope }) {
                   text: matrix.text,
                   hovertemplate: 'Clone: %{y}<br>Drug: %{x}<br>Result: %{text}<extra></extra>',
                   colorscale: [
-                    [0, '#284e3a'],
-                    [0.5, '#e7eed7'],
+                    [0, '#176ab5'],
+                    [0.5, '#e6f3ff'],
                     [1, '#b8755d'],
                   ],
                   showscale: hasNumeric,

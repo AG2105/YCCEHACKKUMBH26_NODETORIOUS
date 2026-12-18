@@ -34,7 +34,7 @@ export function SignatureResultView({ data, envelope }) {
   const spectrumPlot = useMemo(() => {
     const x = sbs.map(c => c.channel);
     const yObs = sbs.map(c => c.count ?? c.proportion ?? 0);
-    const colors = x.map(ch => SBS_COLORS[getSubClass(ch)] || '#284e3a');
+    const colors = x.map(ch => SBS_COLORS[getSubClass(ch)] || '#298ff0');
     const traces = [
       {
         type: 'bar',
@@ -51,7 +51,7 @@ export function SignatureResultView({ data, envelope }) {
         name: 'Reconstructed',
         x,
         y: recon.map(c => c.count ?? c.proportion ?? 0),
-        line: { color: '#263c2e', width: 1.8 },
+        line: { color: '#183c61', width: 1.8 },
       });
     }
     return traces;
@@ -63,7 +63,7 @@ export function SignatureResultView({ data, envelope }) {
         type: 'bar',
         x: weights.map(w => w.signatureId),
         y: weights.map(w => w.weight ?? w.exposure ?? 0),
-        marker: { color: '#284e3a' },
+        marker: { color: '#298ff0' },
       },
     ];
   }, [weights]);
