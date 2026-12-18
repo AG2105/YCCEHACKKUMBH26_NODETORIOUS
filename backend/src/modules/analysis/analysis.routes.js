@@ -14,6 +14,15 @@ export function analysisRoutes(options={}){
  router.get('/analyses/:analysisId/clinical-evidence',endpoint(async req=>{const run=await service.get(req.params.analysisId);const slot=run.slots.find(s=>s.moduleId==='clinicalEvidence');assertInput(slot&&['COMPLETED','FAILED'].includes(slot.status),'Clinical report is still pending',409,'SERVICE_UNAVAILABLE');return clinicalReportStore(service.models.AnalysisRun.db).read(req.params.analysisId);}));
  router.get('/capabilities',endpoint(()=>({schemaVersion:'capabilities-1',researchOnly:true,modules:service.registry.list(),unavailable:{prediction:'No integrated compatible signature/pathway prediction adapter',explainability:'No integrated explanation adapter for the canonical prediction task',cohortComparison:'No indexed compatible cohort',indelSignatures:'No implemented indel decomposition engine',similarTumours:'No compatible indexed cohort',literature:'No integrated discovery service',clinicalTrials:'No integrated trial discovery service',counterfactuals:'Derived-profile lifecycle not implemented',pdf:'JSON research reports only'},signatureGate:'SIGNATURE_ML_ENABLED requires verified matching FASTA/index and COSMIC matrix; service readiness is checked at execution'})));
  router.get('/analysis/modules',endpoint(()=>service.registry.list()));
+ router.get('/analysis/history',endpoint(async req=>{
+  const rawLimit=Number(req.query.limit??20),limit=Number.isFinite(rawLimit)?Math.min(Math.max(Math.trunc(rawLimit),1),100):20;
+  const cases=await service.persistence.Case.find({ownerId:req.user.userId}).select({caseId:1,externalCaseId:1,cancerType:1,_id:0}).lean();
+  const caseMap=new Map(cases.map(c=>[c.caseId,c]));
+  const caseIds=[...caseMap.keys()];
+  if(caseIds.length===0)return {runs:[],total:0};
+  const rows=await service.models.AnalysisRun.find({caseId:{$in:caseIds}}).sort({createdAt:-1}).limit(limit).select({_id:0,__v:0}).lean();
+  return {total:rows.length,runs:rows.map(r=>({...publicRun(r),externalCaseId:caseMap.get(r.caseId)?.externalCaseId??null,cancerType:caseMap.get(r.caseId)?.cancerType??null}))};
+ }));
  router.get('/analysis/worker-health',endpoint(async(req)=>{const ownedCases=await (options.persistence??persistenceModels()).Case.find({ownerId:req.user.userId}).select({caseId:1}).lean();const filter={caseId:{$in:ownedCases.map(c=>c.caseId)}};const active=await service.models.AnalysisRun.find({...filter,status:'RUNNING'}).select({analysisId:1,lease:1,requiresRecovery:1,_id:0}).limit(100).lean();return {queueCollection:service.models.AnalysisRun.collection.name,queued:await service.models.AnalysisRun.countDocuments({...filter,status:'QUEUED'}),running:active.map(r=>({analysisId:r.analysisId,workerId:r.lease?.workerId,heartbeatAt:r.lease?.heartbeatAt,expiresAt:r.lease?.expiresAt,requiresRecovery:r.requiresRecovery})),scope:'Active leases only; idle worker liveness is unknown'};}));
  router.post('/profiles/:profileId/analyses',endpoint(req=>service.create(req.params.profileId,req.body,req.headers['idempotency-key']),202));
  router.get('/profiles/:profileId/analyses',endpoint(req=>service.list(req.params.profileId,req.query)));
