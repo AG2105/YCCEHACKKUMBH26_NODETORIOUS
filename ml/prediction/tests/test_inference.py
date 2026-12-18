@@ -1,4 +1,5 @@
 import json
+import os
 import sys
 from math import log
 
@@ -11,7 +12,7 @@ from ml.pathways.references import DATA as REFERENCES
 from ml.prediction import inference as api
 from ml.prediction.cli import main
 from ml.prediction.dataset import DATA, HASHES, load
-from ml.prediction.freeze import build, serialize, verify_baseline
+from ml.prediction.freeze import build, calibration, serialize, verify_baseline
 
 
 @pytest.fixture
@@ -104,11 +105,33 @@ def test_cli(example, tmp_path, monkeypatch, capsys):
     reason="requires original study and split",
 )
 def test_frozen_replay():
-    rebuilt, metrics = build()
-    verify_baseline(rebuilt, DATA / "final")
-    assert serialize(rebuilt) == serialize(api.load_model())
-    assert metrics["delta95"][0] < 0 < metrics["delta95"][1]
     groups, genes, _, _ = load()
+    if os.environ.get("MED03_NO_TRAIN") == "1":
+        # Audit persisted inference without invoking the training entry point.
+        rebuilt = api.load_model()
+        assert genes == rebuilt["features"]
+        validation = groups["validation"]
+        logits = np.array(
+            [
+                rebuilt["intercept"]
+                + np.dot([gene in p.genes for gene in genes], rebuilt["coefficients"])
+                for p in validation
+            ]
+        )
+        metrics = calibration(
+            np.array([int(p.subtype == "Basal") for p in validation]), logits
+        )
+        expected_metrics = json.loads((DATA / "final/evaluation.json").read_text())[
+            "models"
+        ]["panel"]["validation"]
+        assert metrics["raw"]["brier"] == pytest.approx(
+            expected_metrics["brier"], abs=1e-14
+        )
+    else:
+        rebuilt, metrics = build()
+        assert serialize(rebuilt) == serialize(api.load_model())
+    verify_baseline(rebuilt, DATA / "final")
+    assert metrics["delta95"][0] < 0 < metrics["delta95"][1]
     saved = json.loads((DATA / "final/evaluation.json").read_text())["models"]["panel"]
     for part in groups.values():
         for patient in part:

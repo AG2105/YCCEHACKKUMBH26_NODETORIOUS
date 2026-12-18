@@ -3,6 +3,7 @@ import hashlib
 import io
 import json
 import re
+from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
@@ -40,14 +41,23 @@ def location(build):
     return ROOT / f"{VERSION}_SBS_{build}.txt"
 
 
+@lru_cache(maxsize=2)
+def _cached(data, version, build, digest):
+    """Private parsed snapshots, one slot per supported assembly."""
+    ids, matrix = parse_matrix(data)
+    matrix.flags.writeable = False
+    return tuple(ids), matrix
+
+
 def load(build, data=None):
     path = location(build)
     if data is None:
         if not path.exists():
             raise FileNotFoundError(f"Missing {path}. Run python -m reference.signatures.download_references --genome-build {build}")
         data = path.read_bytes()
+    data = bytes(data)
     digest = hashlib.sha256(data).hexdigest()
     if digest != MANIFEST["sha256"][build]:
         raise ValueError(f"{path.name} failed SHA256 verification")
-    ids, matrix = parse_matrix(data)
-    return ids, matrix, {"genomeBuild": build, "referenceVersion": VERSION, "sha256": digest}
+    ids, matrix = _cached(data, VERSION, build, digest)
+    return list(ids), matrix.copy(), {"genomeBuild": build, "referenceVersion": VERSION, "sha256": digest}

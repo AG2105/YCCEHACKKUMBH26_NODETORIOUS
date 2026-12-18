@@ -1,0 +1,311 @@
+{
+  "status": "incomplete: FASTA pending",
+  "sourcesSHA256": "7e45076f645cf6d79c6d0d376ac2e76cc352b5bddd2ea3c96f9c7cf3d2f7ea9c",
+  "assembly": "GRCh37 hs37d5",
+  "indexedContigs": 86,
+  "fastaSHA256": null,
+  "catalogue": {
+    "genomeBuild": "GRCh37",
+    "referenceVersion": "COSMIC_v3.6",
+    "sha256": "282126c3ba21a2eab89b43f249865461df516891149a85e699188622f2111623"
+  },
+  "samples": [
+    {
+      "specimen": "SP117470",
+      "aliquot": "fc8130e0-a38a-23b9-e040-11ac0c48327f",
+      "sample": "SA543282",
+      "project": "BRCA-EU",
+      "tumour": "Breast-LobularCA",
+      "member": "snv_mnv/fc8130e0-a38a-23b9-e040-11ac0c48327f.consensus.20160830.somatic.snv_mnv.vcf.gz",
+      "vcfSha256": "21cce3f2ff6f094eda048cc0ab3d658aa6ca1dc72eb452dab5b32f5921191023",
+      "parsedAlleles": 10548,
+      "parserErrors": {},
+      "publishedCounts": {
+        "SBS1": 467.0,
+        "SBS2": 450.0,
+        "SBS3": 7558.0,
+        "SBS5": 1327.0,
+        "SBS13": 458.0
+      },
+      "publishedTotal": 10260,
+      "adjacentCalls": 288,
+      "outsideIndex": 0,
+      "audit": null,
+      "channels": null,
+      "partialChr1Ref": {
+        "checked": 49,
+        "mismatches": 0
+      },
+      "vcfDerivedMaf": {
+        "sameParsedAlleles": true
+      }
+    },
+    {
+      "specimen": "SP112895",
+      "aliquot": "4eac784b-084a-4106-9a76-2d9fbec57033",
+      "sample": "SA530492",
+      "project": "PRAD-CA",
+      "tumour": "Prost-AdenoCA",
+      "member": "snv_mnv/4eac784b-084a-4106-9a76-2d9fbec57033.consensus.20160830.somatic.snv_mnv.vcf.gz",
+      "vcfSha256": "33e7ebe128c0d33e9b9afb1b10e48b47a204f3bb0ccc4e2d7d18a4110c03b0ce",
+      "parsedAlleles": 3012,
+      "parserErrors": {},
+      "publishedCounts": {
+        "SBS1": 868.0,
+        "SBS5": 687.0,
+        "SBS40": 1447.0
+      },
+      "publishedTotal": 3002,
+      "adjacentCalls": 10,
+      "outsideIndex": 0,
+      "audit": null,
+      "channels": null,
+      "partialChr1Ref": {
+        "checked": 15,
+        "mismatches": 0
+      },
+      "vcfDerivedMaf": {
+        "sameParsedAlleles": true
+      }
+    },
+    {
+      "specimen": "SP117760",
+      "aliquot": "89195d56-1ef2-41df-b200-9f18e38f574a",
+      "sample": "SA533730",
+      "project": "PACA-CA",
+      "tumour": "Panc-AdenoCA",
+      "member": "snv_mnv/89195d56-1ef2-41df-b200-9f18e38f574a.consensus.20160830.somatic.snv_mnv.vcf.gz",
+      "vcfSha256": "d3246f2b9dee0978f841ea4fcba30ef51d23e360b63ae82e21eacd5e2eae6815",
+      "parsedAlleles": 5048,
+      "parserErrors": {},
+      "publishedCounts": {
+        "SBS1": 913.0,
+        "SBS2": 338.0,
+        "SBS5": 1277.0,
+        "SBS13": 95.0,
+        "SBS40": 2379.0
+      },
+      "publishedTotal": 5002,
+      "adjacentCalls": 46,
+      "outsideIndex": 0,
+      "audit": null,
+      "channels": null,
+      "partialChr1Ref": {
+        "checked": 29,
+        "mismatches": 0
+      },
+      "vcfDerivedMaf": {
+        "sameParsedAlleles": true
+      }
+    },
+    {
+      "specimen": "SP78819",
+      "aliquot": "12ae2ba1-9484-47fe-8a3f-bba94a6abe0c",
+      "sample": "SA413910",
+      "project": "PBCA-DE",
+      "tumour": "CNS-Medullo",
+      "member": "snv_mnv/12ae2ba1-9484-47fe-8a3f-bba94a6abe0c.consensus.20160830.somatic.snv_mnv.vcf.gz",
+      "vcfSha256": "27a11b3a9458f1fddb6f2825e1580c8b4f5669d458b271b8a4d5e05d25acc350",
+      "parsedAlleles": 442,
+      "parserErrors": {},
+      "publishedCounts": {
+        "SBS1": 40.0,
+        "SBS5": 250.0,
+        "SBS8": 148.0
+      },
+      "publishedTotal": 438,
+      "adjacentCalls": 4,
+      "outsideIndex": 0,
+      "audit": null,
+      "channels": null,
+      "partialChr1Ref": {
+        "checked": 1,
+        "mismatches": 0
+      },
+      "vcfDerivedMaf": {
+        "sameParsedAlleles": true
+      }
+    },
+    {
+      "specimen": "SP112779",
+      "aliquot": "5c8da06c-7964-4ad1-ac9e-d1b5507105d2",
+      "sample": "SA530430",
+      "project": "PRAD-CA",
+      "tumour": "Prost-AdenoCA",
+      "member": "snv_mnv/5c8da06c-7964-4ad1-ac9e-d1b5507105d2.consensus.20160830.somatic.snv_mnv.vcf.gz",
+      "vcfSha256": "d4881d81129c45e4131217a68a967f51d66f9efe1b1a596642ef938b7c31a90a",
+      "parsedAlleles": 5590,
+      "parserErrors": {},
+      "publishedCounts": {
+        "SBS1": 753.0,
+        "SBS5": 3533.0,
+        "SBS33": 1268.0
+      },
+      "publishedTotal": 5554,
+      "adjacentCalls": 36,
+      "outsideIndex": 0,
+      "audit": null,
+      "channels": null,
+      "partialChr1Ref": {
+        "checked": 25,
+        "mismatches": 0
+      },
+      "vcfDerivedMaf": {
+        "sameParsedAlleles": true
+      }
+    },
+    {
+      "specimen": "SP78719",
+      "aliquot": "324adcfa-3fba-45b9-99f0-9d41c0c54d79",
+      "sample": "SA413512",
+      "project": "PBCA-DE",
+      "tumour": "CNS-Medullo",
+      "member": "snv_mnv/324adcfa-3fba-45b9-99f0-9d41c0c54d79.consensus.20160830.somatic.snv_mnv.vcf.gz",
+      "vcfSha256": "2d873ad8bf613b8df4e5c54804a7435b360982c735a0cf8c16264850e6c4bd19",
+      "parsedAlleles": 118,
+      "parserErrors": {},
+      "publishedCounts": {
+        "SBS1": 35.0,
+        "SBS5": 83.0
+      },
+      "publishedTotal": 118,
+      "adjacentCalls": 0,
+      "outsideIndex": 0,
+      "audit": null,
+      "channels": null,
+      "partialChr1Ref": {
+        "checked": 0,
+        "mismatches": 0
+      },
+      "vcfDerivedMaf": {
+        "sameParsedAlleles": true
+      }
+    },
+    {
+      "specimen": "SP102581",
+      "aliquot": "cef1fb1c-18fa-453a-b87f-295d3b0bc12b",
+      "sample": "SA506679",
+      "project": "PAEN-AU",
+      "tumour": "Panc-Endocrine",
+      "member": "snv_mnv/cef1fb1c-18fa-453a-b87f-295d3b0bc12b.consensus.20160830.somatic.snv_mnv.vcf.gz",
+      "vcfSha256": "41f95e78f73458112f30ef58fe43e1cf88ce06d8b0fe1d891420001476c413c0",
+      "parsedAlleles": 539,
+      "parserErrors": {},
+      "publishedCounts": {
+        "SBS1": 35.0,
+        "SBS5": 449.0,
+        "SBS30": 51.0
+      },
+      "publishedTotal": 535,
+      "adjacentCalls": 4,
+      "outsideIndex": 0,
+      "audit": null,
+      "channels": null,
+      "partialChr1Ref": {
+        "checked": 7,
+        "mismatches": 0
+      },
+      "vcfDerivedMaf": {
+        "sameParsedAlleles": true
+      }
+    },
+    {
+      "specimen": "SP107478",
+      "aliquot": "b68f18e1-0117-420c-9405-e8d3a1e8caff",
+      "sample": "SA517287",
+      "project": "PBCA-DE",
+      "tumour": "CNS-Medullo",
+      "member": "snv_mnv/b68f18e1-0117-420c-9405-e8d3a1e8caff.consensus.20160830.somatic.snv_mnv.vcf.gz",
+      "vcfSha256": "fbf9daef2eaba62f73fea6d8a2277da509b39845f65c9a49a3e9ebf4d09a65db",
+      "parsedAlleles": 1172,
+      "parserErrors": {},
+      "publishedCounts": {
+        "SBS1": 159.0,
+        "SBS5": 793.0,
+        "SBS18": 218.0
+      },
+      "publishedTotal": 1170,
+      "adjacentCalls": 2,
+      "outsideIndex": 0,
+      "audit": null,
+      "channels": null,
+      "partialChr1Ref": {
+        "checked": 8,
+        "mismatches": 0
+      },
+      "vcfDerivedMaf": {
+        "sameParsedAlleles": true
+      }
+    },
+    {
+      "specimen": "SP59404",
+      "aliquot": "2f0a660c-ba3c-49bb-90f7-39b0034cea82",
+      "sample": "SA321030",
+      "project": "MALY-DE",
+      "tumour": "Lymph-BNHL",
+      "member": "snv_mnv/2f0a660c-ba3c-49bb-90f7-39b0034cea82.consensus.20160830.somatic.snv_mnv.vcf.gz",
+      "vcfSha256": "c39d55d90fa40cc9dbc5039dc3a545653db0107110184379a37bb113c8fb6ee6",
+      "parsedAlleles": 2314,
+      "parserErrors": {},
+      "publishedCounts": {
+        "SBS1": 221.0,
+        "SBS5": 1168.0,
+        "SBS9": 397.0,
+        "SBS17a": 63.0,
+        "SBS17b": 133.0,
+        "SBS36": 300.0
+      },
+      "publishedTotal": 2282,
+      "adjacentCalls": 32,
+      "outsideIndex": 0,
+      "audit": null,
+      "channels": null,
+      "partialChr1Ref": {
+        "checked": 11,
+        "mismatches": 0
+      },
+      "vcfDerivedMaf": {
+        "sameParsedAlleles": true
+      }
+    },
+    {
+      "specimen": "SP112781",
+      "aliquot": "c14b2c74-447b-4526-a6e9-415d2728c7ca",
+      "sample": "SA530432",
+      "project": "PRAD-CA",
+      "tumour": "Prost-AdenoCA",
+      "member": "snv_mnv/c14b2c74-447b-4526-a6e9-415d2728c7ca.consensus.20160830.somatic.snv_mnv.vcf.gz",
+      "vcfSha256": "ff94bd2b42de5b245aec367fddb5acf4d217d434357dcbd217b299a6c17500d8",
+      "parsedAlleles": 3407,
+      "parserErrors": {},
+      "publishedCounts": {
+        "SBS1": 744.0,
+        "SBS5": 1082.0,
+        "SBS40": 1567.0
+      },
+      "publishedTotal": 3393,
+      "adjacentCalls": 14,
+      "outsideIndex": 0,
+      "audit": null,
+      "channels": null,
+      "partialChr1Ref": {
+        "checked": 28,
+        "mismatches": 0
+      },
+      "vcfDerivedMaf": {
+        "sameParsedAlleles": true
+      }
+    }
+  ],
+  "partialChr1Bases": 18679131,
+  "independentMafPrefix": {
+    "url": "https://object.genomeinformatics.org/icgc25k-open/PCAWG/consensus_snv_indel/final_consensus_passonly.snv_mnv_indel.icgc.public.maf.gz",
+    "prefixSHA256": "c65c90aa81321ed17c9bb77be85b9c88c4463a0be49fd6465e89eb5e2afa5af8",
+    "bytes": 262144,
+    "aliquot": "0009b464-b376-4fbc-8a56-da538269a02f",
+    "completeRows": 6429,
+    "parserErrors": {},
+    "snps": 6341,
+    "contextCenterMismatches": 0
+  }
+}
