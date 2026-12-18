@@ -22,9 +22,9 @@ export default function DashboardPage() {
 
   return (
     <div className="page-stack">
-      <div className="page-title">
+      <div className="page-title console-dashboard-title">
         <div>
-          <div className="eyebrow">COMPUTATIONAL ONCOLOGY WORKSPACE</div>
+          <div className="eyebrow">HELIXA RESEARCH WORKSPACE</div>
           <h1>Welcome back, {user?.name?.split(' ')[0] || 'Researcher'}.</h1>
           <p>Select a research case to inspect mutation profiles, run analyses, and trace evidence.</p>
         </div>
@@ -45,7 +45,7 @@ export default function DashboardPage() {
 
         <div className="stat-card">
           <div>
-            <span>ACTIVE BACKEND MODULES</span>
+            <span>AVAILABLE ANALYSIS MODULES</span>
             <ShieldCheck size={18} />
           </div>
           <strong>{capQuery.isLoading ? '…' : capQuery.isError ? '—' : activeModules.length}</strong>
@@ -136,8 +136,8 @@ export default function DashboardPage() {
       <section className="panel compact-panel">
         <div className="panel-title">
           <div>
-            <h2>Backend capability overview</h2>
-            <p>Live module availability reported by GET /api/v1/capabilities.</p>
+            <h2>Analysis service availability</h2>
+            <p>Available tools and services for this research workspace.</p>
           </div>
           <Link to="/app/settings" className="source-link">
             Full manifest

@@ -1,36 +1,50 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { Link, useLocation, useOutletContext } from 'react-router-dom';
+import { Search, ArrowUpRight, ChevronRight, Settings } from 'lucide-react';
+import { filterNavigation } from '../../features/navigation/workspaceNavigation';
 import { LogOut, RefreshCw, ShieldCheck } from 'lucide-react';
 import { Badge, Button } from '../../components/ui';
 import { ApiErrorState, SkeletonBlock } from '../../components/common/StateViews';
 import { useAuth } from '../../features/auth/useAuth';
 import { useCapabilitiesQuery } from '../../lib/query/hooks';
-
 export default function SettingsPage() {
-  const { user, logout } = useAuth();
+  const {
+    user,
+    logout
+  } = useAuth();
   const capQuery = useCapabilitiesQuery();
-
+  const {
+    navigationContext = {}
+  } = useOutletContext() || {};
+  const [query, setQuery] = useState('');
+  const location = useLocation();
+  const groups = filterNavigation(query, navigationContext);
+  useEffect(() => {
+    if (location.hash) {
+      document.getElementById(location.hash.slice(1))?.scrollIntoView({
+        block: 'start'
+      });
+    }
+  }, [location.hash]);
   useEffect(() => {
     document.title = 'Settings · Helix';
   }, []);
-
-  return (
-    <div className="page-stack">
-      <div className="page-title">
-        <div>
-          <div className="eyebrow">ACCOUNT & SYSTEM</div>
-          <h1>Workspace settings</h1>
-          <p>Account identity, research-use-only scope, and live backend capability manifest.</p>
-        </div>
-        <Button className="button-outline" onClick={logout}>
-          <LogOut size={16} /> Sign out
-        </Button>
-      </div>
-
-      <section className="panel compact-panel">
+  return <div className="page-stack console-setup-page">
+      <div className="console-setup-heading"><div><div className="eyebrow">YOUR WORKSPACE, ORGANIZED</div><h1><Settings size={26} /> Setup</h1><p>Find the right tool. Keep your research moving.</p></div><label className="console-setup-search"><Search size={18} /><input aria-label="Search setup" placeholder="Search setup, views and tools" value={query} onChange={event => setQuery(event.target.value)} />{query && <button type="button" onClick={() => setQuery('')}>Clear</button>}</label></div>
+      <div className="console-setup-context"><ShieldCheck size={15} /><span>{navigationContext.analysisId ? 'Analysis tools open in your current research run.' : navigationContext.profileId ? 'Profile tools open in your selected mutation profile.' : 'Open a research case to use tools that need a profile or analysis.'}</span><Link to="/app/cases">Research cases <ChevronRight size={13} /></Link></div>
+      <div className="console-setup-grid">{groups.map(group => <section className="console-setup-card" key={group.id}><div className="console-setup-card-heading"><span><group.icon size={21} /></span><div><h2>{group.label}</h2><p>{group.description}</p></div></div><div className="console-setup-card-links">{group.items.map(item => {
+            const contents = <><span>{item.label}</span>{item.hint ? <small>{item.hint}</small> : item.href ? <ArrowUpRight size={14} /> : <ChevronRight size={14} />}</>;
+            return item.href ? <a key={item.label} href={item.href} target="_blank" rel="noreferrer">{contents}</a> : item.anchor ? <a key={item.label} href={`#${item.anchor}`} onClick={() => setQuery('')}>{contents}</a> : <Link key={item.label} to={item.to} state={{
+              workspaceContext: navigationContext
+            }}>{contents}</Link>;
+          })}</div></section>)}</div>
+      {!groups.length && <div className="panel console-no-matches"><Search size={26} /><h2>No matching tools</h2><p>Try searching for a profile, cohort, or analysis view.</p></div>}
+      {!query && <>
+      <section className="panel compact-panel" id="research-account">
         <div className="panel-title">
           <div>
             <h2>Research account</h2>
-            <p>Authenticated via session-scoped bearer JWT.</p>
+            <p>Your account and research workspace details.</p>
           </div>
           <Badge tone="green">{user?.provider || 'local'}</Badge>
         </div>
@@ -50,35 +64,20 @@ export default function SettingsPage() {
         </dl>
       </section>
 
-      <section className="panel cases-panel">
+      <section className="panel cases-panel" id="capabilities">
         <div className="panel-title">
           <div>
             <h2>Backend capability manifest</h2>
             <p>
-              Live response from <code>GET /api/v1/capabilities</code>. External provider health is not assumed unless
-              verified at execution time.
+              Available analysis services for this workspace. Some modules need additional data or reference resources before they can run.
             </p>
           </div>
-          <button
-            type="button"
-            className="icon-button"
-            onClick={() => capQuery.refetch()}
-            aria-label="Refresh capabilities"
-          >
+          <button type="button" className="icon-button" onClick={() => capQuery.refetch()} aria-label="Refresh capabilities">
             <RefreshCw size={17} />
           </button>
         </div>
 
-        {capQuery.isLoading ? (
-          <SkeletonBlock rows={4} />
-        ) : capQuery.isError ? (
-          <ApiErrorState
-            error={capQuery.error}
-            title="Capabilities unavailable"
-            onRetry={() => capQuery.refetch()}
-          />
-        ) : (
-          <>
+        {capQuery.isLoading ? <SkeletonBlock rows={4} /> : capQuery.isError ? <ApiErrorState error={capQuery.error} title="Capabilities unavailable" onRetry={() => capQuery.refetch()} /> : <>
             <div className="table-scroll">
               <table className="case-table">
                 <thead>
@@ -90,8 +89,7 @@ export default function SettingsPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {capQuery.data.modules.map(m => (
-                    <tr key={m.id}>
+                  {capQuery.data.modules.map(m => <tr key={m.id}>
                       <td>
                         <strong>{m.id}</strong>
                       </td>
@@ -102,23 +100,20 @@ export default function SettingsPage() {
                         </Badge>
                       </td>
                       <td>{m.hardDependencies?.length ? m.hardDependencies.join(', ') : 'None'}</td>
-                    </tr>
-                  ))}
+                    </tr>)}
                 </tbody>
               </table>
             </div>
 
-            {capQuery.data.signatureGate && (
-              <div className="info-notice settings-note">
+            {capQuery.data.signatureGate && <div className="info-notice settings-note">
                 <ShieldCheck size={16} />
                 <span>
                   <strong>Signature gate:</strong> {capQuery.data.signatureGate}
                 </span>
-              </div>
-            )}
-          </>
-        )}
+              </div>}
+          </>}
       </section>
-    </div>
-  );
+      <div className="console-settings-signout"><Button className="button-outline" onClick={logout}><LogOut size={16} /> Sign out</Button></div>
+      </>}
+    </div>;
 }

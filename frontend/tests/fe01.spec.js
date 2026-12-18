@@ -451,3 +451,82 @@ test('live twin loads real contract shapes and submits a scenario without demo f
   await expect(page.getByText(/no completed clonal/)).toBeVisible({timeout:20000})
   await expect(page.locator('.tt-view')).toHaveCount(0)
 })
+
+test('blue workspace and searchable setup retain the current profile context',async({page})=>{
+ const errors=[];page.on('pageerror',error=>errors.push(error.message));
+ await setupMockBackend(page);await loginAs(page,userA.email);
+ await expect(page.locator('.helixa-console')).toBeVisible();
+ await page.screenshot({path:'/private/tmp/helixa-console-dashboard.png',fullPage:true,animations:'disabled'});
+ await page.getByRole('button',{name:'Collapse sidebar',exact:true}).click();
+ await expect(page.getByRole('button',{name:'Expand sidebar',exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'Expand sidebar',exact:true}).click();
+ await page.goto(`/app/profiles/${profileA.profileId}`,{waitUntil:'domcontentloaded'});
+ await page.getByRole('link',{name:'Settings',exact:true}).click();
+ await expect(page.getByRole('heading',{name:'Setup',exact:true})).toBeVisible();
+ await page.screenshot({path:'/private/tmp/helixa-console-setup.png',fullPage:true,animations:'disabled'});
+ await page.getByRole('textbox',{name:'Search setup'}).fill('Genome');
+ await expect(page.locator('.console-setup-grid').getByRole('link',{name:'Genome Browser',exact:true})).toHaveAttribute('href',`/app/profiles/${profileA.profileId}/genome`);
+ await page.getByRole('textbox',{name:'Search setup'}).fill('not-a-real-view-xyz');
+ await expect(page.getByRole('heading',{name:'No matching tools'})).toBeVisible();
+ await page.getByRole('button',{name:'Clear',exact:true}).click();
+ await page.getByRole('textbox',{name:'Search setup'}).fill('Mutation Explorer');
+ await page.locator('.console-setup-grid').getByRole('link',{name:'Mutation Explorer',exact:true}).click();
+ await expect(page).toHaveURL(new RegExp(`/app/profiles/${profileA.profileId}/mutations$`));
+ expect(errors).toEqual([]);
+});
+
+test('view finder keeps analysis destinations and setup works on mobile',async({page})=>{
+ await setupMockBackend(page);await loginAs(page,userA.email);
+ await page.goto(`/app/analyses/${analysisA.analysisId}/evidence`,{waitUntil:'domcontentloaded'});
+ await page.getByRole('button',{name:/Find a view or tool/}).click();
+ const finder=page.getByRole('dialog');
+ await page.getByRole('textbox',{name:'Find a workspace view'}).fill('Digital Twin');
+ await expect(finder.getByRole('link',{name:'Digital Twin',exact:false})).toHaveAttribute('href',`/app/analyses/${analysisA.analysisId}/digital-twin`);
+ await page.screenshot({path:'/private/tmp/helixa-console-finder.png',animations:'disabled'});
+ await page.keyboard.press('Escape');await expect(finder).not.toBeVisible();
+ await page.setViewportSize({width:390,height:844});
+ await page.getByRole('button',{name:'Open navigation',exact:true}).click();
+ await page.getByRole('link',{name:'Settings',exact:true}).click();
+ await expect(page.getByRole('heading',{name:'Setup',exact:true})).toBeVisible();
+ await page.getByRole('textbox',{name:'Search setup'}).fill('Digital Twin');
+ await expect(page.locator('.console-setup-grid').getByRole('link',{name:'Digital Twin',exact:false})).toHaveAttribute('href',`/app/analyses/${analysisA.analysisId}/digital-twin`);
+ await page.getByRole('button',{name:'Clear',exact:true}).click();
+ await page.screenshot({path:'/private/tmp/helixa-console-setup-mobile.png',fullPage:true,animations:'disabled'});
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
+});
+
+test('case to profile to analysis keeps one fixed sidebar and a clear return path',async({page})=>{
+ await setupMockBackend(page);await loginAs(page,userA.email);
+ const sidebarLinks=()=>page.locator('.sidebar nav a').evaluateAll(links=>links.map(link=>link.getAttribute('href')));
+ await expect(page.locator('.sidebar')).toBeVisible();
+ const initialLinks=await sidebarLinks();
+ await page.getByRole('link',{name:'Research Cases',exact:true}).click();
+ await page.getByRole('link',{name:`Open ${caseA.displayLabel}`,exact:true}).click();
+ await expect(page.getByText('Next: Open a mutation profile',{exact:true})).toBeVisible();
+ expect(await sidebarLinks()).toEqual(initialLinks);
+ await expect(page.locator('.case-details')).not.toHaveAttribute('open','');
+ await page.screenshot({path:'/private/tmp/helixa-simple-case.png',fullPage:true,animations:'disabled'});
+ await page.getByRole('link',{name:'Open profile',exact:true}).click();
+ await expect(page).toHaveURL(new RegExp(`/app/profiles/${profileA.profileId}$`));
+ expect(await sidebarLinks()).toEqual(initialLinks);
+ await expect(page.getByRole('navigation',{name:'Profile sections'}).getByRole('link')).toHaveCount(3);
+ await page.getByRole('combobox',{name:'More profile tools'}).selectOption(`/app/profiles/${profileA.profileId}/quality`);
+ await expect(page).toHaveURL(/\/quality$/);
+ await page.getByRole('navigation',{name:'Research workflow'}).getByRole('link',{name:'Case',exact:true}).click();
+ await expect(page).toHaveURL(new RegExp(`/app/cases/${caseA.caseId}$`));
+ await page.getByRole('link',{name:'Open profile',exact:true}).click();
+ await expect(page.getByRole('navigation',{name:'Profile sections'})).toBeVisible();
+ await page.screenshot({path:'/private/tmp/helixa-simple-profile.png',fullPage:true,animations:'disabled'});
+ await page.getByRole('button',{name:'Run clinical pipeline',exact:true}).click();
+ await expect(page).toHaveURL(/\/evidence$/);
+ expect(await sidebarLinks()).toEqual(initialLinks);
+ await expect(page.getByRole('navigation',{name:'Analysis sections'}).getByRole('link')).toHaveCount(4);
+ await page.getByRole('combobox',{name:'More analysis tools'}).selectOption(`/app/analyses/${analysisA.analysisId}/pathways`);
+ await expect(page).toHaveURL(/\/pathways$/);
+ await page.screenshot({path:'/private/tmp/helixa-simple-analysis.png',fullPage:true,animations:'disabled'});
+ await page.getByRole('navigation',{name:'Research workflow'}).getByRole('link',{name:'Profile',exact:true}).click();
+ await expect(page).toHaveURL(new RegExp(`/app/profiles/${profileA.profileId}$`));
+ await page.setViewportSize({width:390,height:844});
+ await page.screenshot({path:'/private/tmp/helixa-simple-profile-mobile.png',fullPage:true,animations:'disabled'});
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
+});

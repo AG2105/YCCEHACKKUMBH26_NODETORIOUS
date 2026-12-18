@@ -1,5 +1,7 @@
-import { Link, NavLink, Outlet, useParams } from 'react-router-dom';
+import { Link, Outlet, useParams } from 'react-router-dom';
 import { Activity, Dna } from 'lucide-react';
+import ResearchWorkflow from '../components/navigation/ResearchWorkflow';
+import RecordNavigation from '../components/navigation/RecordNavigation';
 import { Badge } from '../components/ui';
 import { ApiErrorState, PageLoading, ResourceNotFound } from '../components/common/StateViews';
 import ErrorBoundary from '../components/common/ErrorBoundary';
@@ -53,7 +55,7 @@ export default function AnalysisLayout() {
   const isActive = analysis.status === 'QUEUED' || analysis.status === 'RUNNING';
 
   return (
-    <div className="nested-shell">
+    <div className="nested-shell"><ResearchWorkflow current="analysis" caseId={profileQuery.data?.caseId||analysis.caseId} profileId={profileId} analysisId={analysisId}/>
       <div className="context-bar panel">
         <div className="context-bar-main">
           <span className="feature-icon">
@@ -62,7 +64,7 @@ export default function AnalysisLayout() {
           <div>
             <div className="context-meta-row">
               <strong>Analysis</strong>
-              <code>{analysis.analysisId}</code>
+              <code title={analysis.analysisId}>Run {analysis.analysisId.slice(-8)}</code>
               <Badge tone={toneForStatus(analysis.status)}>{analysis.status}</Badge>
               {typeof analysis.successfulCoverage === 'number' && (
                 <Badge tone="neutral">Coverage {Math.round(analysis.successfulCoverage * 100)}%</Badge>
@@ -75,31 +77,37 @@ export default function AnalysisLayout() {
               <div className="context-parent">
                 <Dna size={13} />
                 <Link to={`/app/profiles/${profileId}`}>
-                  Profile {profileId}
-                  {profileQuery.data ? ` (${profileQuery.data.mutationCount} mutations)` : ''}
+                  Back to profile
+                  {profileQuery.data ? ` · ${profileQuery.data.mutationCount} mutations` : ''}
                 </Link>
               </div>
             )}
           </div>
         </div>
 
-        <nav className="subnav" aria-label="Analysis sections">
-          <NavLink to={`/app/analyses/${analysisId}`} end>
-            Overview
-          </NavLink>
-          <NavLink to={`/app/analyses/${analysisId}/evidence`}>Clinical Evidence</NavLink>
-          <NavLink to={`/app/analyses/${analysisId}/cohorts`}>Cohort Comparison</NavLink>
-          <NavLink to={`/app/analyses/${analysisId}/signatures`}>Signatures</NavLink>
-          <NavLink to={`/app/analyses/${analysisId}/pathways`}>Pathways</NavLink>
-          <NavLink to={`/app/analyses/${analysisId}/evolution`}>Evolution</NavLink>
-          <NavLink to={`/app/analyses/${analysisId}/resistance`}>Resistance</NavLink>
-          <NavLink to={`/app/analyses/${analysisId}/simulator`}>Simulator</NavLink>
-          <NavLink to={`/app/analyses/${analysisId}/digital-twin`}>Digital Twin</NavLink>
-          <NavLink to={`/app/analyses/${analysisId}/knowledge-graph`}>Knowledge Graph</NavLink>
-          <NavLink to={`/app/analyses/${analysisId}/predictions`}>Predictions</NavLink>
-          <NavLink to={`/app/analyses/${analysisId}/counterfactuals`}>Counterfactuals</NavLink>
-          <NavLink to={`/app/analyses/${analysisId}/report`}>Report</NavLink>
-        </nav>
+        <RecordNavigation label="Analysis sections" primary={[
+          {label:'Overview',to:`/app/analyses/${analysisId}`},
+          {label:'Clinical Evidence',to:`/app/analyses/${analysisId}/evidence`},
+          {label:'Digital Twin',to:`/app/analyses/${analysisId}/digital-twin`},
+          {label:'Report',to:`/app/analyses/${analysisId}/report`},
+        ]} groups={[
+          {label:'Biological context',items:[
+            {label:'Mutational Signatures',to:`/app/analyses/${analysisId}/signatures`},
+            {label:'Pathway Intelligence',to:`/app/analyses/${analysisId}/pathways`},
+            {label:'Knowledge Graph',to:`/app/analyses/${analysisId}/knowledge-graph`},
+          ]},
+          {label:'Compare and predict',items:[
+            {label:'Cohort Comparison',to:`/app/analyses/${analysisId}/cohorts`},
+            {label:'Predictive ML',to:`/app/analyses/${analysisId}/predictions`},
+            {label:'Counterfactual Analysis',to:`/app/analyses/${analysisId}/counterfactuals`},
+          ]},
+          {label:'Tumour research',items:[
+            {label:'Tumour Evolution',to:`/app/analyses/${analysisId}/evolution`},
+            {label:'Resistance Radar',to:`/app/analyses/${analysisId}/resistance`},
+            {label:'Simulation Laboratory',to:`/app/analyses/${analysisId}/simulator`},
+          ]},
+        ]}/>
+
       </div>
 
       <ErrorBoundary>
