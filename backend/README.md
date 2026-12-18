@@ -30,3 +30,7 @@ Healthy response: HTTP 200, `success: true`, data with status `ok`, database `co
 The app has Helmet, CORS, 1 MiB JSON/form parsing, Pino safe request logging and standard JSON errors. CORS remains permissive for development. No bodies, URLs, headers, raw exception details or genomic records belong in logs. Morgan remains installed from the initial scaffold but Pino replaces its middleware.
 
 See [architecture](../docs/ARCHITECTURE.md), [ownership](../docs/TEAM_OWNERSHIP.md), [API contracts](../docs/API_CONTRACTS.md), and [shared schema guide](../contracts/README.md). Root contracts must be shipped with the backend; deployment packaging is outside Phase 0. No production database models, file ingestion, ML implementations, background workers or biological integrations are included.
+
+## Phase 1 ingestion
+
+Stateless inspect and normalize endpoints now support MAF/VCF/VCF.GZ plus supplementary CN CSV/TSV. See [ingestion guide](../docs/INGESTION.md). Run `npm run benchmark:ingestion` for synthetic performance checks. The test command runs Vitest foundation/ingestion tests and the existing biological contract suite under its original Node test runner.

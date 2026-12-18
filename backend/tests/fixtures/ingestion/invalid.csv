@@ -1,0 +1,2 @@
+sample_id,chromosome,start_position,end_position,total_copy_number,minor_copy_number,major_copy_number,genome_build
+SYNTHETIC_T,1,100,1,-1,1,1,hg38
