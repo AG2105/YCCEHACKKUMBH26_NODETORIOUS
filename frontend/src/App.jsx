@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from './features/auth/useAuth';
+import { ViewModeProvider } from './features/viewMode/ViewModeContext';
 import PublicLayout from './layouts/PublicLayout';
 import { PageLoading } from './components/common/StateViews';
 
@@ -50,7 +51,8 @@ function Protected({ children }) {
 
 export default function App() {
   return (
-    <Suspense fallback={<PageLoading message="Loading workspace view…" />}>
+    <ViewModeProvider>
+      <Suspense fallback={<PageLoading message="Loading workspace view…" />}>
       <Routes>
         <Route path="/twin-demo" element={<Twin demo />} />
         <Route element={<PublicLayout />}>
@@ -118,5 +120,6 @@ export default function App() {
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </Suspense>
+    </ViewModeProvider>
   );
 }

@@ -8,6 +8,7 @@ const userSchema = new mongoose.Schema(
     passwordHash: { type: String, default: null },
     googleId: { type: String, default: null, index: true },
     provider: { type: String, enum: ['local', 'google', 'both'], default: 'local' },
+    role: { type: String, enum: ['patient', 'doctor'], default: 'patient', required: true },
   },
   { timestamps: true }
 );
