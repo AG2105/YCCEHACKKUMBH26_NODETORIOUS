@@ -28,6 +28,7 @@ import {
 import { Brand } from '../components/ui';
 import ErrorBoundary from '../components/common/ErrorBoundary';
 import { useAuth } from '../features/auth/useAuth';
+import { useViewMode } from '../features/viewMode/useViewMode';
 import { useCapabilitiesQuery } from '../lib/query/hooks';
 import { resolveModuleCapability } from '../features/capabilities/capabilityRegistry';
 
@@ -85,6 +86,7 @@ function buildBreadcrumbs(pathname, params) {
 
 export default function WorkspaceLayout() {
   const { user, logout } = useAuth();
+  const { isPatientMode, canSwitchMode, setViewMode } = useViewMode();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const location = useLocation();
@@ -180,38 +182,53 @@ export default function WorkspaceLayout() {
             </NavLink>
           </nav>
 
-          <span className="sidebar-caption">REFERENCE LIBRARIES</span>
-          <nav aria-label="Reference libraries">
-            <NavLink to="/app/cohorts" onClick={closeMobile}><Database size={17}/><span className="nav-label">Cancer cohorts</span></NavLink>
-            <NavLink to="/app/drugs" onClick={closeMobile}><FlaskConical size={17}/><span className="nav-label">Drug intelligence</span></NavLink>
-          </nav>
+          {isPatientMode ? (
+            <>
+              <span className="sidebar-caption">PATIENT GUIDE</span>
+              <nav aria-label="Patient guide navigation">
+                {renderAnalysisLink('', 'Plain-Language Summary', BookOpen, { checkCapability: false })}
+                {renderProfileLink('proteins', 'Protein Region', SlidersHorizontal)}
+                {renderAnalysisLink('report', 'Printable Summary', FileBarChart2, { checkCapability: false })}
+              </nav>
+            </>
+          ) : (
+            <>
+              <span className="sidebar-caption">REFERENCE LIBRARIES</span>
+              <nav aria-label="Reference libraries">
+                <NavLink to="/app/cohorts" onClick={closeMobile}><Database size={17}/><span className="nav-label">Cancer cohorts</span></NavLink>
+                <NavLink to="/app/drugs" onClick={closeMobile}><FlaskConical size={17}/><span className="nav-label">Drug intelligence</span></NavLink>
+              </nav>
 
-          <span className="sidebar-caption">GENOMIC EXPLORATION</span>
-          <nav aria-label="Genomic exploration navigation">
-            {renderProfileLink('', 'Profile Overview', Dna)}
-            {renderProfileLink('mutations', 'Mutation Explorer', Microscope)}
-            {renderProfileLink('quality', 'Data Quality', FileCheck2)}
-            {renderProfileLink('genome', 'Genome Browser', Activity)}
-            {renderProfileLink('proteins', 'Protein Explorer', SlidersHorizontal)}
-          </nav>
+              <span className="sidebar-caption">GENOMIC EXPLORATION</span>
+              <nav aria-label="Genomic exploration navigation">
+                {renderProfileLink('', 'Profile Overview', Dna)}
+                {renderProfileLink('mutations', 'Mutation Explorer', Microscope)}
+                {renderProfileLink('quality', 'Data Quality', FileCheck2)}
+                {renderProfileLink('genome', 'Genome Browser', Activity)}
+                {renderProfileLink('proteins', 'Protein Explorer', SlidersHorizontal)}
+              </nav>
 
-          <span className="sidebar-caption">ANALYTICS</span>
-          <nav aria-label="Analytics navigation">
-            {renderAnalysisLink('', 'Analysis Overview', BarChart3, { checkCapability: false })}
-            {renderAnalysisLink('signatures', 'Mutational Signatures', Activity)}
-            {renderAnalysisLink('pathways', 'Pathway Intelligence', Network)}
-            {renderAnalysisLink('evolution', 'Tumour Evolution', GitBranch)}
-            {renderAnalysisLink('resistance', 'Resistance Radar', Radar)}
-          </nav>
+              <span className="sidebar-caption">ANALYTICS</span>
+              <nav aria-label="Analytics navigation">
+                {renderAnalysisLink('', 'Analysis Overview', BarChart3, { checkCapability: false })}
+                {renderAnalysisLink('signatures', 'Mutational Signatures', Activity)}
+                {renderAnalysisLink('pathways', 'Pathway Intelligence', Network)}
+                {renderAnalysisLink('evolution', 'Tumour Evolution', GitBranch)}
+                {renderAnalysisLink('resistance', 'Resistance Radar', Radar)}
+                {renderAnalysisLink('predictions', 'Predictive ML', Activity)}
+              </nav>
 
-          <span className="sidebar-caption">RESEARCH LAB</span>
-          <nav aria-label="Research lab navigation">
-            {renderAnalysisLink('simulator', 'Simulation Laboratory', FlaskConical)}
-            {renderAnalysisLink('knowledge-graph', 'Knowledge Graph', Network)}
-            {renderAnalysisLink('evidence', 'Clinical Evidence', BookOpen)}
-            {renderAnalysisLink('cohorts', 'Cohort Comparison', Database)}
-            {renderAnalysisLink('report', 'Research Report', FileBarChart2, { checkCapability: false })}
-          </nav>
+              <span className="sidebar-caption">RESEARCH LAB</span>
+              <nav aria-label="Research lab navigation">
+                {renderAnalysisLink('simulator', 'Simulation Laboratory', FlaskConical)}
+                {renderAnalysisLink('knowledge-graph', 'Knowledge Graph', Network)}
+                {renderAnalysisLink('evidence', 'Clinical Evidence', BookOpen)}
+                {renderAnalysisLink('cohorts', 'Cohort Comparison', Database)}
+                {renderAnalysisLink('counterfactuals', 'Counterfactuals', SlidersHorizontal)}
+                {renderAnalysisLink('report', 'Research Report', FileBarChart2, { checkCapability: false })}
+              </nav>
+            </>
+          )}
 
           <span className="sidebar-caption">ACCOUNT</span>
           <nav aria-label="Account navigation">
@@ -277,8 +294,53 @@ export default function WorkspaceLayout() {
             ))}
           </nav>
 
+          {canSwitchMode ? (
+            <div
+              role="group"
+              aria-label="Workspace view mode"
+              style={{ display: 'inline-flex', gap: 4, border: '1px solid var(--border, #d8e1db)', borderRadius: 999, padding: 2 }}
+            >
+              <button
+                type="button"
+                onClick={() => setViewMode('clinician')}
+                style={{
+                  border: 'none',
+                  borderRadius: 999,
+                  padding: '4px 10px',
+                  fontSize: 12,
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  background: !isPatientMode ? '#284e3a' : 'transparent',
+                  color: !isPatientMode ? '#ffffff' : 'inherit',
+                }}
+              >
+                Doctor / Research
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('patient')}
+                style={{
+                  border: 'none',
+                  borderRadius: 999,
+                  padding: '4px 10px',
+                  fontSize: 12,
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  background: isPatientMode ? '#284e3a' : 'transparent',
+                  color: isPatientMode ? '#ffffff' : 'inherit',
+                }}
+              >
+                Patient Guide
+              </button>
+            </div>
+          ) : (
+            <span className={`badge ${isPatientMode ? 'badge-amber' : 'badge-green'}`}>
+              {isPatientMode ? 'Patient Account' : 'Doctor / Research'}
+            </span>
+          )}
+
           <span className="environment-label">
-            <span className="live-dot" /> RESEARCH USE ONLY
+            <span className="live-dot" /> {isPatientMode ? 'EDUCATIONAL GUIDE' : 'RESEARCH USE ONLY'}
           </span>
 
           <Link to="/app/settings" className="header-avatar" title="Account & capabilities">

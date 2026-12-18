@@ -227,10 +227,19 @@ export default function Auth({ register = false }) {
 
           <form className="helixa-auth-form" onSubmit={submit}>
             {register && (
-              <label>
-                Full name
-                <input name="name" autoComplete="name" required maxLength={120} placeholder="Your name" />
-              </label>
+              <>
+                <label>
+                  Full name
+                  <input name="name" autoComplete="name" required maxLength={120} placeholder="Your name" />
+                </label>
+                <label>
+                  Account type
+                  <select name="role" defaultValue="patient">
+                    <option value="patient">Patient / Everyday Guide</option>
+                    <option value="doctor">Doctor / Researcher</option>
+                  </select>
+                </label>
+              </>
             )}
             <label>
               Email address
