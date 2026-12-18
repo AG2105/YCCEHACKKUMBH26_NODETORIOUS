@@ -1,0 +1,27 @@
+{
+  "synthetic": true,
+  "verifiedAgainstLiveAPI": true,
+  "requestsPassed": 6,
+  "expectedCCF": [
+    0.9,
+    0.2
+  ],
+  "expectedExclusiveFractions": [
+    0.7,
+    0.2
+  ],
+  "expectedAssayRatios": [
+    0.5,
+    1
+  ],
+  "expectedFinalPopulations": [
+    0.7,
+    0.4
+  ],
+  "expectedFinalBurden": 1.1,
+  "missingPurityHTTP": 503,
+  "notes": [
+    "UUIDs, timestamps and numerical rounding may vary",
+    "All measurements and evidence are synthetic demo data"
+  ]
+}

@@ -146,6 +146,7 @@ def simulate(request: dict[str, Any]) -> dict[str, Any]:
             "Additive therapy kill rates with caller-selected exponential or logistic growth",
             "Optional explicit transition rates and carrying capacity are hypothetical inputs",
             "No pharmacokinetics or genotype-to-rate prediction",
+            "Total burden sums modeled populations only; omitted populations are excluded",
         ],
         "warnings": [{"code": "HYPOTHETICAL_PARAMETERS",
                       "message": "Trajectories are conditional simulations, not drug claims"}],

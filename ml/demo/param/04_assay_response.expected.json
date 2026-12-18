@@ -1,0 +1,59 @@
+{
+  "schemaVersion": "1.0.0",
+  "analysisId": "synthetic-a1",
+  "relationships": [
+    {
+      "cloneId": "clone-1",
+      "drugId": "synthetic:agent",
+      "status": "SUPPORTED",
+      "score": 0.5,
+      "metricDefinition": "Paired geometric mean treated/control population ratio at 2 days; assay measurement, not resistance probability",
+      "uncertainty": {
+        "method": "Paired log-ratio Student-t replicate interval",
+        "lower": 0.5,
+        "upper": 0.5,
+        "confidenceLevel": 0.95,
+        "notes": [
+          "Conditional on supplied paired assay observations",
+          "No clinical response probability inferred"
+        ]
+      },
+      "supportingEvidenceIds": [
+        "synthetic-assay-0"
+      ]
+    },
+    {
+      "cloneId": "clone-2",
+      "drugId": "synthetic:agent",
+      "status": "SUPPORTED",
+      "score": 1.0,
+      "metricDefinition": "Paired geometric mean treated/control population ratio at 2 days; assay measurement, not resistance probability",
+      "uncertainty": {
+        "method": "Paired log-ratio Student-t replicate interval",
+        "lower": 1.0,
+        "upper": 1.0,
+        "confidenceLevel": 0.95,
+        "notes": [
+          "Conditional on supplied paired assay observations",
+          "No clinical response probability inferred"
+        ]
+      },
+      "supportingEvidenceIds": [
+        "synthetic-assay-1"
+      ]
+    }
+  ],
+  "modelVersion": "paired-assay-ratio-v1",
+  "assumptions": [
+    "Only caller-supplied quantitative assays are summarized",
+    "No sensitivity or resistance inferred from narrative evidence",
+    "Assay source data are caller supplied and not independently verified",
+    "Measured population ratios are not clinical resistance probabilities"
+  ],
+  "warnings": [
+    {
+      "code": "ASSAY_SCOPE",
+      "message": "Absent measurements or unmatched context have null scores"
+    }
+  ]
+}
