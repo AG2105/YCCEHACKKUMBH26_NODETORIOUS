@@ -103,6 +103,8 @@ export function resolveModuleCapability(moduleOrRouteKey, { capabilities, isErro
     return { state: 'available', reason: 'Consolidated JSON report supported.', module: null };
   }
 
+  const unavailableReason = capabilities.unavailable?.[moduleId];
+
   if (moduleId === 'counterfactuals') {
     if (unavailableReason) {
       return { state: 'unavailable', reason: unavailableReason, module: null };
@@ -117,7 +119,6 @@ export function resolveModuleCapability(moduleOrRouteKey, { capabilities, isErro
   }
 
   const descriptor = capabilities.modules?.find(m => m.id === moduleId) || null;
-  const unavailableReason = capabilities.unavailable?.[moduleId];
 
   if (descriptor?.available) {
     return { state: 'available', reason: descriptor.description || 'Available', module: descriptor };

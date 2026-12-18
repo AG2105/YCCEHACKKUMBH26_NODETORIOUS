@@ -31,7 +31,7 @@ async function mockApi(page,{hasCase=false,hasProfile=false,partial=false,cohort
 }
 async function signIn(page){await page.goto('/login',{waitUntil:'domcontentloaded'});await page.getByLabel('Email address').fill(user.email);await page.getByLabel('Password',{exact:true}).fill('SyntheticPass123!');await page.getByRole('button',{name:'Sign in',exact:true}).click();await expect(page).toHaveURL(/\/(app|workspace)/);if(!page.url().includes('/workspace')){await page.goto('/workspace',{waitUntil:'domcontentloaded'});await expect(page).toHaveURL(/workspace/);}}
 test('landing page and mobile layout render without overflow',async({page})=>{
-  const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('/',{waitUntil:'domcontentloaded'});await expect(page.getByRole('heading',{level:1})).toContainText('Every mutation.');await expect(page.getByRole('link',{name:'Start exploring'})).toBeVisible();await page.screenshot({path:'/private/tmp/helix-landing-desktop.png',fullPage:true,animations:'disabled'});await page.setViewportSize({width:390,height:844});await page.screenshot({path:'/private/tmp/helix-landing-mobile.png',fullPage:true,animations:'disabled'});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);expect(errors).toEqual([]);
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.setViewportSize({width:1632,height:1000});await page.goto('/',{waitUntil:'domcontentloaded'});await expect(page.getByRole('heading',{level:1})).toContainText('Transform DNAInto Discoveries');await expect(page.getByRole('link',{name:'Get Started'})).toBeVisible();await page.evaluate(async()=>{await Promise.all([...document.images].map(image=>{image.loading='eager';return image.decode();}));});await page.screenshot({path:'/private/tmp/helix-landing-desktop.png',fullPage:true,animations:'disabled'});await page.setViewportSize({width:390,height:844});await page.screenshot({path:'/private/tmp/helix-landing-mobile.png',fullPage:true,animations:'disabled'});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);expect(errors).toEqual([]);
 });
 test('protects workspace and supports real form contract, refresh, sign out',async({page})=>{
   await mockApi(page);await page.goto('/workspace',{waitUntil:'domcontentloaded'});await expect(page).toHaveURL(/login/);await signIn(page);await expect(page.getByText('A clean slate for your next discovery')).toBeVisible();await page.reload();await expect(page.getByRole('heading',{name:'Your research, connected.'})).toBeVisible();await page.getByRole('button',{name:'Sign out'}).click();await expect(page).toHaveURL(/login/);
@@ -171,4 +171,23 @@ test('latest launch screen includes the cohort module in its submitted execution
  const launch=page.waitForRequest(r=>r.method()==='POST'&&r.url().endsWith('/analyses'));
  await page.getByRole('button',{name:'Launch analysis',exact:false}).click();
  expect((await launch).postDataJSON().modules).toEqual(['clinicalEvidence','cohortComparison']);
+});
+
+test('Helixa landing navigation, mobile menu, and research entry use real routes',async({page})=>{
+ await page.goto('/',{waitUntil:'domcontentloaded'});
+ await page.getByRole('navigation',{name:'Main navigation'}).getByRole('link',{name:'Support',exact:true}).click();
+ await expect(page.locator('#contact')).toBeInViewport();
+ await page.getByLabel('Stay Connected',{exact:true}).fill('researcher@example.org');
+ await page.getByLabel('Stay Connected',{exact:true}).press('Enter');
+ await expect(page.getByRole('status')).toContainText('Newsletter sign-ups are coming soon');
+ await page.goto('/',{waitUntil:'domcontentloaded'});await page.setViewportSize({width:390,height:844});
+ await page.getByRole('button',{name:'Open menu',exact:true}).click();
+ await page.getByRole('navigation',{name:'Main navigation'}).getByRole('link',{name:'Features',exact:true}).click();
+ await expect(page.locator('#services')).toBeInViewport();
+ await expect(page.getByRole('button',{name:'Open menu',exact:true})).toBeVisible();
+ await page.goto('/',{waitUntil:'domcontentloaded'});
+ await page.getByLabel('Search genomic research').fill('TP53');
+ await page.getByLabel('Research category').selectOption('Drug intelligence');
+ await page.getByRole('button',{name:'Explore research',exact:true}).click();
+ await expect(page).toHaveURL(/\/login$/);
 });
