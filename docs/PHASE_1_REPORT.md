@@ -77,3 +77,7 @@ Use the curl/JSON extraction commands in INGESTION.md to create profile.json, th
 - Nisarg: inspect cancer type and molecular/protein annotation coverage before evidence mapping. No clinical assertions are generated.
 
 Pallav can reuse inspectMutationFile, normalizeMutationFile, parseCopyNumberFile, buildMutationProfile, generateQualityReport and evaluateModuleReadiness for future orchestration after approval. Stop here: database persistence and Phase 2 remain unimplemented.
+
+## Integration before push
+
+Merged the latest teammate annotation, reference-network and ML work without content conflicts. The biological contract suite was converted upstream from node:test to Vitest, so the Phase 1 runner exclusion and extra Node invocation were removed. No teammate tests were edited; all suites now use Vitest. The earlier test counts above describe Phase 1 before this merge.

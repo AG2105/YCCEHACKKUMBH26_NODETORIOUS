@@ -33,4 +33,4 @@ See [architecture](../docs/ARCHITECTURE.md), [ownership](../docs/TEAM_OWNERSHIP.
 
 ## Phase 1 ingestion
 
-Stateless inspect and normalize endpoints now support MAF/VCF/VCF.GZ plus supplementary CN CSV/TSV. See [ingestion guide](../docs/INGESTION.md). Run `npm run benchmark:ingestion` for synthetic performance checks. The test command runs Vitest foundation/ingestion tests and the existing biological contract suite under its original Node test runner.
+Stateless inspect and normalize endpoints now support MAF/VCF/VCF.GZ plus supplementary CN CSV/TSV. See [ingestion guide](../docs/INGESTION.md). Run `npm run benchmark:ingestion` for synthetic performance checks. The test command runs all backend suites with Vitest, including the biological contract suite converted by its owner.
