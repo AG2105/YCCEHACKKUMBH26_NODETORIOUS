@@ -31,7 +31,12 @@ export function parseArticles(xml) {
     const abstract = array(article.Abstract?.AbstractText).map(part => ({
       label: part?.['@Label'] || null, text: text(part),
     })).filter(part => part.text);
+    const notices = array(citation.CommentsCorrectionsList?.CommentsCorrections).filter(c => ['RetractionIn', 'ExpressionOfConcernIn', 'ErratumIn', 'CorrectedandRepublishedIn', 'RetractedandRepublishedIn'].includes(c?.['@RefType'])).map(c => {
+      const noticePmid = text(c.PMID);
+      return { type: c['@RefType'], pmid: /^\d+$/.test(noticePmid) ? noticePmid : null, url: /^\d+$/.test(noticePmid) ? `https://pubmed.ncbi.nlm.nih.gov/${noticePmid}/` : null };
+    });
     return {
+      integrity: { checked: true, notices },
       pmid, title: text(article.ArticleTitle), journal: text(article.Journal?.Title),
       publicationDate: [text(date?.Year), text(date?.Month), text(date?.Day)].filter(Boolean).join('-') || text(date?.MedlineDate) || null,
       authors: array(article.AuthorList?.Author).slice(0, 20).map(a => text(a.CollectiveName) || [text(a.ForeName), text(a.LastName)].filter(Boolean).join(' ')),

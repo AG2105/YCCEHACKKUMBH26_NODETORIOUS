@@ -1,3 +1,4 @@
+import { assessEvidenceConfidence } from './literature.confidence.js';
 import { createHash } from 'node:crypto';
 
 const segmenter = new Intl.Segmenter('en', { granularity: 'sentence' });
@@ -24,7 +25,10 @@ export function summarizePaper(paper, context = {}) {
   const mention = (label, value, alternatives = []) => {
     if (!value) return { label, searchedTerm: null, status: 'not_specified', citationIds: [] };
     const terms = [value, ...alternatives].map(s => s.toLowerCase());
-    const match = passages.find(p => terms.some(term => p.quote.toLowerCase().includes(term)));
+    const match = passages.find(p => terms.some(term => {
+      const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      return new RegExp(`(^|[^a-z0-9_-])${escaped}($|[^a-z0-9_-])`, 'i').test(p.quote);
+    }));
     return { label, searchedTerm: value, status: match ? 'mentioned_in_abstract' : 'not_verified_in_abstract', citationIds: match ? [match.id] : [] };
   };
   const contextChecks = [mention('Gene', context.gene), mention('Protein change', context.proteinChange, context.proteinChange ? [context.proteinChange.replace(/^p\./, '')] : []), mention('Cancer', context.cancerType)];
@@ -45,6 +49,9 @@ export function summarizePaper(paper, context = {}) {
 export function withLiteratureSummaries(report) {
   if (!report) return null;
   return { ...report, summaryVersion: 'extractive-1', results: (report.results || []).map(group => ({
-    ...group, papers: (group.papers || []).map(paper => ({ ...paper, summary: summarizePaper(paper, group) })),
+    ...group, papers: (group.papers || []).map(paper => {
+      const summary = summarizePaper(paper, group);
+      return { ...paper, summary, confidence: assessEvidenceConfidence(paper, summary) };
+    }),
   })) };
 }

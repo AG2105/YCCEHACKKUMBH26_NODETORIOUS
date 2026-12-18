@@ -7,6 +7,14 @@ report.results[0].papers[0].summary = {
   contextChecks: [{ label: 'Gene', searchedTerm: 'EGFR', status: 'not_verified_in_abstract', citationIds: [] }],
   passages: [{ id: 'pmid-123-abstract-1-1', pmid: '123', section: 'RESULTS', quote: 'Synthetic abstract for interface testing.', sourceUrl: 'https://pubmed.ncbi.nlm.nih.gov/123/' }], limitations: ['Selected excerpts only.'],
 };
+report.results[0].papers[0].confidence = {
+  version: 'evidence-confidence-1', overall: { code: 'context_review', label: 'Context review required' },
+  context: { matched: 0, required: 3, provided: 1, checks: [{ label: 'Gene', term: 'EGFR', status: 'not_verified', citationIds: [] }], explanation: 'Counts cited term checks.' },
+  study: { types: ['Clinical Trial'], explanation: 'Metadata only.' },
+  integrity: { status: 'not_fully_checked', explanation: 'Refresh metadata.', notices: [], sourceUrl: 'https://pubmed.ncbi.nlm.nih.gov/123/' },
+  consistency: { status: 'not_assessed', explanation: 'Independent studies have not been compared.' },
+  limitations: ['Not a probability of truth.'],
+};
 test('PubMed search shows abstracts and retains saved results after a failed refresh', async ({ page }) => {
   let saved = null, calls = 0;
   await page.addInitScript(() => sessionStorage.setItem('helix.session', 'synthetic-token'));
@@ -36,6 +44,9 @@ test('PubMed search shows abstracts and retains saved results after a failed ref
   await expect(page.getByRole('link', { name: 'Synthetic lung cancer research' })).toHaveAttribute('href', 'https://pubmed.ncbi.nlm.nih.gov/123/');
   await page.getByText('Read published abstract').click();
   await expect(page.getByRole('heading', { name: 'Source-backed summary' })).toBeVisible();
+  await expect(page.getByText('Context coverage: 0/3 checks verified')).toBeVisible();
+  await page.getByText('How this assessment works').click();
+  await expect(page.getByText('Not a probability of truth.')).toBeVisible();
   await page.getByRole('link', { name: 'Supporting passage for Reported findings' }).click();
   await expect(page).toHaveURL(/#pubmed-0-pmid-123-abstract-1-1$/);
   await page.getByRole('button', { name: 'Refresh PubMed' }).click();

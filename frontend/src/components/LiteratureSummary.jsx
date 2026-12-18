@@ -1,9 +1,11 @@
+import EvidenceConfidence from './EvidenceConfidence';
 import { SourceLink } from './ui';
 export default function LiteratureSummary({ paper, prefix = 'paper' }) {
   const summary = paper.summary;
   if (!summary) return <p>Refresh the PubMed results to generate a source-backed summary.</p>;
   const target = id => `${prefix}-${id}`;
   return <section className="literature-summary" aria-label="Source-backed paper summary">
+    <EvidenceConfidence assessment={paper.confidence} passageTarget={target} />
     <h4>Source-backed summary</h4>
     <p className="table-note">Selected abstract excerpts · {summary.version}. Source wording is preserved.</p>
     {summary.status === 'abstract_unavailable' && <p>No abstract is available; study details and findings cannot be summarized.</p>}

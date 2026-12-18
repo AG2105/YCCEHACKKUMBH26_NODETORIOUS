@@ -59,6 +59,18 @@ export function oncologyReportLines(payload) {
         add(`PMID ${paper.pmid}: ${paper.title}`);
         add(`${paper.journal || ''} | ${paper.publicationDate || 'Date unknown'} | ${rows(paper.publicationTypes).join(', ')}`);
         if (paper.retracted) add('RETRACTED PUBLICATION - do not treat as supporting evidence.');
+        const confidence = paper.confidence;
+        if (confidence) {
+          add(`Evidence confidence: ${confidence.overall.label} [${confidence.version}]`);
+          add(`Context coverage: ${confidence.context.matched}/${confidence.context.required} checks verified; ${confidence.context.provided} terms supplied. Not a truth percentage.`);
+          add(`Study type: ${confidence.study.types.join(', ') || 'not identified from metadata'}`);
+          add(confidence.study.explanation);
+          add(confidence.context.explanation);
+          add(`Integrity: ${confidence.integrity.status} - ${confidence.integrity.explanation}`, confidence.integrity.sourceUrl);
+          confidence.integrity.notices.forEach(n => add(`Notice: ${n.type} PMID ${n.pmid || 'not supplied'}`, n.url));
+          add(`Consistency: ${confidence.consistency.explanation}`);
+          confidence.limitations.forEach(note => add(note));
+        }
         const summary = paper.summary;
         if (!summary || summary.status === 'abstract_unavailable') add('No abstract summary is available.');
         for (const claim of summary?.claims || []) {

@@ -59,3 +59,6 @@
 .supporting-passages blockquote { margin: 14px 0; padding: 12px 16px; border-left: 3px solid #298cf5; background: white; scroll-margin-top: 100px; }
 .supporting-passages blockquote:target { outline: 2px solid #298cf5; }
 .supporting-passages footer { color: #597494; font-size: .85rem; }
+
+.evidence-confidence { padding: 16px; margin-bottom: 18px; border: 1px solid #d5e4f5; border-radius: 10px; background: white; }
+.evidence-confidence h4 { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
