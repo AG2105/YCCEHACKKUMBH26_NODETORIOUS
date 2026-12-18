@@ -1,3 +1,4 @@
+import { reportSupplements } from './report.supplements.js';
 import { Buffer } from 'node:buffer';
 import { caseService } from '../cases/cases.service.js';
 import { assertInput } from '../profiles/persistence.errors.js';
@@ -14,14 +15,15 @@ export function reportRoutes(service) {
   if(req.query.download==='true')res.attachment('research-analysis.json');
   const run=await service.get(req.params.analysisId),header=await service.profiles.ready(run.profileId);
   const simulationSlot=run.slots.find(s=>s.moduleId==='simulation'&&s.status==='COMPLETED');
-  const payload={result,case:await caseService(service.persistence).getCase(run.caseId),readiness:header.readiness,runStatus:run.status,moduleStates:(await summary(service,req.params.analysisId)).modules,researchOnly:true,simulation:simulationSlot?await service.readArtifact(simulationSlot.artifactId):null,simulationUrl:`/api/v1/analyses/${req.params.analysisId}/results/simulation`};
+  const payload={...await reportSupplements(service,run),result,case:await caseService(service.persistence).getCase(run.caseId),readiness:header.readiness,runStatus:run.status,moduleStates:(await summary(service,req.params.analysisId)).modules,researchOnly:true,simulation:simulationSlot?await service.readArtifact(simulationSlot.artifactId):null,simulationUrl:`/api/v1/analyses/${req.params.analysisId}/results/simulation`};
   assertInput(Buffer.byteLength(JSON.stringify(payload))<=33554432,'Report exceeds limit; retrieve individual results',413,'UNSUPPORTED_INPUT');
   sendSuccess(req,res,payload);
  });
  router.get('/analyses/:analysisId/report/pdf',async(req,res)=>{
   const result=await consolidate(service,req.params.analysisId);
   const run=await service.get(req.params.analysisId);
-  const payload={result,case:await caseService(service.persistence).getCase(run.caseId),runStatus:run.status,moduleStates:(await summary(service,req.params.analysisId)).modules};
+  const payload={...await reportSupplements(service,run),result,case:await caseService(service.persistence).getCase(run.caseId),runStatus:run.status,moduleStates:(await summary(service,req.params.analysisId)).modules};
+  assertInput(Buffer.byteLength(JSON.stringify(payload))<=33554432,'Report exceeds limit; retrieve individual results',413,'UNSUPPORTED_INPUT');
   const pdfBuffer=buildOncologyReportPdf(payload);
   res.setHeader('Content-Type','application/pdf');
   res.setHeader('Content-Disposition',`attachment; filename="oncology-board-report-${req.params.analysisId}.pdf"`);

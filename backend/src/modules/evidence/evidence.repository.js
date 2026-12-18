@@ -6,7 +6,7 @@ import { snapshotSchema } from './evidence.schema.js';
 
 export class EvidenceRepository {
   constructor({ client = new CivicClient(), snapshot = null,
-    offline = process.env.CIVIC_OFFLINE === 'true', ttlMs = 3600000, maxEntries = 100 } = {}) {
+    offline = process.env.CIVIC_OFFLINE === 'true', ttlMs = 3600000, maxEntries = 1000 } = {}) {
     Object.assign(this, { client, offline, ttlMs, maxEntries });
     this.snapshot = snapshot ? snapshotSchema.parse(snapshot) : null;
     this.cache = new Map();

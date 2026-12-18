@@ -73,9 +73,9 @@ export const MODULE_ROUTE_META = {
   },
   literature: {
     moduleId: 'literature',
-    label: 'Scientific Literature',
-    implementedInFrontend: false,
-    phase: 'Deferred',
+    label: 'PubMed Literature',
+    implementedInFrontend: true,
+    phase: 'Integrated',
   },
 };
 
@@ -104,6 +104,10 @@ export function resolveModuleCapability(moduleOrRouteKey, { capabilities, isErro
   }
 
   const unavailableReason = capabilities.unavailable?.[moduleId];
+
+  if (moduleId === 'literature' && capabilities.availableWithPrerequisites?.literature) {
+    return { state: 'available', reason: capabilities.availableWithPrerequisites.literature, module: null };
+  }
 
   if (moduleId === 'counterfactuals') {
     if (unavailableReason) {

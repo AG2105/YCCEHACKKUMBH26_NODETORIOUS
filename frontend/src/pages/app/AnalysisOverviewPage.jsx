@@ -1,3 +1,4 @@
+import TumorResearchPanel from './TumorResearchPanel';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useOutletContext, useParams } from 'react-router-dom';
 import { Activity, ArrowRight, Check, RefreshCw, RotateCcw, XCircle } from 'lucide-react';
@@ -8,6 +9,7 @@ import PatientSummaryView from './PatientSummaryView';
 import { useCancelAnalysisMutation, useRetryAnalysisMutation } from '../../lib/query/hooks';
 
 const MODULE_TO_ROUTE = {
+  tumorResearch: 'signatures',
   clinicalEvidence: 'evidence',
   cohortComparison: 'cohorts',
   signatures: 'signatures',
@@ -186,6 +188,8 @@ export default function AnalysisOverviewPage() {
           </div>
         </dl>
       </section>
+
+      <TumorResearchPanel analysis={analysis} />
 
       <section className="panel cases-panel">
         <div className="panel-title">

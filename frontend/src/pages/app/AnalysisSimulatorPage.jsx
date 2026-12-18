@@ -193,7 +193,7 @@ function AdvancedSimulator() {
         name: 'Total tumour burden',
         x: simData.timePoints,
         y: simData.totalTumourBurden,
-        line: { dash: 'dot', width: 2.5, color: '#21334b' },
+        line: { dash: 'dot', width: 2.5, color: '#183c61' },
       });
     }
     return traces;

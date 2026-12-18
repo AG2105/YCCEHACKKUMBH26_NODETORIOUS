@@ -118,6 +118,11 @@ export const navigationGroups = [{
     module: 'cohortComparison',
     to: analysis('cohorts')
   }, {
+    label: 'PubMed Literature',
+    icon: BookOpen,
+    context: 'analysis',
+    to: analysis('literature')
+  }, {
     label: 'Knowledge Graph',
     visualiser: true,
     icon: Network,

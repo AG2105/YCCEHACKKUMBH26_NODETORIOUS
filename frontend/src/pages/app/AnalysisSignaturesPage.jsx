@@ -1,3 +1,4 @@
+import TumorResearchPanel from './TumorResearchPanel';
 import { useEffect, useMemo } from 'react';
 import { useOutletContext, useParams } from 'react-router-dom';
 import { Activity } from 'lucide-react';
@@ -52,7 +53,7 @@ export function SignatureResultView({ data, envelope }) {
         name: 'Reconstructed',
         x,
         y: sbs.map(channel => { const row = recon.find(item => item.channel === channel.channel); return row?.count ?? row?.proportion ?? null; }),
-        line: { color: '#21334b', width: 1.8 },
+        line: { color: '#183c61', width: 1.8 },
       });
     }
     return traces;
@@ -143,7 +144,7 @@ export function SignatureResultView({ data, envelope }) {
   );
 }
 
-export default function AnalysisSignaturesPage() {
+function CanonicalPage() {
   const { analysisId } = useParams();
   const { analysis } = useOutletContext() || {};
   const capQuery = useCapabilitiesQuery();
@@ -175,4 +176,10 @@ export default function AnalysisSignaturesPage() {
       {state.data && <SignatureResultView data={state.data} envelope={state.envelope} />}
     </ResultStateGate>
   );
+}
+
+export default function AnalysisSignaturesPage() {
+  const { analysis } = useOutletContext() || {};
+  const hasResearch = (analysis?.slots || analysis?.modules || []).some(slot => slot.moduleId === 'tumorResearch');
+  return hasResearch ? <TumorResearchPanel analysis={analysis} section="signatures" /> : <CanonicalPage />;
 }

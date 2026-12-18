@@ -1,17 +1,17 @@
 .cohort-comparison{padding:24px;margin-top:24px}
 .cohort-metrics,.cohort-group-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:18px 0}
-.cohort-metric{display:flex;flex-direction:column;gap:8px;padding:13px;border:1px solid #e1e8f1;border-radius:6px;background:#f8fafc}
-.cohort-metric>span{font-size:8px;letter-spacing:.7px;color:#76869b}
+.cohort-metric{display:flex;flex-direction:column;gap:8px;padding:13px;border:1px solid #e0e8f2;border-radius:6px;background:#f9fbfe}
+.cohort-metric>span{font-size:8px;letter-spacing:.7px;color:#7a8ea5}
 .cohort-metric>strong{font-size:17px;font-weight:500;color:#298ff0}
-.cohort-dataset{margin-top:20px;border:1px solid #e1e8f1;border-radius:7px;overflow:hidden}
-.cohort-dataset-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:15px;background:#f0f3f7}
+.cohort-dataset{margin-top:20px;border:1px solid #e0e8f2;border-radius:7px;overflow:hidden}
+.cohort-dataset-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:15px;background:#f5f8fc}
 .cohort-dataset-heading strong,.cohort-dataset-heading small{display:block}
-.cohort-dataset-heading strong{font-size:12px}
-.cohort-dataset-heading small{margin-top:5px;font-size:9px;color:#76869b}
-.cohort-group{border-top:1px solid #e1e8f1;padding:0 15px}
-.cohort-group summary{display:flex;align-items:center;gap:12px;min-height:48px;cursor:pointer;font-size:10px}
+.cohort-dataset-heading strong{font-size:12px;color:#183c61}
+.cohort-dataset-heading small{margin-top:5px;font-size:9px;color:#7a8ea5}
+.cohort-group{border-top:1px solid #e0e8f2;padding:0 15px}
+.cohort-group summary{display:flex;align-items:center;gap:12px;min-height:48px;cursor:pointer;font-size:10px;color:#21334b}
 .cohort-group summary>span:first-child{font-weight:550}
-.cohort-group summary>span:last-child{margin-left:auto;color:#647280}
+.cohort-group summary>span:last-child{margin-left:auto;color:#526c89}
 .cohort-group-metrics{margin:12px 0}
 .cohort-comparison .table-scroll{margin-bottom:14px}
 .cohort-comparison .case-table th,.cohort-comparison .case-table td{white-space:nowrap}

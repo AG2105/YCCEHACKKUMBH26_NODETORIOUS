@@ -14,9 +14,7 @@ import ClonalMeasurements from '../../components/navigation/ClonalMeasurements';
 
 const CONFIGURABLE_MODULES = [
   'annotations',
-  'signatures',
-  'pathways',
-  'prediction',
+  'tumorResearch',
   'clonalEvolution',
   'resistanceForecast',
   'clinicalEvidence',
@@ -40,7 +38,8 @@ export default function ProfileAnalyzePage({ embedded = false, profileOverride, 
   const modulesQuery = useAnalysisModulesQuery();
   const launchMutation = useLaunchAnalysisMutation(profileId);
 
-  const [selected, setSelected] = useState(() => initialModules || (searchParams.get('modules') === 'clonalEvolution' ? ['clonalEvolution'] : ['clinicalEvidence']));
+  const [selected, setSelected] = useState(() => initialModules || (searchParams.get('modules') === 'clonalEvolution' ? ['clonalEvolution'] : ['tumorResearch']));
+  const [enableNetwork, setEnableNetwork] = useState(false);
   const [mutationMultiplicity, setMutationMultiplicity] = useState('');
   const [includeOptional, setIncludeOptional] = useState(false);
   const [drugIdsInput, setDrugIdsInput] = useState('');
@@ -130,6 +129,7 @@ export default function ProfileAnalyzePage({ embedded = false, profileOverride, 
   async function handleLaunch() {
     if (selected.length === 0 || selectedBlocked || multiplicityInvalid || drugIdsInvalid || launchMutation.isPending) return;
     const parameters = Object.fromEntries(Object.entries(runParameters).filter(([id]) => plannedModules.includes(id)));
+    if (selected.includes('tumorResearch')) parameters.tumorResearch = { network: enableNetwork };
     const payload = {
       modules: selected,
       includeOptional,
@@ -163,6 +163,12 @@ export default function ProfileAnalyzePage({ embedded = false, profileOverride, 
       </div>
 
       <ErrorNotice error={launchMutation.error || readinessQuery.error} />
+      {selected.includes('tumorResearch') && <label className="checkbox-row">
+        <input type="checkbox" checked={enableNetwork} onChange={event => {
+          setEnableNetwork(event.target.checked);
+          setIdempotencyKey(makeIdempotencyKey());
+        }} /> Include experimental STRING propagation
+      </label>}
 
       {modulesQuery.isLoading || readinessQuery.isLoading ? (
         <SkeletonBlock rows={4} />

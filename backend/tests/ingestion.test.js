@@ -22,6 +22,24 @@ describe('mutation ingestion',()=>{
  it('deduplicates stable variants and retains sources',async()=>{const r=await normalize('duplicates.maf');expect(r.profile.mutations).toHaveLength(1);expect(r.provenance).toHaveLength(2);expect(r.quality.duplicateRecords).toBe(1);expect(r.profile.mutations[0].mutationId).toBe((await normalize('standard.maf')).profile.mutations[0].mutationId);});
  it('detects fields and sample IDs',async()=>{const r=await inspectMutationFile(input('multi-sample.vcf'));expect(r.sampleIds).toHaveLength(2);expect(r.processingOptions.explicitSelectionRequired).toBe(true);});
  it('requires multi-sample selection and isolates read counts',async()=>{await expect(normalize('multi-sample.vcf')).rejects.toThrow('explicit tumour');const r=await normalize('multi-sample.vcf',{selectedSample:'SYNTHETIC_N'});expect(r.profile.mutations[0].vaf).toBe(0);});
+ it('builds a joint-ready canonical profile from explicitly selected samples',async()=>{
+  const r=await normalize('multi-sample.vcf',{
+   selectedSamples:['SYNTHETIC_T','SYNTHETIC_N'],
+   caseId:'case:joint',
+   metadataBySample:{
+    SYNTHETIC_T:{tumourPurity:.8},
+    SYNTHETIC_N:{tumourPurity:.6},
+   },
+   copyNumberInput:input('multi-sample-segments.csv'),
+  });
+  expect(r.profile.sampleMetadata.map(s=>s.sampleId)).toEqual(['SYNTHETIC_T','SYNTHETIC_N']);
+  expect(r.profile.mutations).toHaveLength(2);
+  expect(r.profile.mutations.map(m=>[m.sampleId,m.vaf,m.totalCopyNumber])).toEqual([
+   ['SYNTHETIC_T',.2,3],['SYNTHETIC_N',0,2],
+  ]);
+  expect(r.readiness.clonalEvolution.status).toBe('INPUT_READY');
+  expect(validateContract('MutationProfile',r.profile).valid).toBe(true);
+ });
  it('expands alleles with correct depths',async()=>{const r=await normalize('multi-allelic.vcf');expect(r.profile.mutations.map(m=>m.vaf)).toEqual([0.2,0.3]);expect(r.quality.acceptedRows).toBe(1);expect(r.quality.expandedAlleles).toBe(2);});
  it('compressed and uncompressed mutation identities agree',async()=>{const a=await normalize('standard.vcf'),b=await normalize('standard.vcf.gz');expect(a.profile.mutations[0].mutationId).toBe(b.profile.mutations[0].mutationId);});
  it('preserves unknown depth and VAF',async()=>{const r=await normalize('missing-depth.vcf');expect(r.profile.mutations[0].vaf).toBeNull();expect(r.readiness.clonalEvolution.status).toBe('BLOCKED');});
@@ -39,6 +57,19 @@ describe('mutation ingestion',()=>{
 });
 describe('multipart API',()=>{
  it('normalizes and cleans temporary files after success and error',async()=>{const root=await mkdtemp(join(tmpdir(),'ingestion-test-'));try{const app=createApp({ingestion:{tempRoot:root}});const data=await readFile(new URL('standard.vcf',dir));for(const name of ['standard.vcf','wrong.exe']){const r=await request(app).post('/api/v1/ingestion/normalize').attach('file',data,name);expect(r.status).toBe(name.endsWith('vcf')?200:422);expect(r.body.requestId).toBeTruthy();expect(await readdir(root)).toEqual([]);}}finally{await rm(root,{recursive:true,force:true});}});
+ it('accepts explicit multi-sample selection and per-sample metadata',async()=>{
+  const app=createApp();
+  const response=await request(app).post('/api/v1/ingestion/normalize')
+   .field('options',JSON.stringify({
+    selectedSamples:['SYNTHETIC_T','SYNTHETIC_N'],
+    metadataBySample:{SYNTHETIC_T:{tumourPurity:.8},SYNTHETIC_N:{tumourPurity:.6}},
+   }))
+   .attach('file',await readFile(new URL('multi-sample.vcf',dir)),'multi-sample.vcf')
+   .attach('copyNumber',await readFile(new URL('multi-sample-segments.csv',dir)),'segments.csv');
+  expect(response.status).toBe(200);
+  expect(response.body.data.profile.sampleMetadata.map(sample=>sample.sampleId))
+   .toEqual(['SYNTHETIC_T','SYNTHETIC_N']);
+ });
  it('returns errors for malformed multipart/options/missing file',async()=>{const app=createApp();expect((await request(app).post('/api/v1/ingestion/inspect')).status).toBe(422);const r=await request(app).post('/api/v1/ingestion/normalize').field('options','{').attach('file',await readFile(new URL('standard.vcf',dir)),'x.vcf');expect(r.status).toBe(400);expect(r.body.success).toBe(false);});
  it('inspects files without database access',async()=>{const r=await request(createApp()).post('/api/v1/ingestion/inspect').attach('file',await readFile(new URL('standard.maf',dir)),'x.maf');expect(r.status).toBe(200);expect(r.body.data.format).toBe('MAF');});
 });

@@ -4,9 +4,9 @@ import cytoscape from 'cytoscape';
 const DEFAULT_LAYOUT = { name: 'cose', animate: false };
 const EMPTY_STYLES = [];
 const BASE_STYLES = [
-  { selector: 'node', style: { 'background-color': '#298ff0', label: 'data(label)', color: '#416488', 'font-size': 10, 'font-family': 'Helvetica Neue, Arial, sans-serif', 'text-valign': 'bottom', 'text-margin-y': 4, width: 24, height: 24 } },
-  { selector: 'edge', style: { width: 1.5, 'line-color': '#a1bad3', 'target-arrow-color': '#a1bad3', 'target-arrow-shape': 'triangle', 'curve-style': 'bezier', label: 'data(relationship)', 'font-size': 8, color: '#7892ac' } },
-  { selector: ':selected', style: { 'border-width': 3, 'border-color': '#66a8e8', 'line-color': '#298ff0' } },
+  { selector: 'node', style: { 'background-color': '#298ff0', label: 'data(label)', color: '#183c61', 'font-size': 10, 'font-family': 'Helvetica Neue, Arial, sans-serif', 'text-valign': 'bottom', 'text-margin-y': 4, width: 24, height: 24 } },
+  { selector: 'edge', style: { width: 1.5, 'line-color': '#93c5f5', 'target-arrow-color': '#93c5f5', 'target-arrow-shape': 'triangle', 'curve-style': 'bezier', label: 'data(relationship)', 'font-size': 8, color: '#526c89' } },
+  { selector: ':selected', style: { 'border-width': 3, 'border-color': '#176ab5', 'line-color': '#298ff0' } },
 ];
 
 export default function CytoscapeGraph({ elements, layout = DEFAULT_LAYOUT, styleSheet = EMPTY_STYLES, height = 420, onSelectNode, onSelectEdge, cyRef: externalRef }) {

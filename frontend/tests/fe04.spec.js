@@ -14,6 +14,7 @@ const retryAnalysisId = 'analysis:55555555-5555-5555-5555-555555555555';
 async function mockFe04Api(page, { sseFail = false } = {}) {
   let runStatus = 'RUNNING';
   let launchedWithIdempotency = null;
+  let launchPayload = null;
   let activeId = analysisId;
 
   await page.route('**/api/v1/**', async route => {
@@ -31,6 +32,7 @@ async function mockFe04Api(page, { sseFail = false } = {}) {
 
     if (path === '/capabilities' || path === '/analysis/modules') {
       const modules = [
+        { id: 'tumorResearch', available: true, moduleVersion: 'tumor-research-2', hardDependencies: [], optionalDependencies: [] },
         { id: 'annotations', available: true, moduleVersion: 'vep-1', hardDependencies: [], optionalDependencies: [] },
         { id: 'signatures', available: false, moduleVersion: 'unregistered', hardDependencies: [], optionalDependencies: [] },
         { id: 'pathways', available: true, moduleVersion: 'pagerank-1', hardDependencies: ['annotations'], optionalDependencies: [] },
@@ -68,6 +70,7 @@ async function mockFe04Api(page, { sseFail = false } = {}) {
         json: {
           success: true,
           data: {
+            tumorResearch: { status: 'READY', missingPrerequisites: [] },
             annotations: { status: 'READY', missingPrerequisites: [] },
             pathways: { status: 'READY', missingPrerequisites: [] },
             clinicalEvidence: { status: 'READY', missingPrerequisites: [] },
@@ -107,6 +110,7 @@ async function mockFe04Api(page, { sseFail = false } = {}) {
 
     if (path === `/profiles/${profileId}/analyses` && req.method() === 'POST') {
       launchedWithIdempotency = req.headers()['idempotency-key'];
+      launchPayload = req.postDataJSON();
       await route.fulfill({
         status: 202,
         json: {
@@ -115,7 +119,7 @@ async function mockFe04Api(page, { sseFail = false } = {}) {
             analysisId,
             profileId,
             status: 'QUEUED',
-            slots: [{ moduleId: 'pathways', status: 'PENDING' }, { moduleId: 'annotations', status: 'PENDING' }],
+            slots: launchPayload.modules.map(moduleId => ({ moduleId, status: 'PENDING' })),
           },
           requestId: 'req-launch',
         },
@@ -223,6 +227,7 @@ async function mockFe04Api(page, { sseFail = false } = {}) {
       runStatus = s;
     },
     getIdempotencyKey: () => launchedWithIdempotency,
+    getLaunchPayload: () => launchPayload,
   };
 }
 
@@ -242,16 +247,22 @@ test('FE-04: capability & readiness-gated configuration, dependency preview, and
   await expect(page.getByRole('heading', { name: 'Configure & launch analysis' })).toBeVisible();
 
   // Available modules remain selectable so missing inputs can be configured inline
-  await expect(page.getByLabel('signatures')).toBeDisabled();
   await expect(page.getByLabel('clonalEvolution')).toBeEnabled();
+  await expect(page.getByLabel('tumorResearch')).toBeChecked();
+  await page.getByLabel('Include experimental STRING propagation').check();
 
-  // Select pathways -> shows hard dependency annotations
-  await page.getByLabel('pathways').check();
+  await page.getByLabel('clinicalEvidence', { exact: true }).check();
+  await page.getByLabel('Include optional upstream dependencies', { exact: false }).check();
   await expect(page.getByText(/automatically include dependencies: annotations/i)).toBeVisible();
 
   await page.getByRole('button', { name: 'Launch analysis' }).click();
   await expect(page).toHaveURL(new RegExp(`/app/analyses/${analysisId}$`));
   expect(tracker.getIdempotencyKey()).toMatch(/^run_/);
+  expect(tracker.getLaunchPayload()).toMatchObject({
+    modules: ['tumorResearch', 'clinicalEvidence'],
+    includeOptional: true,
+    parameters: { tumorResearch: { network: true } },
+  });
 });
 
 test('FE-04: analysis overview, SSE stream, confirmed cancel, and failed retry', async ({ page }) => {

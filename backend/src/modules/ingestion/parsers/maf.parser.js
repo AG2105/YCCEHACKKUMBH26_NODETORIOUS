@@ -2,7 +2,9 @@ import { optional } from '../normalization/primitives.js';
 import { requireValue } from '../ingestion.errors.js';
 export function parseMaf(file) {
   const lines = file.lines.map((text, i) => ({ text, line: i + 1 })).filter(x => x.text.trim() && !x.text.startsWith('#'));
-  const fields = lines.shift().text.split('\t');
+  requireValue(lines.length, 'Missing MAF header');
+  const aliases = { Start_position: 'Start_Position', End_position: 'End_Position' };
+  const fields = lines.shift().text.split('\t').map(field => aliases[field] ?? field);
   for (const key of ['Chromosome','Start_Position','End_Position','Reference_Allele','Tumor_Seq_Allele2','Tumor_Sample_Barcode']) requireValue(fields.includes(key), `Missing MAF column: ${key}`);
   requireValue(new Set(fields).size === fields.length, 'Duplicate MAF headers');
   requireValue(lines.length <= file.limits.records, 'Record count limit exceeded');

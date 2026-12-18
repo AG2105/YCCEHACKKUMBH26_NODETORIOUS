@@ -27,7 +27,7 @@ export function clinicalReportFailure(report) {
 export function analysisFailure(job, report = null) {
   const reportFailure = clinicalReportFailure(report);
   if (reportFailure) return reportFailure;
-  const failed = (job.modules || job.slots || []).find(m => ['FAILED', 'SKIPPED'].includes(m.status));
+  const failed = [...(job.slots || []), ...(job.modules || [])].find(m => ['FAILED', 'SKIPPED'].includes(m.status));
   const code = failed?.skipReason || failed?.errors?.[0]?.code || job.errors?.[0]?.code;
   return {
     code: code || (job.requiresRecovery ? 'RECOVERY_REQUIRED' : 'MODULE_FAILED'),
@@ -35,4 +35,20 @@ export function analysisFailure(job, report = null) {
       ? 'This analysis lost its worker lease and requires operator recovery. Start a new evaluation only after the old worker is stopped.'
       : 'The module failed before a detailed report was available. Review the analysis module diagnostics.'),
   };
+}
+
+// Diagnose from outcomes, including saved reports made by older workers.
+export function clinicalEvidenceFailure(report) {
+  const results = report?.results || [];
+  if (results.some(r => ['provider_unavailable', 'snapshot_miss'].includes(r.status))) {
+    return { code: 'PROVIDER_UNAVAILABLE', message: 'An evidence provider or reference snapshot was unavailable. Review mutation outcomes before retrying.' };
+  }
+  if (results.some(r => r.status === 'insufficient_annotation') || report?.unresolved?.length) {
+    const annotations = report.annotationResults?.flatMap(a => a.annotatedMutations || []) || [];
+    const noncoding = annotations.filter(a => ['ensembl_vep', 'cache'].includes(a.annotationSource) && !a.proteinChange);
+    return { code: 'MISSING_INPUT_FIELDS', message: noncoding.length
+      ? `Ensembl returned no protein change for ${noncoding.length} variant(s). This CIViC lookup requires a protein change or verified CIViC variant ID. Check the mutation coordinates and genome build, or upload a MAF with verified HGVSp_Short annotations. Intronic and downstream variants may legitimately have no protein change.`
+      : 'Some variants lack the gene or protein annotations required for CIViC lookup. Review mutation outcomes and supply verified annotations; retrying the same input may not resolve this.' };
+  }
+  return null;
 }

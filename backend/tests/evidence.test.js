@@ -167,24 +167,25 @@ describe('CIViC transport', () => {
     expect(await make(fetcher).findVariants({ gene: 'BRAF', name: 'V600E' })).toEqual([variant]);
     expect(JSON.parse(fetcher.mock.calls[1][1].body).variables.after).toBe('next');
   });
-  it('retrieves independent evidence and assertion pages concurrently', async () => {
-    const waiting = [];
-    const fetcher = vi.fn((_url, options) => new Promise(resolve => {
-      waiting.push(() => {
-        const field = JSON.parse(options.body).query.includes('ClinicalAssertions') ? 'assertions' : 'evidenceItems';
-        resolve(json({ data: { [field]: { nodes: [], pageInfo: { hasNextPage: false } } } }));
-      });
-    }));
-    const pending = make(fetcher).getRecords(variant.id);
-    await vi.waitFor(() => expect(fetcher).toHaveBeenCalledTimes(2));
-    waiting.forEach(release => release());
-    expect(await pending).toEqual({ evidence: [], assertions: [] });
-  });
   it('bounds retries and rejects repeated cursors', async () => {
     const fetcher = vi.fn(async () => json({}, 503));
     await expect(make(fetcher).request('query {}', {})).rejects.toMatchObject({ code: 'PROVIDER_UNAVAILABLE' });
     expect(fetcher).toHaveBeenCalledTimes(3);
     const loop = make(async () => json({ data: { x: { nodes: [], pageInfo: { hasNextPage: true, endCursor: 'same' } } } }));
     await expect(loop.paginate('query {}', {}, d => d.x)).rejects.toMatchObject({ code: 'PROVIDER_PAGINATION_ERROR' });
+  });
+  it('fetches evidenceItems and assertions page 1 in a single GraphQL round trip', async () => {
+    const fetcher = vi.fn().mockResolvedValueOnce(
+      json({
+        data: {
+          evidenceItems: { nodes: [record], pageInfo: { hasNextPage: false, endCursor: null } },
+          assertions: { nodes: [], pageInfo: { hasNextPage: false, endCursor: null } },
+        },
+      })
+    );
+    const out = await make(fetcher).getRecords(1);
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    expect(out.evidence).toHaveLength(1);
+    expect(out.assertions).toEqual([]);
   });
 });

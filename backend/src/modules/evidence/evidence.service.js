@@ -1,6 +1,6 @@
 import { CivicError } from '../../integrations/civic/civic.client.js';
 import { lookupRequestSchema, lookupResponseSchema } from './evidence.schema.js';
-import { matchContext } from './evidence.matcher.js';
+import { matchContext, normalizeVariantName } from './evidence.matcher.js';
 import { buildEvidenceGraph } from './evidence.graph.js';
 import { clinicalEvidenceHandover } from './evidence.handover.js';
 

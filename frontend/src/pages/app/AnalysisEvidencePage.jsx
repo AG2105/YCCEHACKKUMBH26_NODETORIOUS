@@ -1,3 +1,4 @@
+import PubMedResearch from '../../components/PubMedResearch';
 import { useEffect, useState } from 'react';
 import { useOutletContext, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -6,7 +7,7 @@ import EvidenceBoard from '../../components/EvidenceBoard';
 import { ErrorNotice, SourceLink } from '../../components/ui';
 import { ModuleStatusNotice, ScientificLimitationNote } from '../../components/common/StateViews';
 import { api } from '../../lib/api';
-import { analysisFailure, clinicalReportFailure } from '../../lib/analysisStatus';
+import { analysisFailure, clinicalReportFailure, clinicalEvidenceFailure } from '../../lib/analysisStatus';
 import { queryKeys } from '../../lib/query/keys';
 import { useUserScope } from '../../lib/query/hooks';
 
@@ -59,8 +60,8 @@ export default function AnalysisEvidencePage() {
     }
   }
 
-  const failure = analysis ? analysisFailure(analysis, report) : null;
-  const reportFailure = clinicalReportFailure(report);
+  const reportFailure = clinicalReportFailure(report) || clinicalEvidenceFailure(report);
+  const failure = reportFailure || (analysis ? analysisFailure(analysis, report) : null);
   const savedRecords = Array.isArray(saved?.result?.data) ? saved.result.data : null;
 
   return (
@@ -117,6 +118,8 @@ export default function AnalysisEvidencePage() {
       )}
 
       <EvidenceBoard key={analysisId} result={report} />
+
+      <PubMedResearch key={`pubmed-${analysisId}`} analysisId={analysisId} />
 
       <ScientificLimitationNote title="Scientific limitations">
         Evidence associations are retrieved from curated CIViC records and Ensembl annotations. They do not represent

@@ -1,6 +1,6 @@
+import { literatureRoutes } from '../literature/literature.routes.js';
 import { reportRoutes } from '../reports/report.routes.js';
 import {Router} from 'express';
-import {z} from 'zod';
 import {clinicalReportStore} from '../evidence/evidence.reports.js';
 import {setTimeout as delay} from 'node:timers/promises';
 import {once} from 'node:events';
@@ -8,14 +8,12 @@ import {persistenceModels} from '../../models/persistence.js';
 import {analysisService,publicRun} from './analysis.service.js';
 import {sendSuccess} from '../../utils/responses.js';
 import {assertInput} from '../profiles/persistence.errors.js';
-import {requestJson} from '../../clients/http.js';
 import {terminal} from './config.js';
-const counterfactualBodySchema=z.object({maxEdits:z.number().int().min(0).max(10).default(3),candidates:z.array(z.string().min(1)).nullable().optional(),immutable:z.array(z.string().min(1)).default([]),featureOverrides:z.record(z.string(),z.union([z.literal(0),z.literal(1)])).optional()}).strict();
 export function analysisRoutes(options={}){
  const router=Router(),service=options.service??analysisService(options.persistence??persistenceModels(),options);
  const endpoint=(fn,status=200)=>async(req,res)=>sendSuccess(req,res,await fn(req),status);
  router.get('/analyses/:analysisId/clinical-evidence',endpoint(async req=>{const run=await service.get(req.params.analysisId);const slot=run.slots.find(s=>s.moduleId==='clinicalEvidence');assertInput(slot&&['COMPLETED','FAILED'].includes(slot.status),'Clinical report is still pending',409,'SERVICE_UNAVAILABLE');return clinicalReportStore(service.models.AnalysisRun.db).read(req.params.analysisId);}));
- router.get('/capabilities',endpoint(()=>({schemaVersion:'capabilities-1',researchOnly:true,modules:service.registry.list(),unavailable:{indelSignatures:'No implemented indel decomposition engine',literature:'No integrated discovery service',clinicalTrials:'No integrated trial discovery service'},availableWithPrerequisites:{prediction:'METABRIC 168-gene Basal research classifier (requires scientific ML service on port 8001)',counterfactuals:'Minimum-cardinality threshold-crossing counterfactual sandbox (requires scientific ML service on port 8001)',cohortComparison:'Descriptive comparison of observed gene symbols against imported cBioPortal cohorts; no cancer diagnosis or clinical prediction',similarTumours:'Gene-overlap reference lookup against imported cohorts; not clinically validated'},signatureGate:'SIGNATURE_ML_ENABLED requires verified matching FASTA/index and COSMIC matrix; service readiness is checked at execution'})));
+ router.get('/capabilities',endpoint(()=>({schemaVersion:'capabilities-1',researchOnly:true,modules:service.registry.list(),unavailable:{clinicalTrials:'No integrated trial discovery service'},availableWithPrerequisites:{literature:'PubMed on-demand literature search with publication metadata and available abstracts; not curated treatment evidence',prediction:'Conditional METABRIC_173 research classifier in tumorResearch',indelSignatures:'Pinned GRCh37 WGS ID83 fitting in tumorResearch',cohortComparison:'Descriptive comparison of observed gene symbols against imported cBioPortal cohorts; no cancer diagnosis or clinical prediction',similarTumours:'Gene-overlap reference lookup against imported cohorts; not clinically validated'},signatureGate:'SIGNATURE_ML_ENABLED requires verified matching FASTA/index and COSMIC matrix; service readiness is checked at execution'})));
  router.get('/analysis/modules',endpoint(()=>service.registry.list()));
  router.get('/analysis/history',endpoint(async req=>{
   const rawLimit=Number(req.query.limit??20),limit=Number.isFinite(rawLimit)?Math.min(Math.max(Math.trunc(rawLimit),1),100):20;
@@ -26,7 +24,7 @@ export function analysisRoutes(options={}){
   const rows=await service.models.AnalysisRun.find({caseId:{$in:caseIds}}).sort({createdAt:-1}).limit(limit).select({_id:0,__v:0}).lean();
   return {total:rows.length,runs:rows.map(r=>({...publicRun(r),externalCaseId:caseMap.get(r.caseId)?.externalCaseId??null,cancerType:caseMap.get(r.caseId)?.cancerType??null}))};
  }));
- router.get('/analysis/worker-health',endpoint(async(req)=>{const ownedCases=await (options.persistence??persistenceModels()).Case.find({ownerId:req.user.userId}).select({caseId:1}).lean();const filter={caseId:{$in:ownedCases.map(c=>c.caseId)}};const active=await service.models.AnalysisRun.find({...filter,status:'RUNNING'}).select({analysisId:1,lease:1,requiresRecovery:1,_id:0}).limit(100).lean();return {queueCollection:service.models.AnalysisRun.collection.name,queued:await service.models.AnalysisRun.countDocuments({...filter,status:'QUEUED'}),running:active.map(r=>({analysisId:r.analysisId,workerId:r.lease?.workerId,heartbeatAt:r.lease?.heartbeatAt,expiresAt:r.lease?.expiresAt,requiresRecovery:r.requiresRecovery})),scope:'Active leases only; idle worker liveness is unknown'};}));
+ router.get('/analysis/worker-health',endpoint(async(req)=>{const ownedCases=await (options.persistence??persistenceModels()).Case.find({ownerId:req.user.userId}).select({caseId:1}).lean();const filter={caseId:{$in:ownedCases.map(c=>c.caseId)}};const [active,queued]=await Promise.all([service.models.AnalysisRun.find({...filter,status:'RUNNING'}).select({analysisId:1,lease:1,requiresRecovery:1,_id:0}).limit(100).lean(),service.models.AnalysisRun.countDocuments({...filter,status:'QUEUED'})]);return {queueCollection:service.models.AnalysisRun.collection.name,queued,running:active.map(r=>({analysisId:r.analysisId,workerId:r.lease?.workerId,heartbeatAt:r.lease?.heartbeatAt,expiresAt:r.lease?.expiresAt,requiresRecovery:r.requiresRecovery})),scope:'Active leases only; idle worker liveness is unknown'};}));
  router.post('/profiles/:profileId/analyses',endpoint(req=>service.create(req.params.profileId,req.body,req.headers['idempotency-key']),202));
  router.get('/profiles/:profileId/analyses',endpoint(req=>service.list(req.params.profileId,req.query)));
  for(const suffix of ['', '/status'])router.get(`/analyses/:analysisId${suffix}`,endpoint(async req=>publicRun(await service.get(req.params.analysisId))));
@@ -37,12 +35,8 @@ export function analysisRoutes(options={}){
  router.post('/analyses/:analysisId/cancel',endpoint(req=>service.cancel(req.params.analysisId),202));
  router.post('/analyses/:analysisId/retry',endpoint(req=>service.retry(req.params.analysisId,req.headers['idempotency-key']),202));
  router.post('/analyses/:analysisId/counterfactual',endpoint(async req=>{
-  const parsed=counterfactualBodySchema.safeParse(req.body??{});
-  assertInput(parsed.success,'Invalid counterfactual request payload',400,'VALIDATION_ERROR');
-  const run=await service.get(req.params.analysisId);
-  const profile=await service.profiles.getCanonicalMutationProfile(run.profileId,{maxRecords:service.settings?.ANALYSIS_PROFILE_MAX_RECORDS??50000,maxBytes:service.settings?.ANALYSIS_PROFILE_MAX_BYTES??67108864});
-  const baseUrl=process.env.SIGNATURE_ML_SERVICE_URL??'http://localhost:8001';
-  return requestJson(new URL('/api/v1/counterfactual/analyze',baseUrl),{provider:'ML',method:'POST',timeoutMs:service.settings?.ML_REQUEST_TIMEOUT_MS??120000,maxBytes:16777216,headers:{'Content-Type':'application/json','X-Request-ID':req.id},body:JSON.stringify({analysisId:run.analysisId,profile,...parsed.data})});
+  await service.get(req.params.analysisId);
+  return {schemaVersion:'2.0.0',status:'unsupported',reasons:['counterfactual_unsupported_for_research_ensemble']};
  }));
  router.get('/analyses/:analysisId/events',async(req,res,next)=>{
   let closed=false;const controller=new globalThis.AbortController();
@@ -53,11 +47,12 @@ export function analysisRoutes(options={}){
    async function write(text){if(closed)return;if(!res.write(text)){try{await once(res,'drain',{signal:controller.signal});}catch{close();}}}
    await write(`event: snapshot\ndata: ${JSON.stringify({status:initial.status,progress:initial.progress,successfulCoverage:initial.successfulCoverage,sequence:initial.sequence})}\n\n`);
    let lastHeartbeat=Date.now(),replayed=0;
-   while(!closed){const events=await service.events(initial.analysisId,after);for(const event of events){if(closed)break;await write(`id: ${event.sequence}\nevent: ${event.type}\ndata: ${JSON.stringify(event.payload)}\n\n`);after=event.sequence;replayed++;}if(replayed>5000){await write('event: resync_required\ndata: {"reason":"Replay limit; fetch status and reconnect using snapshot sequence"}\n\n');break;}const current=await service.get(initial.analysisId);if(terminal(current.status)&&after>=current.sequence)break;if(Date.now()-lastHeartbeat>=service.settings.ANALYSIS_SSE_HEARTBEAT_MS){await write(': heartbeat\n\n');lastHeartbeat=Date.now();}try{await delay(service.settings.ANALYSIS_SSE_POLL_INTERVAL_MS,undefined,{signal:controller.signal});}catch{break;}}
+   while(!closed){const polled=await service.pollEvents(initial.analysisId,after);for(const event of polled.events){if(closed)break;await write(`id: ${event.sequence}\nevent: ${event.type}\ndata: ${JSON.stringify(event.payload)}\n\n`);after=event.sequence;replayed++;}if(replayed>5000){await write('event: resync_required\ndata: {"reason":"Replay limit; fetch status and reconnect using snapshot sequence"}\n\n');break;}if(terminal(polled.status)&&after>=polled.sequence)break;if(Date.now()-lastHeartbeat>=service.settings.ANALYSIS_SSE_HEARTBEAT_MS){await write(': heartbeat\n\n');lastHeartbeat=Date.now();}try{await delay(service.settings.ANALYSIS_SSE_POLL_INTERVAL_MS,undefined,{signal:controller.signal});}catch{break;}}
    if(!closed)res.end();
   }catch(error){if(!res.headersSent)next(error);else if(!closed)res.end();}
   finally{res.off('close',close);controller.abort();}
  });
+ router.use(literatureRoutes(service, options));
  router.use(reportRoutes(service));
  return router;
 }

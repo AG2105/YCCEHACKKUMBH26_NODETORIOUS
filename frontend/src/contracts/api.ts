@@ -369,3 +369,80 @@ export const ProteinsResponseSchema = z
     proteins: z.array(ProteinIntelligenceSchema),
   })
   .passthrough();
+
+export const AssistantCitationSchema = z
+  .object({
+    index: z.number().int().positive(),
+    chunkId: z.string(),
+    category: z.string(),
+    title: z.string(),
+    score: z.number().optional(),
+    matchedTerms: z.array(z.string()).optional(),
+    snippet: z.string(),
+    metadata: z.record(z.string(), z.unknown()).optional(),
+  })
+  .passthrough();
+
+export const AssistantContextSummarySchema = z
+  .object({
+    caseId: z.string(),
+    displayLabel: z.string(),
+    cancerType: z.string().nullable().optional(),
+    status: z.string().optional(),
+    profileId: z.string().nullable().optional(),
+    genomeBuild: z.string().nullable().optional(),
+    mutationCount: z.number().int().nonnegative(),
+    analysisId: z.string().nullable().optional(),
+    analysisStatus: z.string().nullable().optional(),
+    completedModules: z.array(z.string()),
+    failedModules: z.array(z.string()).optional(),
+    totalIndexedChunks: z.number().int().nonnegative(),
+    categoryCounts: z.record(z.string(), z.number()).optional(),
+  })
+  .passthrough();
+
+export const AssistantContextResponseSchema = z
+  .object({
+    summary: AssistantContextSummarySchema,
+    suggestedPrompts: z.array(z.string()),
+    indexedChunksPreview: z.array(
+      z.object({
+        chunkId: z.string(),
+        category: z.string(),
+        title: z.string(),
+      })
+    ),
+  })
+  .passthrough();
+
+export const AssistantMessageSchema = z
+  .object({
+    messageId: z.string(),
+    role: z.enum(['user', 'assistant']),
+    content: z.string(),
+    analysisId: z.string().nullable().optional(),
+    citations: z.array(AssistantCitationSchema).optional(),
+    retrievedChunksCount: z.number().optional(),
+    totalIndexedChunks: z.number().optional(),
+    responderMode: z.string().nullable().optional(),
+    suggestedFollowUps: z.array(z.string()).optional(),
+    createdAt: z.string().optional(),
+  })
+  .passthrough();
+
+export const AssistantHistoryResponseSchema = z
+  .object({
+    caseId: z.string(),
+    messages: z.array(AssistantMessageSchema),
+  })
+  .passthrough();
+
+export const AssistantChatResponseSchema = z
+  .object({
+    caseId: z.string(),
+    userMessage: AssistantMessageSchema,
+    assistantMessage: AssistantMessageSchema,
+    contextSummary: AssistantContextSummarySchema,
+    role: z.enum(['patient', 'doctor']).optional(),
+  })
+  .passthrough();

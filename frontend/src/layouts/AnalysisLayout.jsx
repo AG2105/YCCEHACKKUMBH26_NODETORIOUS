@@ -105,8 +105,11 @@ export default function AnalysisLayout() {
           {label:'Visualisers',to:`/app/analyses/${analysisId}/visualisers`},
         ]} groups={isPatientMode?[]:[
           {label:'Biological context',items:[
-              {label:'Pathway Intelligence',to:`/app/analyses/${analysisId}/pathways`},
-            ]},
+            {label:'Mutational Signatures',to:`/app/analyses/${analysisId}/signatures`},
+            {label:'Pathway Intelligence',to:`/app/analyses/${analysisId}/pathways`},
+            {label:'PubMed Literature',to:`/app/analyses/${analysisId}/literature`},
+            {label:'Knowledge Graph',to:`/app/analyses/${analysisId}/knowledge-graph`},
+          ]},
           {label:'Compare and predict',items:[
             {label:'Cohort Comparison',to:`/app/analyses/${analysisId}/cohorts`},
             {label:'Predictive ML',to:`/app/analyses/${analysisId}/predictions`},
