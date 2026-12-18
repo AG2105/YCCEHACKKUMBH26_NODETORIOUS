@@ -101,6 +101,19 @@ def test_panel_spectrum_and_assay_background(tmp_path, setup):
     assert supplied.reactome_enrichment.data["backgroundMode"] == "explicit"
 
 
+def test_grch38_id83_catalogues_without_falling_back_to_grch37(tmp_path, setup, monkeypatch):
+    meta, options = setup
+    monkeypatch.setitem(workflow.sbs96.BUILDS, "GRCh38", 11)
+    ref37 = tmp_path / "COSMIC_v3.6_ID_GRCh37.txt"
+    ref37.write_text("must never be read for GRCh38", encoding="ascii")
+    maf = write(tmp_path / "grch38.maf", variant(NCBI_Build="GRCh38", Tumor_Seq_Allele2="-", Variant_Classification="Frame_Shift_Del"))
+    result = workflow.analyze_tumor_maf(maf, "GRCh38", meta, replace(options,fasta_assembly="GRCh38",id_reference=ref37,bootstrap_signatures=True))
+    assert result.id83_spectrum.data["counts"]["1:Del:C:0"] == 1
+    assert result.id83_activities.status == "unavailable"
+    assert result.id83_activities.reasons == ("verified_grch38_id83_reference_unavailable",)
+    assert result.id83_activities.data is None
+
+
 def test_missing_annotation_and_rejected_rows(tmp_path, setup):
     meta, options = setup
     maf = write(

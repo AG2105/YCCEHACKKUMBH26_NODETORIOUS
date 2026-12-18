@@ -147,6 +147,7 @@ def run(payload):
         id_reference=Path(id_path) if id_path else None,
         pathway_universe=universe or None,
         enable_network=payload["network"],
+        bootstrap_signatures=True,
     )
 
     def prediction(rejected):
@@ -175,6 +176,12 @@ def run(payload):
         )
 
     stages = {}
+    prediction_context = {
+        "syntheticFixture": profile["sampleMetadata"][0]["metadata"].get(
+            "syntheticFixture"
+        )
+        is True
+    }
     rejected = ()
     if metadata.somatic_only:
         calls = _calls(profile)
@@ -202,6 +209,12 @@ def run(payload):
             "prediction",
         ):
             raw = getattr(result, name)
+            if (
+                name == "prediction"
+                and raw.status == "prediction_unavailable"
+                and raw.data
+            ):
+                prediction_context.update(raw.data)
             reason_codes = [
                 r
                 for r in raw.reasons
@@ -220,6 +233,14 @@ def run(payload):
                 if name != "prediction" or status == "completed"
                 else None,
             }
+            if (
+                name in {"sbs96_activities", "id83_activities"}
+                and status == "completed"
+            ):
+                stages[name]["data"] = {
+                    **raw.data,
+                    "fittingMethod": "Non-negative least squares (NNLS)",
+                }
     else:
         for name in (
             "sbs96_spectrum",
@@ -255,6 +276,7 @@ def run(payload):
                 "quality": profile["dataQuality"],
                 "storedAlleles": len(profile["mutations"]),
                 "rejected": [asdict(r) for r in rejected],
+                "predictionContext": prediction_context,
             },
             "stageMs": times,
             "stages": stages,

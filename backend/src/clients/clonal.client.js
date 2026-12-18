@@ -2,13 +2,22 @@ import { MlClient } from './ml.js';
 import { Buffer } from 'node:buffer';
 import { validateContract } from '../contracts/validator.js';
 import { ExecutionFailure } from '../modules/analysis/state.js';
+import { z } from 'zod';
 
 const routes = {
   clonality: ['/clonality/infer', 'ProfileAnalysisRequest', 'ClonalResult'],
+  jointReport: ['/clonality/joint-report', 'ProfileAnalysisRequest', 'ClonalResult'],
   phylogeny: ['/phylogeny/reconstruct', 'ClonalRequest', 'ClonalResult'],
   resistance: ['/resistance/forecast', 'ResistanceRequest', 'ResistanceResult'],
   simulation: ['/simulation/run', 'SimulationRequest', 'SimulationResult'],
 };
+
+const jointDiagnostics = z.object({
+  focusSampleId:z.string(), sampleIds:z.array(z.string()),
+  prevalences:z.array(z.array(z.number())), intervals:z.array(z.array(z.array(z.number()))),
+  topologyConditionalSupport:z.array(z.number()), truncated:z.boolean(),
+  observations:z.array(z.array(z.record(z.string(),z.unknown()))), clinicalValidation:z.literal(false),
+});
 
 export function createClonalClient({
   baseUrl = process.env.CLONAL_ML_SERVICE_URL ?? 'http://127.0.0.1:8002',
@@ -64,7 +73,9 @@ export function createClonalClient({
             valid && response.status === 503,
           );
         }
-        if (!validateContract(route[2], result).valid || result.analysisId !== payload.analysisId) {
+        const canonical = operation === 'jointReport' ? result?.result : result;
+        if (!validateContract(route[2], canonical).valid || canonical.analysisId !== payload.analysisId
+          || (operation === 'jointReport' && !jointDiagnostics.safeParse(result).success)) {
           throw new ExecutionFailure('VALIDATION_ERROR', false);
         }
         return result;

@@ -1,4 +1,5 @@
 import { spawn, execFileSync } from 'node:child_process';
+import { Buffer } from 'node:buffer';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
@@ -33,6 +34,47 @@ function oraOracle(text, sample) {
     '    print(json.dumps(analyze_tumor_maf(maf,"GRCh37",metadata).reactome_enrichment.data["pathways"]))',
   ].join('\n');
   return JSON.parse(execFileSync(executable, ['-B','-c',code,sample], {cwd:root,input:text,maxBuffer:8*1024*1024}));
+}
+
+async function verifyEligiblePrediction(page, origin, app, service) {
+  const code = [
+    'import json,os',
+    'from pathlib import Path',
+    'from ml.signatures.fasta_index import indexed_fasta',
+    'from ml.prediction import competition_model as model',
+    'with indexed_fasta(Path(os.environ["REFERENCE_FASTA_GRCH37"])) as fasta:',
+    '    ref=fasta["17" if "17" in fasta else "chr17"][7577120:7577121]',
+    'print(json.dumps({"ref":ref,"genes":json.loads(model.ARTIFACT.read_bytes())["featureSpec"]["genes"]}))',
+  ].join('\n');
+  const {ref,genes}=JSON.parse(execFileSync(executable,['-B','-c',code],{cwd:root}));
+  const alt=[...'ACGT'].find(base=>base!==ref);
+  const sample='SYNTHETIC_PANEL';
+  const maf=Buffer.from('Hugo_Symbol\tNCBI_Build\tChromosome\tStart_Position\tEnd_Position\tReference_Allele\tTumor_Seq_Allele2\tTumor_Sample_Barcode\tVariant_Classification\n'
+    +`TP53\tGRCh37\t17\t7577121\t7577121\t${ref}\t${alt}\t${sample}\tMissense_Mutation\n`);
+  const created=await request(app).post('/api/v1/cases').send({displayLabel:'SYNTHETIC eligible panel fixture'});
+  expect(created.status).toBe(201);
+  const uploaded=await request(app).post(`/api/v1/cases/${created.body.data.caseId}/profiles`)
+    .field('options',JSON.stringify({genomeBuild:'GRCh37',metadata:{sequencingType:'PANEL',cancerType:'breast',sampleType:'PRIMARY',
+      metadata:{syntheticFixture:true,med03:{assay:'METABRIC_173',somaticOnly:true,reportComplete:true,callableGenes:genes,
+        annotationSource:'Synthetic fixture annotation',provenance:'Synthetic verified panel fixture'}}}})).attach('file',maf,'synthetic-panel.maf');
+  expect(uploaded.status,JSON.stringify(uploaded.body)).toBe(201);
+  const run=await request(app).post(`/api/v1/profiles/${uploaded.body.data.profile.profileId}/analyses`).send({modules:['tumorResearch']});
+  expect(run.status).toBe(202);
+  await new AnalysisWorker(service).drain();
+  const {analysisId}=run.body.data;
+  const api=await request(app).get(`/api/v1/analyses/${analysisId}/results/tumorResearch`);
+  expect(api.status,JSON.stringify(api.body)).toBe(200);
+  const prediction=api.body.data.result.data.stages.prediction;
+  expect(prediction.status,JSON.stringify(prediction)).toBe('completed');
+  const score=prediction.data;
+  await page.goto(`${origin}app/analyses/${analysisId}/predictions`);
+  await page.getByText('Synthetic fixture',{exact:true}).waitFor();
+  await page.getByText(`Basal probability ${(score.basal_probability*100).toFixed(2)}% · Classification threshold ${(score.threshold*100).toFixed(2)}%`,{exact:false}).waitFor();
+  await page.getByText(`Applicability ${score.applicability.replaceAll('_',' ')}`,{exact:false}).waitFor();
+  await page.getByText('Exact model explanation',{exact:true}).click();
+  const first=score.explanation.stumps[0];
+  await page.getByRole('row').filter({has:page.getByRole('cell',{name:first.feature,exact:true})}).first()
+    .getByRole('cell',{name:first.logit_increment.toPrecision(4),exact:true}).first().waitFor();
 }
 
 async function verifyBrowser(app, caseId, fixture, service, stages) {
@@ -76,20 +118,61 @@ async function verifyBrowser(app, caseId, fixture, service, stages) {
     const resultResponse=page.waitForResponse(res=>res.url().includes(`/analyses/${analysisId}/results/tumorResearch`)&&res.ok());
     await page.goto(base+'/pathways');
     const actual=await (await resultResponse).json();
-    expect(actual.data.result.data.stages.sbs96_spectrum.data.counts).toEqual(stages.sbs96_spectrum.data.counts);
-    expect(actual.data.result.data.stages.id83_spectrum.data.counts).toEqual(stages.id83_spectrum.data.counts);
+    const browserStages=actual.data.result.data.stages;
+    expect(browserStages.sbs96_spectrum.data.counts).toEqual(stages.sbs96_spectrum.data.counts);
+    expect(browserStages.id83_spectrum.data.counts).toEqual(stages.id83_spectrum.data.counts);
     await page.getByText('Coverage 100%', {exact:true}).waitFor();
     await page.getByRole('heading',{name:'Reactome over-representation'}).waitFor();
     await page.getByText('2722 tested pathways', {exact:false}).waitFor();
     await page.getByText('4 of 107 input genes', {exact:false}).waitFor();
+    const firstPathway=browserStages.reactome_enrichment.data.pathways[0];
+    const pathwayRow=page.getByRole('row').filter({has:page.getByRole('link',{name:firstPathway.pathwayId,exact:true})});
+    await pathwayRow.getByRole('cell',{name:`${firstPathway.overlap} / ${firstPathway.pathwaySize}`,exact:true}).waitFor();
+    await pathwayRow.getByRole('cell',{name:firstPathway.qValue.toPrecision(4),exact:true}).first().waitFor();
+    const network=browserStages.string_influence.data;
+    await page.getByText(`Minimum STRING evidence score ${network.graph.confidence} / 1000`,{exact:false}).waitFor();
+    const firstNetwork=network.pathways[0];
+    await page.getByRole('row').filter({hasText:`${firstNetwork.name} (${firstNetwork.pathwayId})`})
+      .getByRole('cell',{name:firstNetwork.network.excessMean.toPrecision(4),exact:true}).waitFor();
+    await page.getByText('Gene contributions to propagated scores',{exact:true}).click();
+    const attribution=Object.values(network.attributions)[0].sources[0];
+    await page.getByText(`${attribution.gene} · ${attribution.score.toPrecision(4)}`,{exact:true}).first().waitFor();
+    await page.getByText('STRING edge confidence',{exact:false}).click();
+    const edge=network.displayGraph.edges[0];
+    await page.getByRole('row').filter({has:page.getByRole('cell',{name:edge.source,exact:true})})
+      .filter({has:page.getByRole('cell',{name:edge.target,exact:true})})
+      .getByRole('cell',{name:edge.weight.toPrecision(4),exact:true}).waitFor();
     if(process.env.MED03_ACCEPTANCE_RESULTS)await page.screenshot({path:process.env.MED03_ACCEPTANCE_RESULTS+'.png'});
     await page.goto(base+'/signatures');
     await page.getByRole('heading',{name:'SBS96',exact:true}).waitFor();
     await page.getByText('Observed SBS96',{exact:true}).waitFor();
     await page.getByRole('heading',{name:'ID83',exact:true}).waitFor();
     await page.getByText('Observed ID83',{exact:true}).waitFor();
+    for(const [title,prefix] of [['SBS96','sbs96'],['ID83','id83']]) {
+      const section=page.locator('section').filter({has:page.getByRole('heading',{name:title,exact:true})});
+      const spectrum=browserStages[`${prefix}_spectrum`].data;
+      const fit=browserStages[`${prefix}_activities`].data;
+      const uncertainty=fit.exposureUncertainty;
+      expect(uncertainty).toMatchObject({resamples:200,seed:42,confidenceLevel:0.95});
+      expect(Object.keys(uncertainty.signatures)).toHaveLength(fit.signatures?.length ?? Object.keys(fit.attributedCounts).length);
+      await section.getByText(`${spectrum.accepted.toLocaleString()} classified mutations`,{exact:false}).waitFor();
+      await section.getByText(`Research fit · ${fit.fittingMethod}`,{exact:false}).waitFor();
+      await section.getByText(`Reconstruction cosine ${(fit.reconstruction?.cosineSimilarity ?? fit.reconstructionCosine).toPrecision(4)}`,{exact:false}).waitFor();
+      await section.getByText('Signature exposure intervals',{exact:true}).waitFor();
+      await section.getByText('Signature weights',{exact:false}).click();
+      const strongest=fit.signatures
+        ? [...fit.signatures].sort((a,b)=>b.attributedMutationCount-a.attributedMutationCount)[0]
+        : Object.entries(fit.attributedCounts).sort(([,a],[,b])=>b-a).map(([signatureId,attributedMutationCount])=>({signatureId,attributedMutationCount}))[0];
+      const exposure=strongest.exposure ?? strongest.attributedMutationCount/Object.values(fit.attributedCounts).reduce((sum,count)=>sum+count,0);
+      const signature=section.getByRole('row').filter({has:page.getByRole('cell',{name:strongest.signatureId,exact:true})});
+      await signature.getByRole('cell',{name:`${(exposure*100).toFixed(2)}%`,exact:true}).first().waitFor();
+      const bounds=uncertainty.signatures[strongest.signatureId];
+      await signature.getByRole('cell',{name:`${(bounds.lower*100).toFixed(2)}% to ${(bounds.upper*100).toFixed(2)}%`,exact:true}).waitFor();
+    }
     await page.goto(base+'/predictions');
-    await page.getByText('Prediction unavailable',{exact:false}).waitFor();
+    await page.getByText(/Prediction unavailable.*unsupported assay/).waitFor();
+    await page.getByText(`Model ${actual.data.result.data.input.predictionContext.model_version}`,{exact:true}).waitFor();
+    await verifyEligiblePrediction(page,origin,app,service);
   } finally {
     await browser?.close();
     await vite?.close();

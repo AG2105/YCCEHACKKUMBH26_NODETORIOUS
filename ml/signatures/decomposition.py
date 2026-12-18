@@ -53,7 +53,39 @@ def _select(matrix, y):
     return weights, np.linalg.norm(matrix @ weights - y)
 
 
-def fit(counts, reference, *, sparse=False, select=False):
+def exposure_bootstrap_fields(y, ids, refit, fitting_method):
+    """Add conditional percentile intervals without discarding a valid nominal fit."""
+    draws, seed = 200, 42
+    total = int(y.sum())
+    samples = np.zeros((draws, len(ids)))
+    if total:
+        try:
+            for i, counts in enumerate(np.random.default_rng(seed).multinomial(total, y / total, size=draws)):
+                weights = refit(counts.astype(float))
+                mass = weights.sum()
+                if not np.isfinite(mass) or (weights < 0).any():
+                    raise RuntimeError("Invalid fitted exposures")
+                if mass:
+                    samples[i] = weights / mass
+        except (RuntimeError, np.linalg.LinAlgError):
+            return {"exposureUncertaintyWarning": "A bootstrap refit failed. Exposure intervals and stability are unavailable."}
+    lower, upper = np.quantile(samples, [.025, .975], axis=0)
+    stability = (samples > 0).mean(axis=0)
+    return {"exposureUncertainty": {
+        "method": "Multinomial bootstrap percentile",
+        "fittingMethod": fitting_method,
+        "resamples": draws,
+        "seed": seed,
+        "confidenceLevel": .95,
+        "stabilityDefinition": "Fraction of resamples with positive fitted exposure",
+        "signatures": {
+            name: {"lower": float(lo), "upper": float(hi), "stability": float(rate)}
+            for name, lo, hi, rate in zip(ids, lower, upper, stability, strict=True)
+        },
+    }}
+
+
+def fit(counts, reference, *, sparse=False, select=False, bootstrap=False):
     if sparse and select:
         raise ValueError("Choose one fitting method")
     ids, matrix, metadata = reference
@@ -62,13 +94,17 @@ def fit(counts, reference, *, sparse=False, select=False):
     y = np.array([counts[k] for k in LABELS], dtype=float)
     if not np.isfinite(y).all() or (y < 0).any() or (y != np.floor(y)).any():
         raise ValueError("expected nonnegative integer counts")
-    weights, error = _select(matrix, y) if select else nnls(matrix, y)
-    if sparse and weights.sum():
-        keep = weights / weights.sum() >= ACTIVE
-        keep[weights.argmax()] = True
-        reduced, error = nnls(matrix[:, keep], y)
-        weights[:] = 0
-        weights[keep] = reduced
+    def refit(values):
+        weights, error = _select(matrix, values) if select else nnls(matrix, values)
+        if sparse and weights.sum():
+            keep = weights / weights.sum() >= ACTIVE
+            keep[weights.argmax()] = True
+            reduced, error = nnls(matrix[:, keep], values)
+            weights[:] = 0
+            weights[keep] = reduced
+        return weights, error
+
+    weights, error = refit(y)
     predicted = matrix @ weights
     exposures = weights / weights.sum() if weights.sum() else weights
     warnings = []
@@ -78,10 +114,16 @@ def fit(counts, reference, *, sparse=False, select=False):
         warnings.append("No signature support for observed spectrum.")
     elif y.sum() <= 100:
         warnings.append("100 or fewer SNVs. Exposures may be unstable.")
-    return dict(**metadata, modelVersion="0.2.0+forward" if select else ("0.1.0+sparse05" if sparse else "0.1.0"), mutationCount=int(y.sum()),
+    result = dict(**metadata, modelVersion="0.2.0+forward" if select else ("0.1.0+sparse05" if sparse else "0.1.0"), mutationCount=int(y.sum()),
                 sbs96=dict(zip(LABELS, y.astype(int).tolist())),
                 signatures=[{"signatureId": s, "attributedMutationCount": float(w), "exposure": float(e)}
                             for s, w, e in zip(ids, weights, exposures)],
                 reconstruction={"cosineSimilarity": cosine(y, predicted), "error": float(error),
                                     "sbs96": dict(zip(LABELS, predicted.tolist()))},
                 qualityWarnings=warnings)
+    if bootstrap and y.sum() and weights.sum():
+        method = "Forward multinomial selection with EM" if select else (
+            "Non-negative least squares (NNLS), sparse 5% refit" if sparse else "Non-negative least squares (NNLS)"
+        )
+        result.update(exposure_bootstrap_fields(y, ids, lambda values: refit(values)[0], method))
+    return result

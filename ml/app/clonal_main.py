@@ -75,9 +75,10 @@ def reconstruct(payload: Annotated[dict[str, Any], Body()]):
 
 @app.post("/clonality/joint-report")
 def joint_report(payload: Annotated[dict[str, Any], Body()]):
+    from app.core.config import settings
     from app.services.joint_clonality import report
     validate("ProfileAnalysisRequest", payload)
-    output = report(payload)
+    output = report(payload, settings.random_seed)
     validate("ClonalResult", output["result"])
     return output
 

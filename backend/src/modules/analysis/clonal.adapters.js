@@ -133,6 +133,52 @@ function envelope(context, data, started) {
   };
 }
 
+function prepareClonalProfile(source, config) {
+  const profile = structuredClone(source);
+  for (const sample of profile.sampleMetadata) {
+    const metadataConfig = sample.metadata?.clonality;
+    if (metadataConfig !== undefined && !isRecord(metadataConfig)) {
+      throw new ExecutionFailure('VALIDATION_ERROR', false);
+    }
+    const original = metadataConfig ?? {};
+    for (const key of ['mutationMultiplicities', 'copyNumberStates',
+      'normalCopyNumbers', 'normalCopyNumbersByMutation']) {
+      if (original[key] !== undefined && !isRecord(original[key])) {
+        throw new ExecutionFailure('VALIDATION_ERROR', false);
+      }
+    }
+    const multiplicities = Object.fromEntries(profile.mutations
+      .filter(mutation => mutation.sampleId === sample.sampleId)
+      .map(mutation => [mutation.mutationId, config.mutationMultiplicities?.[mutation.mutationId]
+        ?? config.mutationMultiplicity ?? original.mutationMultiplicities?.[mutation.mutationId]])
+      .filter(([, value]) => value !== undefined));
+    const configuredStates = config.copyNumberStates
+      ? Object.fromEntries(Object.entries(config.copyNumberStates)
+        .filter(([mutationId]) => profile.mutations.some(mutation =>
+          mutation.sampleId === sample.sampleId && mutation.mutationId === mutationId)))
+      : undefined;
+    sample.metadata.clonality = {
+      ...original,
+      mutationMultiplicities: multiplicities,
+      inferMultiplicity: config.inferMultiplicity || original.inferMultiplicity,
+      focusSampleId: config.focusSampleId ?? original.focusSampleId,
+      normalCopyNumbers: {
+        ...original.normalCopyNumbers,
+        ...config.normalCopyNumbersBySample?.[sample.sampleId],
+      },
+      normalCopyNumbersByMutation: {
+        ...original.normalCopyNumbersByMutation,
+        ...config.normalCopyNumbersByMutation?.[sample.sampleId],
+      },
+      copyNumberStates: {
+        ...original.copyNumberStates,
+        ...configuredStates,
+      },
+    };
+  }
+  return profile;
+}
+
 export function registerClonalAdapters(registry, { client = createClonalClient() } = {}) {
   const register = (id, hardDependencies, optionalDependencies, readiness, operation) => {
     registry.register(id, {
@@ -156,48 +202,7 @@ export function registerClonalAdapters(registry, { client = createClonalClient()
     ({profile, configuration}) => checkedReadiness(client, mutationReady(profile, configuration)),
     async context => {
       const config = parameters.clonalEvolution.parse(context.configuration);
-      const profile = structuredClone(context.profile);
-      for (const sample of profile.sampleMetadata) {
-        const metadataConfig = sample.metadata?.clonality;
-        if (metadataConfig !== undefined && !isRecord(metadataConfig)) {
-          throw new ExecutionFailure('VALIDATION_ERROR', false);
-        }
-        const original = metadataConfig ?? {};
-        for (const key of ['mutationMultiplicities', 'copyNumberStates',
-          'normalCopyNumbers', 'normalCopyNumbersByMutation']) {
-          if (original[key] !== undefined && !isRecord(original[key])) {
-            throw new ExecutionFailure('VALIDATION_ERROR', false);
-          }
-        }
-        const multiplicities = Object.fromEntries(profile.mutations
-          .filter(mutation => mutation.sampleId === sample.sampleId)
-          .map(mutation => [mutation.mutationId, config.mutationMultiplicities?.[mutation.mutationId]
-            ?? config.mutationMultiplicity ?? original.mutationMultiplicities?.[mutation.mutationId]])
-          .filter(([, value]) => value !== undefined));
-        const configuredStates = config.copyNumberStates
-          ? Object.fromEntries(Object.entries(config.copyNumberStates)
-            .filter(([mutationId]) => profile.mutations.some(mutation =>
-              mutation.sampleId === sample.sampleId && mutation.mutationId === mutationId)))
-          : undefined;
-        sample.metadata.clonality = {
-          ...original,
-          mutationMultiplicities: multiplicities,
-          inferMultiplicity: config.inferMultiplicity || original.inferMultiplicity,
-          focusSampleId: config.focusSampleId ?? original.focusSampleId,
-          normalCopyNumbers: {
-            ...original.normalCopyNumbers,
-            ...config.normalCopyNumbersBySample?.[sample.sampleId],
-          },
-          normalCopyNumbersByMutation: {
-            ...original.normalCopyNumbersByMutation,
-            ...config.normalCopyNumbersByMutation?.[sample.sampleId],
-          },
-          copyNumberStates: {
-            ...original.copyNumberStates,
-            ...configuredStates,
-          },
-        };
-      }
+      const profile = prepareClonalProfile(context.profile, config);
     const request = { schemaVersion:'1.0.0', analysisId:context.analysisId, profile };
     const options = { signal:context.signal };
     let result = await client.call('clonality', request, options);
@@ -210,6 +215,18 @@ export function registerClonalAdapters(registry, { client = createClonalClient()
     return result;
     },
   );
+  registry.get('clonalEvolution').jointReport = ({ analysisId, configuration, profile }, options) => {
+    const config = parameters.clonalEvolution.parse(configuration);
+    const prepared = prepareClonalProfile(profile, config);
+    const advanced = prepared.sampleMetadata.length > 1
+      || prepared.sampleMetadata.some(sample => {
+        const settings = sample.metadata.clonality;
+        return settings.advanced || settings.inferMultiplicity || Object.keys(settings.copyNumberStates).length;
+      })
+      || prepared.mutations.some(row => ['X', 'Y'].includes(row.chromosome.replace(/^chr/i, '')));
+    if (!advanced) return null;
+    return client.call('jointReport', { schemaVersion:'1.0.0', analysisId, profile:prepared }, options);
+  };
   register('resistanceForecast', ['clonalEvolution'], ['clinicalEvidence'],
     ({configuration}) => ({ready:Array.isArray(configuration.drugIds)
       && configuration.drugIds.length > 0, reason:'MISSING_INPUT_FIELDS'}),

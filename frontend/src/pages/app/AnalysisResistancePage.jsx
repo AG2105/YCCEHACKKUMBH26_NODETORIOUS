@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useOutletContext, useParams } from 'react-router-dom';
+import { Link, useOutletContext, useParams } from 'react-router-dom';
 import { Radar } from 'lucide-react';
 import { Badge, Empty } from '../../components/ui';
 import LazyPlotlyChart from '../../components/charts/LazyPlotlyChart';
@@ -14,23 +14,60 @@ import { useAnalysisModuleResultQuery, useCapabilitiesQuery } from '../../lib/qu
 
 import { buildResistanceHeatmap } from '../../features/science/chartTransforms';
 
-export function ResistanceResultView({ data, envelope }) {
+function AssayDetail({ assay, evidence, sample }) {
+  if (!assay) return <p>Paired assay measurements unavailable.</p>;
+  const {controlPopulations,treatedPopulations,durationDays,initialPopulation} = assay;
+  const paired = Array.isArray(controlPopulations) && Array.isArray(treatedPopulations) && controlPopulations.length === treatedPopulations.length;
+  return <>
+    <h3>Supplied paired assay</h3>
+    <p>{sample.sampleId} · Disease context {sample.cancerType ?? 'unavailable'} · Duration {durationDays ?? 'unavailable'} days</p>
+    {initialPopulation != null && <p>Initial population {initialPopulation}</p>}
+    {paired && <>
+      <LazyPlotlyChart data={[
+        {name:'Control',x:controlPopulations.map((_,index)=>index+1),y:controlPopulations,type:'bar'},
+        {name:'Treated',x:treatedPopulations.map((_,index)=>index+1),y:treatedPopulations,type:'bar'},
+      ]} layout={{height:260,barmode:'group',xaxis:{title:'Paired replicate',dtick:1},yaxis:{title:'Endpoint population'}}} />
+      <div className="table-scroll"><table className="case-table" aria-label="Paired assay populations">
+        <thead><tr><th>Replicate</th><th>Control population</th><th>Treated population</th></tr></thead>
+        <tbody>{controlPopulations.map((value,index)=><tr key={index}><td>{index+1}</td><td>{value}</td><td>{treatedPopulations[index]}</td></tr>)}</tbody>
+      </table></div>
+    </>}
+    <p>Measured time series unavailable. These observations are paired assay endpoints.</p>
+    {evidence.length > 0 && <details><summary>Assay evidence provenance</summary>
+      {evidence.map(entry=><dl className="meta-grid" key={entry.evidenceId}>
+        <div><dt>Source</dt><dd>{entry.sourceDatabase} · {entry.sourceRecordId}</dd></div>
+        <div><dt>Dataset version</dt><dd>{entry.datasetVersion ?? 'Unavailable'}</dd></div>
+        <div><dt>Publication IDs</dt><dd>{entry.publicationIds.join(', ') || 'Unavailable'}</dd></div>
+        <div><dt>Matched mutations</dt><dd>{entry.molecularProfile.mutationIds.join(', ')}</dd></div>
+        <div><dt>Therapies</dt><dd>{entry.therapyIds.join(', ')}</dd></div>
+        <div><dt>Source record</dt><dd>{entry.sourceUrl}</dd></div>
+      </dl>)}
+    </details>}
+  </>;
+}
+
+export function ResistanceResultView({ data, envelope, profile, evidence = [] }) {
   const relationships = useMemo(() => data?.relationships || [], [data]);
   const [selectedRow, setSelectedRow] = useState(null);
   const matrix = useMemo(() => buildResistanceHeatmap(relationships), [relationships]);
 
   const hasNumeric = relationships.some(r => r.status === 'SUPPORTED' && typeof r.score === 'number');
+  const sample = profile?.sampleMetadata?.length === 1 ? profile.sampleMetadata[0] : null;
+  const assays = sample?.metadata?.quantitativeResponseAssays;
+  const assay = selectedRow && Array.isArray(assays) ? assays.find(item=>item?.cloneId===selectedRow.cloneId && item.drugId===selectedRow.drugId) : null;
 
   return (
     <div className="page-stack">
       <ResultHeader
         eyebrow="RESISTANCE FORECAST"
         title="Resistance Radar"
-        subtitle={`Model: ${data.modelVersion || 'paired-assay-ratio-v1'} · UNKNOWN rows are never rendered as zero.`}
+        subtitle={`Model ${data.modelVersion ?? 'unavailable'} · Observed treated/control population ratios`}
         envelope={envelope}
         exportName={`helix-resistance-${data.analysisId || 'result'}.json`}
         badgeText={`${relationships.length} pairs`}
       />
+      {(sample?.metadata?.syntheticFixture === true || sample?.cancerType === 'SYNTHETIC') && <p>Synthetic fixture</p>}
+      <p><Link to={`/app/analyses/${data.analysisId}/simulator`}>View simulated trajectories in Simulator</Link></p>
 
       {!relationships.length ? (
         <Empty icon={Radar} title="No clone-drug relationships">
@@ -43,9 +80,7 @@ export function ResistanceResultView({ data, envelope }) {
             {!hasNumeric && (
               <div className="info-notice module-notice-warn" role="status">
                 <span>
-                  All {relationships.length} clone-drug pairs have status <strong>UNKNOWN</strong> (null score) because
-                  no matched quantitative assay dataset was supplied. Narrative CIViC evidence is not converted to
-                  scores.
+                  No clone-drug pair has a supported numeric score. See each pair’s status and metric for its reason.
                 </span>
               </div>
             )}
@@ -132,11 +167,15 @@ export function ResistanceResultView({ data, envelope }) {
             </div>
             <div>
               <dt>Score</dt>
-              <dd>{typeof selectedRow.score === 'number' ? selectedRow.score : 'null (UNKNOWN)'}</dd>
+              <dd>{typeof selectedRow.score === 'number' ? selectedRow.score : 'Unavailable'}</dd>
             </div>
             <div>
               <dt>Uncertainty</dt>
-              <dd>{selectedRow.uncertainty ? JSON.stringify(selectedRow.uncertainty) : 'null'}</dd>
+              <dd>{selectedRow.uncertainty ? <>
+                {selectedRow.uncertainty.method} · {selectedRow.uncertainty.lower ?? '—'} to {selectedRow.uncertainty.upper ?? '—'}
+                {selectedRow.uncertainty.confidenceLevel != null ? ` (${selectedRow.uncertainty.confidenceLevel * 100}% interval)` : ''}
+                {selectedRow.uncertainty.notes?.map(note=><p key={note}>{note}</p>)}
+              </> : 'Unavailable'}</dd>
             </div>
             <div>
               <dt>Supporting evidence IDs</dt>
@@ -147,6 +186,7 @@ export function ResistanceResultView({ data, envelope }) {
               </dd>
             </div>
           </dl>
+          <AssayDetail assay={assay} sample={sample} evidence={evidence.filter(entry=>selectedRow.supportingEvidenceIds?.includes(entry.evidenceId))} />
         </section>
       )}
 
@@ -160,7 +200,7 @@ export function ResistanceResultView({ data, envelope }) {
 
 export default function AnalysisResistancePage() {
   const { analysisId } = useParams();
-  const { analysis } = useOutletContext() || {};
+  const { analysis, profile } = useOutletContext() || {};
   const capQuery = useCapabilitiesQuery();
   const capability = resolveModuleCapability('resistance', {
     capabilities: capQuery.data,
@@ -172,6 +212,9 @@ export default function AnalysisResistancePage() {
   const slotCompleted = slots.some(s => s.moduleId === 'resistanceForecast' && s.status === 'COMPLETED');
   const resultQuery = useAnalysisModuleResultQuery(analysisId, 'resistanceForecast', {
     enabled: capability.state === 'available' && slotCompleted,
+  });
+  const evidenceQuery = useAnalysisModuleResultQuery(analysisId, 'clinicalEvidence', {
+    enabled: slotCompleted && slots.some(s=>s.moduleId === 'clinicalEvidence' && s.status === 'COMPLETED'),
   });
 
   useEffect(() => {
@@ -187,7 +230,7 @@ export default function AnalysisResistancePage() {
 
   return (
     <ResultStateGate state={state} title="Resistance Radar">
-      {state.data && <ResistanceResultView data={state.data} envelope={state.envelope} />}
+      {state.data && <ResistanceResultView data={state.data} envelope={state.envelope} profile={profile} evidence={evidenceQuery.data?.result?.data} />}
     </ResultStateGate>
   );
 }
