@@ -9,9 +9,9 @@ The orchestration registry uses the **existing ModuleResult enum**. No biologica
 | pathways | Anuj | annotations only when input lacks complete gene coverage | none | unavailable |
 | prediction | Anuj | signatures, pathways | none | unavailable |
 | explainability | Anuj | prediction | none | unavailable |
-| clonalEvolution | Param | none | none | unavailable |
-| resistanceForecast | Param | clonalEvolution | clinicalEvidence | unavailable; drug/model resources required |
-| simulation | Param | clonalEvolution, resistanceForecast | none | unavailable; research only |
+| clonalEvolution | Param | none | none | registered HTTP adapter; explicit purity, local CN, VAF and multiplicity required |
+| resistanceForecast | Param | clonalEvolution | clinicalEvidence | registered; measured assays or explicit UNKNOWN rows |
+| simulation | Param | clonalEvolution, resistanceForecast | clinicalEvidence | registered; explicit research parameters or matched assay calibration required |
 | clinicalEvidence | Nisarg | none | annotations | unavailable |
 | knowledgeGraph | Vedansh / Nisarg by agreed adapter | none | annotations, pathways, clinicalEvidence | unavailable |
 | cohortComparison | Nisarg | annotations when profile genes are incomplete | none | research-only gene prevalence and overlap against imported public cohorts |
@@ -65,6 +65,8 @@ Pallav owns registry bootstrap, scheduling, fencing and artifact publication. No
 ## Clinical evidence adapter
 
 The default analysis service now uses createProductionRegistry, registering clinicalEvidence version clinical-pipeline-1. It performs missing-field annotation internally and publishes the frozen ClinicalEvidence array. See [pipeline guide](CLINICAL_PIPELINE.md). ModuleRegistry itself remains a bare registry for explicit injection and tests. Other unregistered modules still skip honestly.
+
+Param's adapters are registered by createProductionRegistry. See PARAM_INTEGRATION.md for readiness, configuration, resource provenance and real-data limits. Older unavailable-handler descriptions above describe the original rollout.
 
 ## Phase 6/7 current production state (supersedes earlier placeholder inventory)
 

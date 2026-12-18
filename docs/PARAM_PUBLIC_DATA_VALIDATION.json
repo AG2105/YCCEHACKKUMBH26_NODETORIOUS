@@ -1,0 +1,69 @@
+{
+  "synthetic": false,
+  "sources": {
+    "heiser_taxol.tsv": {
+      "url": "https://raw.githubusercontent.com/uc-bd2k/grcalculator/0ec6e8add0e535b4b2756fa35053b109326a819b/resources/Heiser_al_GRmetrics_wSubType_Taxol.tsv",
+      "sha256": "850e74726eef5aa357d504f32c00d960080c71c6098c883c13a8973d251cd115",
+      "bytes": 77627,
+      "retrievalScope": "Public companion research data; local validation only",
+      "redistribution": "Not bundled. Review provider and original publication terms.",
+      "firstVerifiedAt": "2026-12-18T12:16:59.686875+00:00"
+    },
+    "aml_clusters.tsv": {
+      "url": "https://raw.githubusercontent.com/genome/sciclone-meta/2a1db6f0a2f338789c950b310ee1ede0b35b8157/manuscript/data/figure4/data/clusters",
+      "sha256": "ca7ced0a7c7a0887316811d0bf0fe35bfaa9ced739f3eb1662b43ac6c71af9fa",
+      "bytes": 144665,
+      "retrievalScope": "Public companion research data; local validation only",
+      "redistribution": "Not bundled. Review provider and original publication terms.",
+      "firstVerifiedAt": "2026-12-18T12:17:01.424325+00:00"
+    },
+    "aml_tumor.vafs": {
+      "url": "https://raw.githubusercontent.com/genome/sciclone-meta/2a1db6f0a2f338789c950b310ee1ede0b35b8157/manuscript/data/figure4/data/tumor.vafs",
+      "sha256": "1e27eacad1cc0a9fb540c4285cde755a03ea4b8453caba021676d178c9e1d203",
+      "bytes": 22939,
+      "retrievalScope": "Public companion research data; local validation only",
+      "redistribution": "Not bundled. Review provider and original publication terms.",
+      "firstVerifiedAt": "2026-12-18T12:17:03.199183+00:00"
+    }
+  },
+  "clonality": {
+    "sourceRows": 815,
+    "includedRows": 804,
+    "excludedRows": 11,
+    "referenceClusters": 5,
+    "estimatedClusters": 3,
+    "adjustedRandAgreement": 0.5042443785859014,
+    "seed": 42,
+    "inputUnit": "variant allele fraction",
+    "scope": "Single-sample VAF clustering agreement with published multisample SciClone labels",
+    "ccfInferenceValidated": false,
+    "limitations": [
+      "No measured purity or mutation multiplicity supplied; no CCF values invented",
+      "Published reference is a model-derived assignment, not biological ground truth",
+      "Only labelled, adequate-depth, tumour clean-CN=2 rows retained, without tuning"
+    ]
+  },
+  "drugResponse": {
+    "sourceRows": 1161,
+    "cancerRows": 1044,
+    "excludedNonmalignantRows": 117,
+    "excludedInvalidRows": 0,
+    "doseCellLineGroups": 432,
+    "cellLines": 48,
+    "allRatiosIndependentlyChecked": true,
+    "scope": "Published cell-line paired population measurements, not patient-clone predictions",
+    "limitations": [
+      "Duration and concentration units absent from selected table remain null",
+      "Cell-line observations are not assigned to patient clones",
+      "No clinical resistance probabilities or per-day rates inferred",
+      "Provider companion data verified by pinned bytes and hashes, not independently repeated assays"
+    ]
+  },
+  "simulation": {
+    "heldOutGroups": 351,
+    "excludedGroups": 81,
+    "meanAbsoluteRatioError": 0.0870732377791234,
+    "scope": "Last sorted replicate ID per group held out. Normalized endpoint only.",
+    "calendarTimeValidated": false
+  }
+}

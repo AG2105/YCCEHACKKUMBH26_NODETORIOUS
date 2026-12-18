@@ -1,26 +1,120 @@
-import { useState, useEffect } from 'react';
-import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
-import Landing from './pages/Landing';
-import Auth from './pages/Auth';
-import Workspace from './pages/Workspace';
-import { api, session } from './lib/api';
-import { Brand } from './components/ui';
-function Protected({ user, children }) {
+import { lazy, Suspense } from 'react';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { useAuth } from './features/auth/useAuth';
+import PublicLayout from './layouts/PublicLayout';
+import { PageLoading } from './components/common/StateViews';
+
+const Landing = lazy(() => import('./pages/Landing'));
+const Auth = lazy(() => import('./pages/Auth'));
+const Workspace = lazy(() => import('./pages/Workspace'));
+const WorkspaceLayout = lazy(() => import('./layouts/WorkspaceLayout'));
+const ProfileLayout = lazy(() => import('./layouts/ProfileLayout'));
+const AnalysisLayout = lazy(() => import('./layouts/AnalysisLayout'));
+const DashboardPage = lazy(() => import('./pages/app/DashboardPage'));
+const CasesPage = lazy(() => import('./pages/app/CasesPage'));
+const CaseDetailPage = lazy(() => import('./pages/app/CaseDetailPage'));
+const CaseUploadPage = lazy(() => import('./pages/app/CaseUploadPage'));
+const ProfileOverviewPage = lazy(() => import('./pages/app/ProfileOverviewPage'));
+const ProfileMutationsPage = lazy(() => import('./pages/app/ProfileMutationsPage'));
+const ProfileQualityPage = lazy(() => import('./pages/app/ProfileQualityPage'));
+const ProfileGenomePage = lazy(() => import('./pages/app/ProfileGenomePage'));
+const ProfileProteinsPage = lazy(() => import('./pages/app/ProfileProteinsPage'));
+const ProfileAnalysesPage = lazy(() => import('./pages/app/ProfileAnalysesPage'));
+const ProfileAnalyzePage = lazy(() => import('./pages/app/ProfileAnalyzePage'));
+const AnalysisOverviewPage = lazy(() => import('./pages/app/AnalysisOverviewPage'));
+const AnalysisEvidencePage = lazy(() => import('./pages/app/AnalysisEvidencePage'));
+const AnalysisSignaturesPage = lazy(() => import('./pages/app/AnalysisSignaturesPage'));
+const AnalysisPathwaysPage = lazy(() => import('./pages/app/AnalysisPathwaysPage'));
+const AnalysisEvolutionPage = lazy(() => import('./pages/app/AnalysisEvolutionPage'));
+const AnalysisResistancePage = lazy(() => import('./pages/app/AnalysisResistancePage'));
+const AnalysisSimulatorPage = lazy(() => import('./pages/app/AnalysisSimulatorPage'));
+const AnalysisKnowledgeGraphPage = lazy(() => import('./pages/app/AnalysisKnowledgeGraphPage'));
+const AnalysisReportPage = lazy(() => import('./pages/app/AnalysisReportPage'));
+const ModulePlaceholderPage = lazy(() => import('./pages/app/ModulePlaceholderPage'));
+const AnalysisCohortsPage = lazy(() => import('./pages/app/AnalysisCohortsPage'));
+const ReferenceLibraryPage = lazy(() => import('./pages/app/ReferenceLibraryPage'));
+const SettingsPage = lazy(() => import('./pages/app/SettingsPage'));
+const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
+
+function Protected({ children }) {
+  const { user } = useAuth();
   const location = useLocation();
-  return user ? children : <Navigate to="/login" replace state={{ from:location.pathname }}/>;
+  if (!user) {
+    return <Navigate to="/login" replace state={{ from: `${location.pathname}${location.search}` }} />;
+  }
+  return children;
 }
-function Application() {
-  const [user,setUser] = useState(null), [checking,setChecking] = useState(() => Boolean(session.get()));
-  useEffect(()=>{
-    const controller = new AbortController();
-    if (session.get()) api('/auth/me',{signal:controller.signal}).then(data=>setUser(data.user)).catch(error=>{if(error.name!=='AbortError')session.clear();}).finally(()=>{if(!controller.signal.aborted)setChecking(false);});
-    const expire = () => { session.clear(); setUser(null); };
-    window.addEventListener('helix:expired',expire);
-    return ()=>{controller.abort();window.removeEventListener('helix:expired',expire);};
-  },[]);
-  function authenticate({user,token}) { session.set(token);setUser(user); }
-  function logout() { session.clear();setUser(null); }
-  if(checking) return <div className="boot-screen"><Brand/><span className="loading-line"/><p>Opening your workspace…</p></div>;
-  return <Routes><Route path="/" element={<Landing/>}/><Route path="/login" element={<Auth user={user} onAuthenticate={authenticate}/>}/><Route path="/register" element={<Auth key="register" register user={user} onAuthenticate={authenticate}/>}/><Route path="/workspace/*" element={<Protected user={user}><Workspace user={user} onLogout={logout}/></Protected>}/><Route path="*" element={<Navigate to="/" replace/>}/></Routes>;
+
+export default function App() {
+  return (
+    <Suspense fallback={<PageLoading message="Loading workspace view…" />}>
+      <Routes>
+        <Route element={<PublicLayout />}>
+          <Route path="/" element={<Landing />} />
+          <Route path="/login" element={<Auth />} />
+          <Route path="/register" element={<Auth key="register" register />} />
+        </Route>
+
+        <Route
+          path="/workspace/*"
+          element={
+            <Protected>
+              <Workspace />
+            </Protected>
+          }
+        />
+
+        <Route
+          path="/app"
+          element={
+            <Protected>
+              <WorkspaceLayout />
+            </Protected>
+          }
+        >
+          <Route index element={<DashboardPage />} />
+          <Route path="cases" element={<CasesPage />} />
+          <Route path="cohorts" element={<ReferenceLibraryPage kind="cohorts" />} />
+          <Route path="drugs" element={<ReferenceLibraryPage kind="drugs" />} />
+          <Route path="cases/new" element={<CasesPage openCreate />} />
+          <Route path="cases/:caseId" element={<CaseDetailPage />} />
+          <Route path="cases/:caseId/upload" element={<CaseUploadPage />} />
+
+          <Route path="profiles/:profileId" element={<ProfileLayout />}>
+            <Route index element={<ProfileOverviewPage />} />
+            <Route path="mutations" element={<ProfileMutationsPage />} />
+            <Route path="quality" element={<ProfileQualityPage />} />
+            <Route path="genome" element={<ProfileGenomePage />} />
+            <Route path="proteins" element={<ProfileProteinsPage />} />
+            <Route path="analyses" element={<ProfileAnalysesPage />} />
+            <Route path="analyze" element={<ProfileAnalyzePage />} />
+          </Route>
+
+          <Route path="analyses/:analysisId" element={<AnalysisLayout />}>
+            <Route index element={<AnalysisOverviewPage />} />
+            <Route path="evidence" element={<AnalysisEvidencePage />} />
+            <Route path="signatures" element={<AnalysisSignaturesPage />} />
+            <Route path="pathways" element={<AnalysisPathwaysPage />} />
+            <Route path="evolution" element={<AnalysisEvolutionPage />} />
+            <Route path="resistance" element={<AnalysisResistancePage />} />
+            <Route path="simulator" element={<AnalysisSimulatorPage />} />
+            <Route path="knowledge-graph" element={<AnalysisKnowledgeGraphPage />} />
+            <Route path="report" element={<AnalysisReportPage />} />
+            <Route path="predictions" element={<ModulePlaceholderPage scope="analysis" routeKey="predictions" />} />
+            <Route path="cohorts" element={<AnalysisCohortsPage />} />
+            <Route
+              path="counterfactuals"
+              element={<ModulePlaceholderPage scope="analysis" routeKey="counterfactuals" />}
+            />
+            <Route path="trials" element={<ModulePlaceholderPage scope="analysis" routeKey="trials" />} />
+            <Route path="literature" element={<ModulePlaceholderPage scope="analysis" routeKey="literature" />} />
+          </Route>
+
+          <Route path="settings" element={<SettingsPage />} />
+        </Route>
+
+        <Route path="*" element={<NotFoundPage />} />
+      </Routes>
+    </Suspense>
+  );
 }
-export default function App() { return <BrowserRouter><Application/></BrowserRouter>; }

@@ -25,7 +25,7 @@ def genome(tmp_path, monkeypatch):
 
 
 def test_both_strands():
-    channels = Path("contracts/v1/sbs96-channels.json")
+    channels = Path(__file__).resolve().parents[3] / "contracts/v1/sbs96-channels.json"
     assert LABELS == json.loads(channels.read_text())["channels"]
     complement = dict(zip("ACGT", "TGCA"))
     for l, r, ref, alt in product("ACGT", "ACGT", "CT", "ACGT"):

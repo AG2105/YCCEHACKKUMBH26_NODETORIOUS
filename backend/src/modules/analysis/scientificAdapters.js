@@ -15,7 +15,7 @@ export function clonalReadiness({profile}) {
   return /^(?:[1-9]|1[0-9]|2[0-2])$/.test(m.chromosome)&&m.vaf!==null&&cn>0&&Number.isFinite(mult[m.mutationId])&&mult[m.mutationId]>0&&mult[m.mutationId]<=cn&&(!m.filters.length||m.filters.join(',')==='PASS');
  });return {ready:Boolean(ready),reason:'MISSING_INPUT_FIELDS'};
 }
-export function registerScientificAdapters(registry,{vep=new EnsemblVepClient(),clonal=new MlClient(process.env.CLONAL_ML_SERVICE_URL??'http://localhost:8002',{expectedVersion:'0.1.0',expectedService:'clonal-ml'}),signature=new MlClient(process.env.SIGNATURE_ML_SERVICE_URL??'http://localhost:8001',{expectedVersion:'1.0.0',expectedService:'signature-pathway-ml'})}={}) {
+export function registerScientificAdapters(registry,{includeParam=true,vep=new EnsemblVepClient(),clonal=new MlClient(process.env.CLONAL_ML_SERVICE_URL??'http://localhost:8002',{expectedVersion:'0.1.0',expectedService:'clonal-ml'}),signature=new MlClient(process.env.SIGNATURE_ML_SERVICE_URL??'http://localhost:8001',{expectedVersion:'1.0.0',expectedService:'signature-pathway-ml'})}={}) {
  const policy={idempotent:true,maxAttempts:1,timeoutMs:125000};
  registry.register('annotations',{...policy,moduleVersion:'vep-canonical-1',hardDependencies:[],optionalDependencies:[],readiness:({profile})=>({ready:profile.mutations.length>0,reason:'MISSING_INPUT_FIELDS'}),handler:async c=>{
   const data=[];let received=0;
@@ -32,6 +32,7 @@ export function registerScientificAdapters(registry,{vep=new EnsemblVepClient(),
  }});
  const request=c=>({schemaVersion:'1.0.0',analysisId:c.analysisId,profile:c.profile});
  const healthy=async(client,check)=>{const readiness=check();if(!readiness.ready)return readiness;try{await client.health();return readiness;}catch{return {ready:false,reason:'SERVICE_UNAVAILABLE'};}};
+ if(includeParam){
  registry.register('clonalEvolution',{...policy,moduleVersion:'param-clonal-adapter-1',hardDependencies:[],optionalDependencies:[],readiness:c=>healthy(clonal,()=>clonalReadiness(c)),handler:async c=>{
   await c.reportProgress?.({percentage:10,stage:'executing'});const initial=await clonal.execute('/clonality/infer','ProfileAnalysisRequest','ClonalResult',request(c),c);
   await c.reportProgress?.({percentage:60,stage:'executing'});const data=await clonal.execute('/phylogeny/reconstruct','ClonalRequest','ClonalResult',{schemaVersion:'1.0.0',analysisId:c.analysisId,profile:c.profile,clonalResult:initial},c);return envelope(c,'param-clonal-adapter-1',data);
@@ -46,6 +47,7 @@ export function registerScientificAdapters(registry,{vep=new EnsemblVepClient(),
   const configuration={...c.configuration};delete configuration.exclusivePopulationFractions;
   const data=await clonal.execute('/simulation/run','SimulationRequest','SimulationResult',{schemaVersion:'1.0.0',analysisId:c.analysisId,clonalResult:clone,resistanceResult:c.dependencyArtifacts.resistanceForecast.data,researchOnly:true,...configuration},c);return envelope(c,'param-simulation-adapter-1',data);
  }});
+ }
  if(process.env.SIGNATURE_ML_ENABLED==='true')registry.register('signatures',{...policy,moduleVersion:'cosmic-sbs-adapter-1',hardDependencies:[],optionalDependencies:[],readiness:async({profile})=>{
   if(profile.sampleMetadata.length!==1 || profile.sampleMetadata[0].sequencingType!=='WGS' || !profile.mutations.some(m=>m.variantType==='SBS') || profile.mutations.some(m=>m.filters.length&&m.filters.join(',')!=='PASS'))return {ready:false,reason:'UNSUPPORTED_CONFIGURATION'};
   try{const h=await signature.capabilities();return {ready:h.signatures===true&&h.referenceBuilds?.includes(profile.sampleMetadata[0]?.genomeBuild),reason:'MISSING_REFERENCE_RESOURCE'};}catch{return {ready:false,reason:'SERVICE_UNAVAILABLE'};}

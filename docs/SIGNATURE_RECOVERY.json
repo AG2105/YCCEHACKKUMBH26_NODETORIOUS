@@ -1,0 +1,164 @@
+{
+  "spectra": 2780,
+  "published": 2780,
+  "nnls": {
+    "matched": 2780,
+    "countMismatchOrEmpty": 0,
+    "publishedLabelAgreement": 0.34071981295864856,
+    "reconstruction": 0.9922711074758483,
+    "synthetic": {
+      "42": {
+        "samples": 180,
+        "identification": {
+          "precision": 0.7249933862433862,
+          "recall": 0.7562962962962962,
+          "f1": 0.7108600041933375,
+          "falsePositiveExposure": 0.2800246995050492,
+          "exactSet": 0.3,
+          "activeCount": 3.4,
+          "topHit": 0.9555555555555556
+        },
+        "mean": 0.8616293647977914,
+        "median": 0.9782426495796608,
+        "minimum": 0.0,
+        "percentAtLeast090": 71.66666666666667,
+        "meanMAE": 0.005666235978835733,
+        "meanReconstructionCosine": 0.9806182755471392
+      },
+      "731": {
+        "samples": 180,
+        "identification": {
+          "precision": 0.728095238095238,
+          "recall": 0.767037037037037,
+          "f1": 0.710222154388821,
+          "falsePositiveExposure": 0.28495928737414256,
+          "exactSet": 0.3111111111111111,
+          "activeCount": 3.3944444444444444,
+          "topHit": 0.9277777777777778
+        },
+        "mean": 0.8631090414664379,
+        "median": 0.9804572691801446,
+        "minimum": 0.0,
+        "percentAtLeast090": 70.55555555555556,
+        "meanMAE": 0.005796642023929135,
+        "meanReconstructionCosine": 0.9781781084683574
+      },
+      "2026": {
+        "samples": 180,
+        "identification": {
+          "precision": 0.7539219576719578,
+          "recall": 0.7540740740740741,
+          "f1": 0.7283791208791209,
+          "falsePositiveExposure": 0.2477846325159176,
+          "exactSet": 0.3055555555555556,
+          "activeCount": 3.261111111111111,
+          "topHit": 0.9388888888888889
+        },
+        "mean": 0.8835654765046661,
+        "median": 0.9871984835984913,
+        "minimum": 0.0,
+        "percentAtLeast090": 74.44444444444444,
+        "meanMAE": 0.005053741778169389,
+        "meanReconstructionCosine": 0.9828329254887911
+      },
+      "9901": {
+        "samples": 180,
+        "identification": {
+          "precision": 0.7028769841269842,
+          "recall": 0.7366666666666666,
+          "f1": 0.6837168387168386,
+          "falsePositiveExposure": 0.29695873061675093,
+          "exactSet": 0.2722222222222222,
+          "activeCount": 3.422222222222222,
+          "topHit": 0.9277777777777778
+        },
+        "mean": 0.8535219199599838,
+        "median": 0.97734066098018,
+        "minimum": 0.0,
+        "percentAtLeast090": 69.44444444444444,
+        "meanMAE": 0.006054812491037197,
+        "meanReconstructionCosine": 0.9775595888104306
+      }
+    }
+  },
+  "forward": {
+    "matched": 2780,
+    "countMismatchOrEmpty": 0,
+    "publishedLabelAgreement": 0.44556185410585236,
+    "reconstruction": 0.9852596554059894,
+    "synthetic": {
+      "42": {
+        "samples": 180,
+        "identification": {
+          "precision": 0.8502777777777778,
+          "recall": 0.8051851851851852,
+          "f1": 0.8161936828603495,
+          "falsePositiveExposure": 0.11361165811482989,
+          "exactSet": 0.46111111111111114,
+          "activeCount": 2.816666666666667,
+          "topHit": 0.9333333333333333
+        },
+        "mean": 0.91238863369494,
+        "median": 0.998894907845997,
+        "minimum": 0.0,
+        "percentAtLeast090": 80.55555555555556,
+        "meanMAE": 0.0026383803079975277,
+        "meanReconstructionCosine": 0.9701574639467753
+      },
+      "731": {
+        "samples": 180,
+        "identification": {
+          "precision": 0.8634060846560846,
+          "recall": 0.802962962962963,
+          "f1": 0.8196200096200097,
+          "falsePositiveExposure": 0.10473727125985965,
+          "exactSet": 0.5,
+          "activeCount": 2.716666666666667,
+          "topHit": 0.9444444444444444
+        },
+        "mean": 0.9155042378682746,
+        "median": 0.9990278274912784,
+        "minimum": 0.0,
+        "percentAtLeast090": 85.0,
+        "meanMAE": 0.0025343676559032384,
+        "meanReconstructionCosine": 0.9663330519030728
+      },
+      "2026": {
+        "samples": 180,
+        "identification": {
+          "precision": 0.8620370370370369,
+          "recall": 0.7959259259259258,
+          "f1": 0.814916225749559,
+          "falsePositiveExposure": 0.09199976405192242,
+          "exactSet": 0.45,
+          "activeCount": 2.6555555555555554,
+          "topHit": 0.9722222222222222
+        },
+        "mean": 0.9388592945617988,
+        "median": 0.9984177257943303,
+        "minimum": 0.0,
+        "percentAtLeast090": 85.55555555555556,
+        "meanMAE": 0.002291932306517714,
+        "meanReconstructionCosine": 0.9742726256023182
+      },
+      "9901": {
+        "samples": 180,
+        "identification": {
+          "precision": 0.8332407407407408,
+          "recall": 0.7855555555555555,
+          "f1": 0.7970486612153279,
+          "falsePositiveExposure": 0.12329468924712912,
+          "exactSet": 0.45555555555555555,
+          "activeCount": 2.761111111111111,
+          "topHit": 0.9444444444444444
+        },
+        "mean": 0.8992677527263748,
+        "median": 0.998351437827373,
+        "minimum": 0.03250290448849097,
+        "percentAtLeast090": 80.0,
+        "meanMAE": 0.002968684954387813,
+        "meanReconstructionCosine": 0.9668548788494674
+      }
+    }
+  }
+}

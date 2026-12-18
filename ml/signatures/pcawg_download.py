@@ -19,6 +19,7 @@ def digest(path, algorithm="sha256"):
 
 
 def fetch(name):
+    CACHE.mkdir(exist_ok=True)
     spec = SOURCES["files"][name]
     target = CACHE / name
     tmp = CACHE / (name + ".part")
@@ -27,7 +28,7 @@ def fetch(name):
         start = tmp.stat().st_size if tmp.exists() else 0
         failures = 0
         while start < size:
-            end = min(size, start + 16*1024**2) - 1
+            end = min(size, start + 1024**2) - 1
             request = Request(SOURCES["base"] + spec["key"], headers={"Range": f"bytes={start}-{end}"})
             try:
                 with urlopen(request, timeout=60) as response:
@@ -41,7 +42,7 @@ def fetch(name):
                     raise OSError("incomplete transfer")
                 failures = 0
             except OSError:
-                failures += 1
+                failures = 0 if tmp.exists() and tmp.stat().st_size > start else failures + 1
                 if failures >= 4:
                     raise
                 time.sleep(2**failures)

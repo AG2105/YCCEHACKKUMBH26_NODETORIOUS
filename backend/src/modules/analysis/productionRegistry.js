@@ -1,3 +1,4 @@
+import { registerClonalAdapters } from './clonal.adapters.js';
 import { registerGraphAdapter } from './graphAdapter.js';
 import { registerPathwayAdapter } from './pathwayAdapter.js';
 import { registerScientificAdapters } from './scientificAdapters.js';
@@ -11,12 +12,13 @@ import { registerCohortAdapter } from '../cohorts/cohortAdapter.js';
 export function createProductionRegistry(models, {
   pipeline = createClinicalPipeline(models),
   cohortStore = new ReferenceStore(),
+  clonalClient,
 } = {}) {
   const registry = new ModuleRegistry();
   const reports = clinicalReportStore(models.Case.db);
   registry.register('clinicalEvidence', {
     moduleVersion: 'clinical-pipeline-2',
-    description: 'Stored canonical profile → Ensembl annotation for missing fields → CIViC evidence',
+    description: 'Stored canonical profile â†’ Ensembl annotation for missing fields â†’ CIViC evidence',
     // Annotation is performed inside this adapter because Vedansh's rich result differs
     // from the frozen AnnotationResult envelope. Other modules remain explicitly unregistered.
     hardDependencies: [], optionalDependencies: [],
@@ -43,5 +45,7 @@ export function createProductionRegistry(models, {
     },
   });
   registerCohortAdapter(registry, { store: cohortStore });
-  return registerGraphAdapter(registerPathwayAdapter(registerScientificAdapters(registry)));
+  registerScientificAdapters(registry, { includeParam: false });
+  registerClonalAdapters(registry, clonalClient ? { client: clonalClient } : {});
+  return registerGraphAdapter(registerPathwayAdapter(registry));
 }

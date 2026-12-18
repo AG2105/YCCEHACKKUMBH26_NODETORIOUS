@@ -71,3 +71,55 @@ def test_reference_normalization_and_original_mapping(tmp_path,monkeypatch):
             normalizer.normalize("1", 1, "C", "T", build="GRCh37")
     finally:
         normalizer.close()
+
+
+def test_forward_service_contract(profile, monkeypatch):
+    import numpy as np
+    from app.services import signature_adapter as adapter
+    from ml.signatures.sbs96 import LABELS
+
+    profile["sampleMetadata"][0]["sequencingType"] = "WGS"
+    for mutation in profile["mutations"]:
+        mutation["filters"] = []
+    request = {"schemaVersion": "1.0.0", "analysisId": "synthetic", "profile": profile}
+    counts = dict.fromkeys(LABELS, 0)
+    counts[LABELS[0]] = 300
+    audit = dict(rejectedCount=0, acceptedCount=300, nonSBSCount=0)
+    monkeypatch.setattr(adapter, "reference", lambda build: None)
+    monkeypatch.setattr(adapter, "spectrum", lambda *args: (counts, audit))
+    monkeypatch.setattr(adapter, "load", lambda build: (
+        ["SBS1", "SBS2"], np.eye(96, 2), dict(referenceVersion="test", genomeBuild=build)))
+    monkeypatch.setenv("SBS_FIT_METHOD", "forward")
+    result = signatures(request)
+    assert result["modelVersion"] == "0.2.0+forward"
+    assert result["detectedSignatureIds"] == ["SBS1"]
+    monkeypatch.setenv("SBS_FIT_METHOD", "invalid")
+    with pytest.raises(ResourceUnavailable):
+        signatures(request)
+
+
+def test_mixed_profile_keeps_id83_separate(profile, monkeypatch, tmp_path):
+    import numpy as np
+    from app.services import signature_adapter as adapter
+    from ml.signatures.sbs96 import BUILDS
+
+    sample = profile["sampleMetadata"][0]
+    sample["sequencingType"] = "WGS"
+    build = sample["genomeBuild"]
+    monkeypatch.setitem(BUILDS, build, 7)
+    path = tmp_path / "test.fa"
+    path.write_text(">1\nACGATTC\n")
+    Fasta(str(path)).close()
+    monkeypatch.setattr(adapter, "reference", lambda build: path)
+    monkeypatch.setattr(adapter, "load", lambda build: (
+        ["SBS1"], np.ones((96, 1))/96, dict(referenceVersion="test", genomeBuild=build)))
+    first = profile["mutations"][0]
+    first.update(chromosome="1", position=2, endPosition=2, referenceAllele="C", alternateAllele="T",
+                 filters=[], variantType="SBS")
+    second = dict(first, mutationId="test-deletion", position=4, endPosition=5,
+                  referenceAllele="AT", alternateAllele="A", variantType="DEL")
+    profile["mutations"] = [first, second]
+    result = signatures({"schemaVersion": "1.0.0", "analysisId": "test-id", "profile": profile})
+    assert sum(result["sbs96Spectrum"].values()) == 1
+    assert len(result["indelSpectrum"]) == 83
+    assert [r for r in result["indelSpectrum"] if r["count"]] == [{"channelId": "1:Del:T:1", "count": 1}]

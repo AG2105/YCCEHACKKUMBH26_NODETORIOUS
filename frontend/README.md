@@ -41,3 +41,7 @@ If Chrome is installed locally, `PLAYWRIGHT_CHANNEL=chrome npm run test:e2e` use
 React Bits has scoped lint exceptions for upstream animation/ref patterns; application code keeps the full hooks rules. Google Fonts have system font fallbacks. Motion is reduced for users requesting reduced motion.
 
 When sharing MongoDB with teammates, set ANALYSIS_QUEUE_NAMESPACE identically in your backend and worker; use a unique namespace for incompatible workers. The frontend Run action requests independentRerun so a previous failed run is not returned through deduplication. Skipped modules display their skipReason and an actionable explanation.
+
+## Cancer cohort integration in the current workspace
+
+Open `/app/cohorts` for imported public reference datasets, or `/app/drugs` for drug measurements. On a profile's **Configure & launch analysis** screen, select `cohortComparison` alongside the other desired modules. Open the finished run's **Cohort Comparison** tab (`/app/analyses/:analysisId/cohorts`) to review descriptive gene overlap and prevalence. Missing reference data, failed workers and unrequested modules remain visible. The legacy `/workspace` flow also retains the cohort pipeline. The removed 3D tumour twin is not part of either flow.

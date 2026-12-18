@@ -27,7 +27,7 @@ def summarize(rows):
                 "meanReconstructionCosine": float(np.mean([row["reconstruction"] for row in rows]))}
 
 
-def benchmark(seed=42, build="GRCh38", *, sparse=False):
+def benchmark(seed=42, build="GRCh38", *, sparse=False, select=False):
     reference = load(build)
     ids, matrix, metadata = reference
     rng = np.random.default_rng(seed)
@@ -40,7 +40,7 @@ def benchmark(seed=42, build="GRCh38", *, sparse=False):
                 truth = np.zeros(len(ids))
                 truth[rng.choice(pool, k, replace=False)] = rng.dirichlet(np.ones(k))
                 counts = rng.multinomial(n, matrix @ truth)
-                result = fit(dict(zip(LABELS, counts)), reference, sparse=sparse)
+                result = fit(dict(zip(LABELS, counts)), reference, sparse=sparse, select=select)
                 estimate = np.array([s["exposure"] for s in result["signatures"]])
                 group.append({"sampleId": len(samples)+len(group)+1, "count": n, "complexity": k,
                                   "observed": counts.tolist(), "identification": identification(truth, estimate),
@@ -50,5 +50,5 @@ def benchmark(seed=42, build="GRCh38", *, sparse=False):
             groups.append(dict(count=n, complexity=k, **summarize(group)))
             samples.extend(group)
     return dict(**metadata, seed=seed, pool=POOL, summary=summarize(samples),
-                method="sparse05" if sparse else "nnls", activeThreshold=ACTIVE, channels=LABELS,
+                method="forward" if select else ("sparse05" if sparse else "nnls"), activeThreshold=ACTIVE, channels=LABELS,
                 groups=groups, samples=samples)

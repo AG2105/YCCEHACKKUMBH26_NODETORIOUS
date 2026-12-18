@@ -22,7 +22,22 @@ Executed 180 multinomial **spectrum-level** mixtures (100/1000/10000 mutations, 
 | Mean reconstruction-spectrum cosine | 0.980618 |
 | Exact active-signature set recovery | 30.0% |
 
-High reconstructed-spectrum similarity does not establish accurate exposure recovery. The >=0.90 recovery target is **not achieved across these mixtures**, including a mean below 0.90. No fitting algorithm was altered to hide this. Full synthetic MAF/VCF-to-context recovery against a matching human FASTA was not evaluated because that resource is absent. Tiny utility-test genomes are never used to infer actual tumour signatures. Indel decomposition is not implemented. One old withheld-mixture placeholder test and the pinned PCAWG-data test remain explicitly skipped; neither is counted as a pass.
+### Forward selection evaluation
+
+The optional forward method fits the full 101-column catalogue. It adds one signature at a time using multinomial likelihood, refits proportions by expectation maximization and stops when the gain fails a complexity penalty. The generator pool and source count are hidden from the fitter. All low-count cases remain included.
+
+| Mean cosine | NNLS | Forward |
+|---|---:|---:|
+| Original 180 mixtures, seed 42 | 0.861629 | 0.912389 |
+| 540 additional mixtures, seeds 731, 2026 and 9901 | 0.866732 | 0.917877 |
+| PCAWG published exposure agreement, 2,780 matched specimens | 0.340720 | 0.445562 |
+| PCAWG spectrum reconstruction | 0.992271 | 0.985260 |
+
+The additional seeds use the same eight-signature generator. Forward reached 0.90 in 83.52% of those cases. Seed 9901 averaged 0.899268. The original 100-mutation five-source stratum averaged only 0.489. The real comparison uses exact specimen and histology matches with equal mutation totals, historical published activity labels and COSMIC v3.6 GRCh37. Catalogue differences and model disagreement can both affect agreement. Published assignments are estimates. Real exposure agreement remains below target. Full human FASTA extraction and indel decomposition remain unverified.
+
+Run from the repository root with the ML interpreter. Use python -m ml.signatures.recovery_audit for [aggregate results](docs/SIGNATURE_RECOVERY.json) after downloading both pinned COSMIC matrices. The audit retrieves pinned open PCAWG spectra and activities. Use --select with the benchmark or analyze CLI, or set SBS_FIT_METHOD=forward in the signature service. NNLS remains the default given the real-data gap and reconstruction tradeoff.
+
+[Param public evaluation](docs/PARAM_PUBLIC_DATA_VALIDATION.json) compares 804 primary AML VAFs to multisample cluster labels and checks 432 paired assay groups. For 351 groups, a single population with a fitted relative growth rate over one normalized interval predicts a held-out replicate. Mean absolute ratio error was 0.087073. The endpoint calculation is equivalent to carrying the training geometric mean forward. It cannot validate time dynamics, ancestry, patient-specific resistance or clinical outcomes.
 
 ## Predictive baseline and explainability
 

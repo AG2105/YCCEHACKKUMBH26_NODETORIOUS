@@ -1,3 +1,4 @@
+import {fileURLToPath} from 'node:url';
 import { Buffer } from 'node:buffer';
 import { describe,it,expect } from 'vitest';
 import { readFile,mkdtemp,readdir,rm } from 'node:fs/promises';
@@ -11,9 +12,9 @@ import {calculateVaf} from '../src/modules/ingestion/normalization/vaf.calculato
 import {clonalReadiness} from '../src/modules/analysis/scientificAdapters.js';
 import {validateContract} from '../src/contracts/validator.js';
 const dir=new URL('./fixtures/ingestion/',import.meta.url);
-const input=name=>({name,path:new URL(name,dir).pathname});
+const input=name=>({name,path:fileURLToPath(new URL(name,dir))});
 const clonalExamples=new URL('../../examples/clonal-inputs/',import.meta.url);
-const clonalInput=name=>({name,path:new URL(name,clonalExamples).pathname});
+const clonalInput=name=>({name,path:fileURLToPath(new URL(name,clonalExamples))});
 const normalize=(name,options={})=>normalizeMutationFile(input(name),options);
 describe('mutation ingestion',()=>{
  it.each(['standard.maf','reordered.maf','minimal.maf'])('normalizes %s',async name=>{const r=await normalize(name,{genomeBuild:'hg38'});expect(r.profile.mutations[0].vaf).toBe(name==='minimal.maf'?null:0.2);expect(validateContract('MutationProfile',r.profile).valid).toBe(true);});
