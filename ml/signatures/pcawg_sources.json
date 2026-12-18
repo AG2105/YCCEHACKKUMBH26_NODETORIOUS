@@ -1,0 +1,45 @@
+{
+  "base": "https://object.genomeinformatics.org/icgc25k-open/PCAWG/",
+  "access": "ICGC 25K open, anonymous. No separate redistribution license assumed.",
+  "documentation": "https://docs.icgc-argo.org/docs/data-access/icgc-25k-data",
+  "assembly": "GRCh37 hs37d5",
+  "files": {
+    "legacy.csv": {
+      "key": "mutational_signatures/Signatures/SP_Signatures/SigProfiler_reference_signatures/SigProfiler_reference_whole-genome_signatures/sigProfiler_SBS_signatures_2019_05_22.csv",
+      "bytes": 60316,
+      "sha256": "511dc55b3afa7038eec76f694242ee9ae35f007cb4433dfbbd0c59a47bb04e40"
+    },
+    "wgs96.prefix": {
+      "key": "mutational_signatures/Input_Data_PCAWG7_23K_Spectra_DB/Mutation_Catalogs_--_Spectra_of_Individual_Tumours/WGS_PCAWG_2018_02_09.zip",
+      "bytes": 324463,
+      "objectBytes": 3529281,
+      "sha256": "72c630142e524ac60516cf71e2a922e8a9ac7c5cc1c0cc4355c5fcd5a06e33e5"
+    },
+    "pcawg_sample_sheet.tsv": {
+      "key": "donors_and_biospecimens/pcawg_sample_sheet.tsv",
+      "bytes": 1486947,
+      "sha256": "0dc9871196e5c4587b2b562d94e1c62305adc2daf7f9439a7ad759f17bec7572"
+    },
+    "PCAWG_sigProfiler_SBS_signatures_in_samples.csv": {
+      "key": "mutational_signatures/Signatures_in_Samples/SP_Signatures_in_Samples/PCAWG_sigProfiler_SBS_signatures_in_samples.csv",
+      "bytes": 464413,
+      "sha256": "d746972397051bb8cdd1cff0c2ce2a50f83308283587eb63ab7afaedd6217dec"
+    },
+    "genome.fa.gz.fai": {
+      "key": "reference_data/pcawg-bwa-mem/genome.fa.gz.fai",
+      "bytes": 2813,
+      "md5": "bb77e60e9a492fd0172e2b11e6c16afd"
+    },
+    "genome.fa.gz": {
+      "key": "reference_data/pcawg-bwa-mem/genome.fa.gz",
+      "bytes": 901788727,
+      "md5": "a07c7647c4f2e78977068e9a4a31af15"
+    },
+    "pilot.tgz": {
+      "key": "consensus_snv_indel/final_consensus_snv_indel_passonly_icgc.public.tgz",
+      "bytes": 3588096,
+      "objectBytes": 652553300,
+      "sha256": "65fb749e44c8eb79d078919679998c04335f4f1ff3865b02456e000559eb2372"
+    }
+  }
+}
