@@ -134,9 +134,17 @@ def phylogeny(request: dict[str, Any]) -> dict[str, Any]:
             if ccf is not None and parent_ccf is not None and ccf > parent_ccf:
                 raise ValueError("Child prevalence exceeds parent")
     result = annotate(result)
+    result["assumptions"] = [
+        value for value in result["assumptions"]
+        if value != "No ancestry or exclusive population fractions inferred from one sample"
+    ]
+    result["assumptions"].append(
+        "Parents and exclusive fractions are conditional on the feasible-tree model; "
+        "single-sample biological ancestry is not established"
+    )
     result["warnings"].append({
         "code": "ANCESTRY_UNRESOLVED",
-        "message": "Single bulk sample cannot establish unique ancestry; supplied edges retained",
+        "message": "Biological ancestry remains uncertain; topology is conditional on supplied prevalences and infinite-sites assumptions",
     })
     return result
 

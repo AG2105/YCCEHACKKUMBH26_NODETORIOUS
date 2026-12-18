@@ -74,6 +74,7 @@ def calibrated_simulation(request: dict[str, Any], operation) -> dict[str, Any]:
         "Exponential growth and constant treatment effects extrapolated from paired assays",
         "Assay measurements supplied by caller; no clinical response calibration",
         "No pharmacokinetics, acquired mutation or population interaction in assay mode",
+        "Total burden sums modeled populations only; omitted populations are excluded",
         "Rate evidence IDs: " + ", ".join(sorted(citations)),
     ]
     result["warnings"] = [{

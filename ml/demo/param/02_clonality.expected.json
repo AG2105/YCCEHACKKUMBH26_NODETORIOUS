@@ -1,0 +1,89 @@
+{
+  "schemaVersion": "1.0.0",
+  "analysisId": "synthetic-a1",
+  "clones": [
+    {
+      "cloneId": "clone-1",
+      "cellularPrevalence": 0.8999999999999999,
+      "exclusivePopulationFraction": null,
+      "mutationIds": [
+        "synthetic-demo-0",
+        "synthetic-demo-1",
+        "synthetic-demo-2",
+        "synthetic-demo-3",
+        "synthetic-demo-4",
+        "synthetic-demo-5",
+        "synthetic-demo-6",
+        "synthetic-demo-7",
+        "synthetic-demo-8",
+        "synthetic-demo-9",
+        "synthetic-demo-10",
+        "synthetic-demo-11",
+        "synthetic-demo-12",
+        "synthetic-demo-13",
+        "synthetic-demo-14",
+        "synthetic-demo-15",
+        "synthetic-demo-16",
+        "synthetic-demo-17",
+        "synthetic-demo-18",
+        "synthetic-demo-19",
+        "synthetic-demo-20",
+        "synthetic-demo-21",
+        "synthetic-demo-22",
+        "synthetic-demo-23"
+      ],
+      "parentCloneId": null,
+      "classification": "UNRESOLVED",
+      "confidence": 1.0
+    },
+    {
+      "cloneId": "clone-2",
+      "cellularPrevalence": 0.19999999999999998,
+      "exclusivePopulationFraction": null,
+      "mutationIds": [
+        "synthetic-demo-24",
+        "synthetic-demo-25",
+        "synthetic-demo-26",
+        "synthetic-demo-27",
+        "synthetic-demo-28",
+        "synthetic-demo-29",
+        "synthetic-demo-30",
+        "synthetic-demo-31",
+        "synthetic-demo-32",
+        "synthetic-demo-33",
+        "synthetic-demo-34",
+        "synthetic-demo-35"
+      ],
+      "parentCloneId": null,
+      "classification": "UNRESOLVED",
+      "confidence": 1.0
+    }
+  ],
+  "reconstructionConfidence": null,
+  "alternativeTrees": [],
+  "assumptions": [
+    "Normal autosomal copy number is two; sex chromosomes excluded",
+    "Supplied mutation multiplicity and clonal local copy number",
+    "Trunk candidate threshold is mean CCF >=0.95",
+    "No ancestry or exclusive population fractions inferred from one sample",
+    "Clone confidence is conditional read-count assignment stability at fixed GMM centers"
+  ],
+  "warnings": [
+    {
+      "code": "AMBIGUOUS_PHYLOGENY",
+      "message": "Single-sample CCF ordering does not establish ancestry"
+    },
+    {
+      "code": "AMBIGUOUS_PHYLOGENY",
+      "message": "Clone fractions are overlapping cellular prevalences, not exclusive populations"
+    },
+    {
+      "code": "AMBIGUOUS_PHYLOGENY",
+      "message": "GMM fitting uses CCF point estimates; read-count assignment stability is evaluated separately"
+    },
+    {
+      "code": "CONDITIONAL_READ_COUNT_UNCERTAINTY",
+      "message": "95% Jeffreys CCF interval envelope across measured mutations [0.160982, 0.975301]; purity, CN and multiplicity fixed; intervals are not clone confidence"
+    }
+  ]
+}

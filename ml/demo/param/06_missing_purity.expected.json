@@ -1,0 +1,9 @@
+{
+  "schemaVersion": "1.0.0",
+  "error": {
+    "code": "SERVICE_UNAVAILABLE",
+    "message": "Required biological input unavailable",
+    "details": []
+  },
+  "requestId": "synthetic-param-demo"
+}
