@@ -117,4 +117,18 @@ describe('CIViC transport', () => {
     const loop = make(async () => json({ data: { x: { nodes: [], pageInfo: { hasNextPage: true, endCursor: 'same' } } } }));
     await expect(loop.paginate('query {}', {}, d => d.x)).rejects.toMatchObject({ code: 'PROVIDER_PAGINATION_ERROR' });
   });
+  it('fetches evidenceItems and assertions page 1 in a single GraphQL round trip', async () => {
+    const fetcher = vi.fn().mockResolvedValueOnce(
+      json({
+        data: {
+          evidenceItems: { nodes: [record], pageInfo: { hasNextPage: false, endCursor: null } },
+          assertions: { nodes: [], pageInfo: { hasNextPage: false, endCursor: null } },
+        },
+      })
+    );
+    const out = await make(fetcher).getRecords(1);
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    expect(out.evidence).toHaveLength(1);
+    expect(out.assertions).toEqual([]);
+  });
 });

@@ -48,15 +48,30 @@ export function createClinicalPipeline(models, { annotate = annotateMutationProf
           genomeBuild: original.genomeBuild,
         });
       }
-      // The direct lookup endpoint accepts 50 mutations; larger profiles are chunked.
+      // Run 50-mutation CIViC lookup chunks with bounded concurrency while preserving mutation order.
+      const svc = await service();
+      const chunks = [];
       for (let offset = 0; offset < projected.length; offset += 50) {
-        abort(signal);
-        const response = await (await service()).lookup({
-          sampleId: sample.sampleId,
-          cancerType: disease || sample.cancerType ? { name: disease || sample.cancerType } : null,
-          mutations: projected.slice(offset, offset + 50),
-        },{signal});
-        results.push(...response.results);
+        chunks.push(projected.slice(offset, offset + 50));
+      }
+      const chunkResults = new Array(chunks.length);
+      let chunkIdx = 0;
+      await Promise.all(
+        Array.from({ length: Math.min(2, chunks.length) }, async () => {
+          while (chunkIdx < chunks.length) {
+            abort(signal);
+            const i = chunkIdx++;
+            const response = await svc.lookup({
+              sampleId: sample.sampleId,
+              cancerType: disease || sample.cancerType ? { name: disease || sample.cancerType } : null,
+              mutations: chunks[i],
+            }, { signal });
+            chunkResults[i] = response.results;
+          }
+        })
+      );
+      for (const batchResults of chunkResults) {
+        if (batchResults) results.push(...batchResults);
       }
     }
     abort(signal);
