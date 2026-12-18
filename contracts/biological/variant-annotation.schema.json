@@ -1,0 +1,120 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://med03.local/contracts/biological/variant-annotation.schema.json",
+  "title": "VariantAnnotationResult",
+  "description": "Output contract for the Ensembl VEP variant annotation service, consumed by analysis orchestration and clonal inference modules.",
+  "type": "object",
+  "required": ["contractVersion", "sampleId", "genomeBuild", "annotatedMutations", "summary"],
+  "additionalProperties": false,
+  "properties": {
+    "contractVersion": { "type": "string", "const": "1.0.0" },
+    "sampleId": { "type": "string", "minLength": 1 },
+    "genomeBuild": { "type": "string", "enum": ["GRCh38", "GRCh37"] },
+    "annotatedAt": { "type": "string", "format": "date-time" },
+    "annotatedMutations": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/AnnotatedMutation" }
+    },
+    "summary": {
+      "type": "object",
+      "required": ["totalMutations", "vepAnnotatedCount", "fallbackCount", "uniqueGenes"],
+      "additionalProperties": false,
+      "properties": {
+        "totalMutations": { "type": "integer", "minimum": 0 },
+        "vepAnnotatedCount": { "type": "integer", "minimum": 0 },
+        "fallbackCount": { "type": "integer", "minimum": 0 },
+        "uniqueGenes": { "type": "integer", "minimum": 0 },
+        "consequenceCounts": {
+          "type": "object",
+          "additionalProperties": { "type": "integer", "minimum": 0 }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "AnnotatedMutation": {
+      "type": "object",
+      "required": [
+        "mutationId",
+        "gene",
+        "chromosome",
+        "position",
+        "referenceAllele",
+        "alternateAllele",
+        "genomeBuild",
+        "consequence",
+        "impact",
+        "transcriptId",
+        "hgvsc",
+        "hgvsp",
+        "proteinChange",
+        "proteinPosition",
+        "aminoAcids",
+        "codons",
+        "affectedDomains",
+        "sift",
+        "polyphen",
+        "annotationSource"
+      ],
+      "additionalProperties": true,
+      "properties": {
+        "mutationId": { "type": "string" },
+        "gene": { "type": ["string", "null"] },
+        "geneId": { "type": ["string", "null"] },
+        "chromosome": { "type": "string" },
+        "position": { "type": "integer", "minimum": 1 },
+        "referenceAllele": { "type": "string" },
+        "alternateAllele": { "type": "string" },
+        "genomeBuild": { "type": "string", "enum": ["GRCh38", "GRCh37"] },
+        "consequence": { "type": ["string", "null"] },
+        "allConsequences": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "impact": {
+          "type": ["string", "null"],
+          "enum": ["HIGH", "MODERATE", "LOW", "MODIFIER", null]
+        },
+        "transcriptId": { "type": ["string", "null"] },
+        "biotype": { "type": ["string", "null"] },
+        "exon": { "type": ["string", "null"] },
+        "hgvsc": { "type": ["string", "null"] },
+        "hgvsp": { "type": ["string", "null"] },
+        "proteinChange": { "type": ["string", "null"] },
+        "proteinPosition": { "type": ["integer", "null"], "minimum": 1 },
+        "aminoAcids": { "type": ["string", "null"] },
+        "codons": { "type": ["string", "null"] },
+        "affectedDomains": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["db", "id"],
+            "properties": {
+              "db": { "type": "string" },
+              "id": { "type": "string" },
+              "name": { "type": ["string", "null"] }
+            }
+          }
+        },
+        "sift": {
+          "type": ["object", "null"],
+          "properties": {
+            "prediction": { "type": "string" },
+            "score": { "type": "number" }
+          }
+        },
+        "polyphen": {
+          "type": ["object", "null"],
+          "properties": {
+            "prediction": { "type": "string" },
+            "score": { "type": "number" }
+          }
+        },
+        "annotationSource": {
+          "type": "string",
+          "enum": ["ensembl_vep", "cache", "fallback_input"]
+        }
+      }
+    }
+  }
+}

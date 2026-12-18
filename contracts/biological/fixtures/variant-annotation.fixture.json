@@ -1,0 +1,102 @@
+{
+  "contractVersion": "1.0.0",
+  "sampleId": "SYNTH_TUMOR_001",
+  "genomeBuild": "GRCh38",
+  "annotatedAt": "2026-12-18T05:35:00.000Z",
+  "annotatedMutations": [
+    {
+      "mutationId": "mut_001",
+      "gene": "BRCA2",
+      "geneId": "ENSG00000139618",
+      "chromosome": "13",
+      "position": 32339650,
+      "referenceAllele": "C",
+      "alternateAllele": "T",
+      "genomeBuild": "GRCh38",
+      "consequence": "stop_gained",
+      "allConsequences": ["stop_gained"],
+      "impact": "HIGH",
+      "transcriptId": "ENST00000380152",
+      "biotype": "protein_coding",
+      "exon": "11/27",
+      "hgvsc": "ENST00000380152.8:c.5073C>T",
+      "hgvsp": "ENSP00000369497.3:p.Gln1691*",
+      "proteinChange": "p.Q1691*",
+      "proteinPosition": 1691,
+      "aminoAcids": "Q/*",
+      "codons": "Cag/Tag",
+      "affectedDomains": [
+        { "db": "Pfam", "id": "PF00634", "name": "BRCA2 repeat" }
+      ],
+      "sift": null,
+      "polyphen": null,
+      "annotationSource": "ensembl_vep"
+    },
+    {
+      "mutationId": "mut_002",
+      "gene": "RAD51C",
+      "geneId": "ENSG00000108384",
+      "chromosome": "17",
+      "position": 58709876,
+      "referenceAllele": "G",
+      "alternateAllele": "A",
+      "genomeBuild": "GRCh38",
+      "consequence": "missense_variant",
+      "allConsequences": ["missense_variant"],
+      "impact": "MODERATE",
+      "transcriptId": "ENST00000337432",
+      "biotype": "protein_coding",
+      "exon": "5/9",
+      "hgvsc": "ENST00000337432.9:c.773G>A",
+      "hgvsp": "ENSP00000336701.4:p.Arg258His",
+      "proteinChange": "p.R258H",
+      "proteinPosition": 258,
+      "aminoAcids": "R/H",
+      "codons": "cGc/cAc",
+      "affectedDomains": [
+        { "db": "Pfam", "id": "PF08423", "name": "Rad51" }
+      ],
+      "sift": { "prediction": "deleterious", "score": 0.01 },
+      "polyphen": { "prediction": "probably_damaging", "score": 0.985 },
+      "annotationSource": "ensembl_vep"
+    },
+    {
+      "mutationId": "mut_003",
+      "gene": "ESR1",
+      "geneId": "ENSG00000091831",
+      "chromosome": "6",
+      "position": 152098791,
+      "referenceAllele": "A",
+      "alternateAllele": "G",
+      "genomeBuild": "GRCh38",
+      "consequence": "missense_variant",
+      "allConsequences": ["missense_variant"],
+      "impact": "MODERATE",
+      "transcriptId": "ENST00000440973",
+      "biotype": "protein_coding",
+      "exon": "8/8",
+      "hgvsc": "ENST00000440973.5:c.1610A>G",
+      "hgvsp": "ENSP00000405330.1:p.Tyr537Cys",
+      "proteinChange": "p.Y537C",
+      "proteinPosition": 537,
+      "aminoAcids": "Y/C",
+      "codons": "tAc/tGc",
+      "affectedDomains": [
+        { "db": "Pfam", "id": "PF00104", "name": "Hormone_recep" }
+      ],
+      "sift": { "prediction": "deleterious", "score": 0.0 },
+      "polyphen": { "prediction": "probably_damaging", "score": 0.999 },
+      "annotationSource": "ensembl_vep"
+    }
+  ],
+  "summary": {
+    "totalMutations": 3,
+    "vepAnnotatedCount": 3,
+    "fallbackCount": 0,
+    "uniqueGenes": 3,
+    "consequenceCounts": {
+      "stop_gained": 1,
+      "missense_variant": 2
+    }
+  }
+}

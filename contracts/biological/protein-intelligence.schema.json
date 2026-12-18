@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://med03.local/contracts/biological/protein-intelligence.schema.json",
+  "title": "ProteinIntelligenceResult",
+  "description": "Output contract for the protein structure intelligence service (UniProt + RCSB PDB + AlphaFold DB) powering 3D structure exploration.",
+  "type": "object",
+  "required": [
+    "contractVersion",
+    "geneSymbol",
+    "uniprotAccession",
+    "proteinName",
+    "sequenceLength",
+    "sequence",
+    "domains",
+    "mappedMutations",
+    "structures"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "contractVersion": { "type": "string", "const": "1.0.0" },
+    "geneSymbol": { "type": "string", "minLength": 1 },
+    "uniprotAccession": { "type": ["string", "null"] },
+    "proteinName": { "type": ["string", "null"] },
+    "sequenceLength": { "type": ["integer", "null"], "minimum": 1 },
+    "sequence": { "type": ["string", "null"] },
+    "domains": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "start", "end", "source"],
+        "additionalProperties": false,
+        "properties": {
+          "name": { "type": "string" },
+          "start": { "type": "integer", "minimum": 1 },
+          "end": { "type": "integer", "minimum": 1 },
+          "source": { "type": "string" },
+          "description": { "type": ["string", "null"] }
+        }
+      }
+    },
+    "mappedMutations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "mutationId",
+          "proteinChange",
+          "residuePosition",
+          "mappingConfidence",
+          "inDomains"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "mutationId": { "type": "string" },
+          "proteinChange": { "type": ["string", "null"] },
+          "residuePosition": { "type": ["integer", "null"], "minimum": 1 },
+          "mappingConfidence": {
+            "type": "string",
+            "enum": ["high", "medium", "low", "unmapped"]
+          },
+          "inDomains": {
+            "type": "array",
+            "items": { "type": "string" }
+          }
+        }
+      }
+    },
+    "structures": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["source", "structureId", "format", "structureUrl"],
+        "additionalProperties": false,
+        "properties": {
+          "source": { "type": "string", "enum": ["rcsb_pdb", "alphafold"] },
+          "structureId": { "type": "string" },
+          "format": { "type": "string", "enum": ["mmcif", "pdb"] },
+          "structureUrl": { "type": "string", "format": "uri" },
+          "method": { "type": ["string", "null"] },
+          "resolutionAngstrom": { "type": ["number", "null"] },
+          "meanPlddt": { "type": ["number", "null"] },
+          "coverageStart": { "type": ["integer", "null"] },
+          "coverageEnd": { "type": ["integer", "null"] }
+        }
+      }
+    }
+  }
+}

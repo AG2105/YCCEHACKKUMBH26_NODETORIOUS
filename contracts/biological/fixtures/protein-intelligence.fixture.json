@@ -1,0 +1,50 @@
+{
+  "contractVersion": "1.0.0",
+  "geneSymbol": "ESR1",
+  "uniprotAccession": "P03372",
+  "proteinName": "Estrogen receptor",
+  "sequenceLength": 595,
+  "sequence": null,
+  "domains": [
+    {
+      "name": "Hormone_recep (Ligand-binding domain)",
+      "start": 302,
+      "end": 553,
+      "source": "UniProt/Pfam",
+      "description": "Nuclear hormone receptor ligand-binding domain"
+    }
+  ],
+  "mappedMutations": [
+    {
+      "mutationId": "mut_003",
+      "proteinChange": "p.Y537C",
+      "residuePosition": 537,
+      "mappingConfidence": "high",
+      "inDomains": ["Hormone_recep (Ligand-binding domain)"]
+    }
+  ],
+  "structures": [
+    {
+      "source": "rcsb_pdb",
+      "structureId": "1ERE",
+      "format": "mmcif",
+      "structureUrl": "https://files.rcsb.org/download/1ERE.cif",
+      "method": "X-RAY DIFFRACTION",
+      "resolutionAngstrom": 3.1,
+      "meanPlddt": null,
+      "coverageStart": 301,
+      "coverageEnd": 552
+    },
+    {
+      "source": "alphafold",
+      "structureId": "AF-P03372-F1",
+      "format": "mmcif",
+      "structureUrl": "https://alphafold.ebi.ac.uk/files/AF-P03372-F1-model_v4.cif",
+      "method": "AlphaFold v4",
+      "resolutionAngstrom": null,
+      "meanPlddt": 81.4,
+      "coverageStart": 1,
+      "coverageEnd": 595
+    }
+  ]
+}

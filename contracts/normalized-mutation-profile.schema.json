@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://med03.local/contracts/normalized-mutation-profile.schema.json",
+  "title": "NormalizedMutationProfile",
+  "description": "Shared input contract for normalized somatic mutation profiles produced by the ingestion service and consumed by downstream genomics and ML modules.",
+  "type": "object",
+  "required": ["sampleId", "genomeBuild", "mutations"],
+  "additionalProperties": true,
+  "properties": {
+    "contractVersion": {
+      "type": "string",
+      "default": "1.0.0"
+    },
+    "sampleId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "patientId": {
+      "type": ["string", "null"]
+    },
+    "cancerType": {
+      "type": ["string", "null"]
+    },
+    "genomeBuild": {
+      "type": "string",
+      "enum": ["GRCh38", "GRCh37"]
+    },
+    "tumourPurity": {
+      "type": ["number", "null"],
+      "minimum": 0,
+      "maximum": 1
+    },
+    "sequencingPlatform": {
+      "type": ["string", "null"]
+    },
+    "mutations": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/NormalizedMutation"
+      }
+    }
+  },
+  "$defs": {
+    "NormalizedMutation": {
+      "type": "object",
+      "required": [
+        "mutationId",
+        "chromosome",
+        "position",
+        "referenceAllele",
+        "alternateAllele",
+        "genomeBuild"
+      ],
+      "additionalProperties": true,
+      "properties": {
+        "mutationId": { "type": "string", "minLength": 1 },
+        "gene": { "type": ["string", "null"] },
+        "chromosome": { "type": "string", "minLength": 1 },
+        "position": { "type": "integer", "minimum": 1 },
+        "referenceAllele": { "type": "string", "minLength": 1 },
+        "alternateAllele": { "type": "string", "minLength": 1 },
+        "genomeBuild": { "type": "string", "enum": ["GRCh38", "GRCh37"] },
+        "referenceReadCount": { "type": ["integer", "null"], "minimum": 0 },
+        "alternateReadCount": { "type": ["integer", "null"], "minimum": 0 },
+        "vaf": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+        "totalCopyNumber": { "type": ["number", "null"], "minimum": 0 },
+        "minorCopyNumber": { "type": ["number", "null"], "minimum": 0 },
+        "consequence": { "type": ["string", "null"] },
+        "proteinChange": { "type": ["string", "null"] }
+      }
+    }
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://med03.local/contracts/biological/genome-browser-tracks.schema.json",
+  "title": "GenomeBrowserTracks",
+  "description": "IGV-compatible genome browser track configuration and variant/annotation payloads.",
+  "type": "object",
+  "required": ["contractVersion", "sampleId", "genomeAssembly", "defaultLocus", "tracks"],
+  "additionalProperties": false,
+  "properties": {
+    "contractVersion": { "type": "string", "const": "1.0.0" },
+    "sampleId": { "type": "string", "minLength": 1 },
+    "genomeBuild": { "type": "string", "enum": ["GRCh38", "GRCh37"] },
+    "genomeAssembly": { "type": "string", "enum": ["hg38", "hg19"] },
+    "defaultLocus": { "type": "string", "minLength": 1 },
+    "tracks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "type", "format", "features"],
+        "additionalProperties": true,
+        "properties": {
+          "name": { "type": "string" },
+          "type": { "type": "string", "enum": ["variant", "annotation"] },
+          "format": { "type": "string", "enum": ["vcf", "bed", "json"] },
+          "displayMode": { "type": "string" },
+          "features": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["chr", "start", "end", "name"],
+              "additionalProperties": true,
+              "properties": {
+                "chr": { "type": "string" },
+                "start": { "type": "integer", "minimum": 0 },
+                "end": { "type": "integer", "minimum": 1 },
+                "name": { "type": "string" },
+                "mutationId": { "type": ["string", "null"] },
+                "gene": { "type": ["string", "null"] },
+                "referenceAllele": { "type": ["string", "null"] },
+                "alternateAllele": { "type": ["string", "null"] },
+                "consequence": { "type": ["string", "null"] },
+                "vaf": { "type": ["number", "null"] },
+                "severityScore": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+                "color": { "type": ["string", "null"] }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

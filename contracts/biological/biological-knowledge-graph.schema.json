@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://med03.local/contracts/biological/biological-knowledge-graph.schema.json",
+  "title": "BiologicalKnowledgeGraph",
+  "description": "Cytoscape.js-compatible biological knowledge graph (Mutation -> Gene -> Protein -> Pathway / Structure).",
+  "type": "object",
+  "required": ["contractVersion", "sampleId", "nodes", "edges", "stats"],
+  "additionalProperties": false,
+  "properties": {
+    "contractVersion": { "type": "string", "const": "1.0.0" },
+    "sampleId": { "type": "string", "minLength": 1 },
+    "generatedAt": { "type": "string", "format": "date-time" },
+    "nodes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["data"],
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": ["id", "label", "type"],
+            "additionalProperties": true,
+            "properties": {
+              "id": { "type": "string", "minLength": 1 },
+              "label": { "type": "string", "minLength": 1 },
+              "type": {
+                "type": "string",
+                "enum": ["Mutation", "Gene", "Protein", "Pathway", "Structure"]
+              }
+            }
+          }
+        }
+      }
+    },
+    "edges": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["data"],
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": ["id", "source", "target", "relationship"],
+            "additionalProperties": true,
+            "properties": {
+              "id": { "type": "string", "minLength": 1 },
+              "source": { "type": "string", "minLength": 1 },
+              "target": { "type": "string", "minLength": 1 },
+              "relationship": {
+                "type": "string",
+                "enum": [
+                  "AFFECTS_GENE",
+                  "ENCODES_PROTEIN",
+                  "INTERACTS_WITH",
+                  "PARTICIPATES_IN",
+                  "HAS_STRUCTURE"
+                ]
+              },
+              "weight": { "type": ["number", "null"] },
+              "sourceDb": { "type": ["string", "null"] }
+            }
+          }
+        }
+      }
+    },
+    "stats": {
+      "type": "object",
+      "required": ["nodeCount", "edgeCount", "nodeTypes"],
+      "properties": {
+        "nodeCount": { "type": "integer", "minimum": 0 },
+        "edgeCount": { "type": "integer", "minimum": 0 },
+        "nodeTypes": {
+          "type": "object",
+          "additionalProperties": { "type": "integer", "minimum": 0 }
+        }
+      }
+    }
+  }
+}

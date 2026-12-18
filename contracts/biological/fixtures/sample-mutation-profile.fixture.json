@@ -1,0 +1,59 @@
+{
+  "contractVersion": "1.0.0",
+  "sampleId": "SYNTH_TUMOR_001",
+  "patientId": null,
+  "cancerType": "Breast Invasive Carcinoma",
+  "genomeBuild": "GRCh38",
+  "tumourPurity": 0.72,
+  "sequencingPlatform": "WES",
+  "mutations": [
+    {
+      "mutationId": "mut_001",
+      "gene": "BRCA2",
+      "chromosome": "13",
+      "position": 32339650,
+      "referenceAllele": "C",
+      "alternateAllele": "T",
+      "genomeBuild": "GRCh38",
+      "referenceReadCount": 62,
+      "alternateReadCount": 38,
+      "vaf": 0.38,
+      "totalCopyNumber": 2,
+      "minorCopyNumber": 1,
+      "consequence": null,
+      "proteinChange": null
+    },
+    {
+      "mutationId": "mut_002",
+      "gene": "RAD51C",
+      "chromosome": "17",
+      "position": 58709876,
+      "referenceAllele": "G",
+      "alternateAllele": "A",
+      "genomeBuild": "GRCh38",
+      "referenceReadCount": 70,
+      "alternateReadCount": 30,
+      "vaf": 0.30,
+      "totalCopyNumber": 2,
+      "minorCopyNumber": 1,
+      "consequence": "missense_variant",
+      "proteinChange": null
+    },
+    {
+      "mutationId": "mut_003",
+      "gene": "ESR1",
+      "chromosome": "6",
+      "position": 152098791,
+      "referenceAllele": "A",
+      "alternateAllele": "G",
+      "genomeBuild": "GRCh38",
+      "referenceReadCount": 92,
+      "alternateReadCount": 8,
+      "vaf": 0.08,
+      "totalCopyNumber": 2,
+      "minorCopyNumber": 1,
+      "consequence": "missense_variant",
+      "proteinChange": "p.Y537C"
+    }
+  ]
+}

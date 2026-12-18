@@ -1,0 +1,59 @@
+{
+  "contractVersion": "1.0.0",
+  "sampleId": "SYNTH_TUMOR_001",
+  "genomeBuild": "GRCh38",
+  "genomeAssembly": "hg38",
+  "defaultLocus": "chr13:32339000-32340500",
+  "tracks": [
+    {
+      "name": "Somatic Variants (MED-03)",
+      "type": "variant",
+      "format": "json",
+      "displayMode": "EXPANDED",
+      "features": [
+        {
+          "chr": "chr13",
+          "start": 32339649,
+          "end": 32339650,
+          "name": "BRCA2 p.Q1691*",
+          "mutationId": "mut_001",
+          "gene": "BRCA2",
+          "referenceAllele": "C",
+          "alternateAllele": "T",
+          "consequence": "stop_gained",
+          "vaf": 0.38,
+          "severityScore": 0.95,
+          "color": "#dc2626"
+        },
+        {
+          "chr": "chr17",
+          "start": 58709875,
+          "end": 58709876,
+          "name": "RAD51C p.R258H",
+          "mutationId": "mut_002",
+          "gene": "RAD51C",
+          "referenceAllele": "G",
+          "alternateAllele": "A",
+          "consequence": "missense_variant",
+          "vaf": 0.3,
+          "severityScore": 0.72,
+          "color": "#f59e0b"
+        },
+        {
+          "chr": "chr6",
+          "start": 152098790,
+          "end": 152098791,
+          "name": "ESR1 p.Y537C",
+          "mutationId": "mut_003",
+          "gene": "ESR1",
+          "referenceAllele": "A",
+          "alternateAllele": "G",
+          "consequence": "missense_variant",
+          "vaf": 0.08,
+          "severityScore": 0.85,
+          "color": "#ea580c"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,76 @@
+{
+  "contractVersion": "1.0.0",
+  "sampleId": "SYNTH_TUMOR_001",
+  "generatedAt": "2026-12-18T05:35:00.000Z",
+  "nodes": [
+    { "data": { "id": "mut:mut_001", "label": "BRCA2 p.Q1691*", "type": "Mutation", "vaf": 0.38 } },
+    { "data": { "id": "gene:BRCA2", "label": "BRCA2", "type": "Gene" } },
+    { "data": { "id": "prot:P51587", "label": "P51587 (BRCA2)", "type": "Protein" } },
+    { "data": { "id": "prot:Q06609", "label": "Q06609 (RAD51)", "type": "Protein" } },
+    { "data": { "id": "pathway:R-HSA-5693571", "label": "Homology Directed Repair", "type": "Pathway" } },
+    { "data": { "id": "struct:AF-P51587-F1", "label": "AlphaFold AF-P51587-F1", "type": "Structure" } }
+  ],
+  "edges": [
+    {
+      "data": {
+        "id": "e1",
+        "source": "mut:mut_001",
+        "target": "gene:BRCA2",
+        "relationship": "AFFECTS_GENE",
+        "weight": 1.0,
+        "sourceDb": "Ensembl_VEP"
+      }
+    },
+    {
+      "data": {
+        "id": "e2",
+        "source": "gene:BRCA2",
+        "target": "prot:P51587",
+        "relationship": "ENCODES_PROTEIN",
+        "weight": 1.0,
+        "sourceDb": "UniProt"
+      }
+    },
+    {
+      "data": {
+        "id": "e3",
+        "source": "prot:P51587",
+        "target": "prot:Q06609",
+        "relationship": "INTERACTS_WITH",
+        "weight": 0.999,
+        "sourceDb": "STRING"
+      }
+    },
+    {
+      "data": {
+        "id": "e4",
+        "source": "gene:BRCA2",
+        "target": "pathway:R-HSA-5693571",
+        "relationship": "PARTICIPATES_IN",
+        "weight": 1.0,
+        "sourceDb": "Reactome"
+      }
+    },
+    {
+      "data": {
+        "id": "e5",
+        "source": "prot:P51587",
+        "target": "struct:AF-P51587-F1",
+        "relationship": "HAS_STRUCTURE",
+        "weight": 1.0,
+        "sourceDb": "AlphaFoldDB"
+      }
+    }
+  ],
+  "stats": {
+    "nodeCount": 6,
+    "edgeCount": 5,
+    "nodeTypes": {
+      "Mutation": 1,
+      "Gene": 1,
+      "Protein": 2,
+      "Pathway": 1,
+      "Structure": 1
+    }
+  }
+}
