@@ -1,8 +1,8 @@
 from fastapi import APIRouter
 
 from app.core.exceptions import EnginePending
-from app.schemas.evidence import Query, Evidence
 from app.schemas.common import Error
+from app.schemas.evidence import Evidence, Query
 
 router = APIRouter(tags=["evidence"])
 

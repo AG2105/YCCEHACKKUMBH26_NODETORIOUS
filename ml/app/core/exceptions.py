@@ -4,3 +4,7 @@ class EnginePending(NotImplementedError):
 
 class ResourceUnavailable(RuntimeError):
     """A required, validated resource is missing."""
+
+
+class InputTypeError(TypeError, ValueError):
+    """Invalid research parameter type, compatible with existing ValueError consumers."""

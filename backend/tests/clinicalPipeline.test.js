@@ -1,8 +1,8 @@
 import { Buffer } from 'node:buffer';
 import { beforeAll, afterAll, describe, it, expect, vi } from 'vitest';
-import request from 'supertest';
+import request from './helpers/authenticatedApp.js';
 import { isolatedMongo } from './helpers/isolatedMongo.js';
-import { createApp } from '../src/app.js';
+import {createTestApp as createApp} from './helpers/authenticatedApp.js';
 import { createClinicalPipeline } from '../src/modules/evidence/evidence.pipeline.js';
 import { createEvidenceService } from '../src/modules/evidence/evidence.service.js';
 import { EvidenceRepository } from '../src/modules/evidence/evidence.repository.js';

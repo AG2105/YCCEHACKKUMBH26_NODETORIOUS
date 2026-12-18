@@ -5,14 +5,14 @@ from typing import Any
 import numpy as np
 
 from app.core.config import settings
-from app.core.exceptions import ResourceUnavailable
+from app.core.exceptions import InputTypeError, ResourceUnavailable
 from app.engines.clonal.ccf import estimate
 from app.engines.clonal.clustering import cluster
-from app.engines.clonal.uncertainty import ccf_interval
 from app.engines.clonal.membership import support
 from app.engines.clonal.phylogeny import annotate
-from app.engines.resistance.assays import forecast
 from app.engines.clonal.tree_builder import reconstruct
+from app.engines.clonal.uncertainty import ccf_interval
+from app.engines.resistance.assays import forecast
 from app.schemas.mutation import Mutation
 
 
@@ -24,7 +24,7 @@ def infer(request: dict[str, Any], *, seed: int | None = None) -> dict[str, Any]
     sample = profile["sampleMetadata"][0]
     config = sample["metadata"].get("clonality", {})
     if not isinstance(config, dict):
-        raise ValueError("Invalid clonality configuration")
+        raise InputTypeError("Invalid clonality configuration")
     multiplicities = config.get("mutationMultiplicities", {})
     purity = sample["tumourPurity"]
     if purity is None or not isinstance(multiplicities, dict):
@@ -53,7 +53,7 @@ def infer(request: dict[str, Any], *, seed: int | None = None) -> dict[str, Any]
         if mult is None or cn is None or item["vaf"] is None:
             raise ResourceUnavailable("VAF, copy number and multiplicity required")
         if isinstance(mult, bool) or not isinstance(mult, (int, float)):
-            raise ValueError("Mutation multiplicity must be numeric")
+            raise InputTypeError("Mutation multiplicity must be numeric")
         row = Mutation(
             sample_id=item["sampleId"], chromosome=item["chromosome"],
             position=item["position"], end_position=item["endPosition"],
@@ -134,9 +134,17 @@ def phylogeny(request: dict[str, Any]) -> dict[str, Any]:
             if ccf is not None and parent_ccf is not None and ccf > parent_ccf:
                 raise ValueError("Child prevalence exceeds parent")
     result = annotate(result)
+    result["assumptions"] = [
+        value for value in result["assumptions"]
+        if value != "No ancestry or exclusive population fractions inferred from one sample"
+    ]
+    result["assumptions"].append(
+        "Parents and exclusive fractions are conditional on the feasible-tree model; "
+        "single-sample biological ancestry is not established"
+    )
     result["warnings"].append({
         "code": "ANCESTRY_UNRESOLVED",
-        "message": "Single bulk sample cannot establish unique ancestry; supplied edges retained",
+        "message": "Biological ancestry remains uncertain; topology is conditional on supplied prevalences and infinite-sites assumptions",
     })
     return result
 

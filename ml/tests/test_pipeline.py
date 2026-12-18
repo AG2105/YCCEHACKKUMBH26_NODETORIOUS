@@ -1,10 +1,9 @@
 import pytest
-from pydantic import ValidationError
-
 from app.core.exceptions import ResourceUnavailable
 from app.schemas.analysis import Stage
 from app.schemas.pathway import PathwayResult
 from app.services.analysis_pipeline import collect
+from pydantic import ValidationError
 
 
 def test_partial_failure():

@@ -1,10 +1,9 @@
 import pytest
+from app.schemas.mutation import Mutation
 from pydantic import ValidationError
 
-from app.schemas.mutation import Mutation
-
-ROW = dict(sample_id="synthetic", chromosome="1", position=7, end_position=7,
-           genome_build="GRCh38", reference_allele="A", alternate_allele="T")
+ROW = {"sample_id": "synthetic", "chromosome": "1", "position": 7, "end_position": 7,
+           "genome_build": "GRCh38", "reference_allele": "A", "alternate_allele": "T"}
 
 
 def test_missing_measurements():

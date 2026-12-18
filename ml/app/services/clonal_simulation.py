@@ -1,10 +1,12 @@
 """Canonical, explicitly hypothetical independent-population simulation."""
+import itertools
 from typing import Any
 from uuid import uuid4
 
 import numpy as np
 from scipy.integrate import solve_ivp
 
+from app.core.exceptions import InputTypeError
 from app.engines.resistance.evolution import configuration, integrate_phase
 
 
@@ -41,7 +43,7 @@ def simulate(request: dict[str, Any]) -> dict[str, Any]:
     growth = config.get("netGrowthRatesPerDay", {})
     effects = config.get("drugKillRatesPerDay", {})
     if not isinstance(growth, dict) or not isinstance(effects, dict):
-        raise ValueError("Rate maps must be objects")
+        raise InputTypeError("Rate maps must be objects")
     if set(growth) != set(ids):
         raise ValueError("Explicit growth rates required for each clone")
     schedule = request["hypotheticalTherapySchedule"]
@@ -87,7 +89,7 @@ def simulate(request: dict[str, Any]) -> dict[str, Any]:
     log_state = np.log(initial[positive])
     output = np.zeros((len(times), len(ids)))
     output[0] = initial
-    for start, end in zip(boundaries[:-1], boundaries[1:], strict=True):
+    for start, end in itertools.pairwise(boundaries):
         active = {phase["drugId"] for phase in schedule
                   if phase["startTime"] <= start < phase["endTime"]}
         net = rates.copy()
@@ -101,8 +103,9 @@ def simulate(request: dict[str, Any]) -> dict[str, Any]:
             )
             state = values[-1]
         else:
+            derivative = net[positive].copy()
             solved = solve_ivp(
-                lambda t, y: net[positive], (start, end), log_state,
+                lambda t, y, derivative=derivative: derivative, (start, end), log_state,
                 t_eval=grid, atol=1e-10, rtol=1e-8,
             )
             if not solved.success or np.max(solved.y, initial=-np.inf) > 600:
@@ -146,6 +149,7 @@ def simulate(request: dict[str, Any]) -> dict[str, Any]:
             "Additive therapy kill rates with caller-selected exponential or logistic growth",
             "Optional explicit transition rates and carrying capacity are hypothetical inputs",
             "No pharmacokinetics or genotype-to-rate prediction",
+            "Total burden sums modeled populations only; omitted populations are excluded",
         ],
         "warnings": [{"code": "HYPOTHETICAL_PARAMETERS",
                       "message": "Trajectories are conditional simulations, not drug claims"}],

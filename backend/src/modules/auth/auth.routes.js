@@ -1,3 +1,4 @@
+import { authRateLimit } from './rateLimit.js';
 import { Router } from 'express';
 import { z } from 'zod';
 import { sendSuccess } from '../../utils/responses.js';
@@ -6,17 +7,17 @@ import { requireAuth } from './auth.middleware.js';
 
 const registerSchema = z.object({
   email: z.string().email(),
-  password: z.string().min(8),
+  password: z.string().min(8).max(256),
   name: z.string().min(1).max(120),
 });
 
 const loginSchema = z.object({
   email: z.string().email(),
-  password: z.string().min(1),
+  password: z.string().min(1).max(16384),
 });
 
 const googleSchema = z.object({
-  idToken: z.string().min(1),
+  idToken: z.string().min(1).max(16384),
 });
 
 function validationError(issues) {
@@ -35,6 +36,7 @@ export function createAuthRouter({
   jwtSecret = process.env.JWT_SECRET,
 } = {}) {
   const router = Router();
+  router.use(authRateLimit());
 
   router.post('/register', async (req, res, next) => {
     try {

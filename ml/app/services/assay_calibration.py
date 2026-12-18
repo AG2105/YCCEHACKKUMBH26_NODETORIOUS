@@ -2,7 +2,7 @@
 from copy import deepcopy
 from typing import Any
 
-from app.core.exceptions import ResourceUnavailable
+from app.core.exceptions import InputTypeError, ResourceUnavailable
 from app.engines.resistance.assays import forecast, summarize
 from app.services.contract_validation import validate
 
@@ -11,10 +11,10 @@ def calibrated_simulation(request: dict[str, Any], operation) -> dict[str, Any]:
     config = request["scenarioConfiguration"]
     calibration = config.get("assayCalibration")
     if not isinstance(calibration, dict):
-        raise ValueError("Assay calibration configuration required")
+        raise InputTypeError("Assay calibration configuration required")
     source = calibration.get("resistanceRequest")
     if not isinstance(source, dict):
-        raise ValueError("Canonical resistance request required")
+        raise InputTypeError("Canonical resistance request required")
     validate("ResistanceRequest", source)
     if (source["analysisId"] != request["analysisId"]
             or source["clonalResult"]["clones"] != request["clonalResult"]["clones"]):
@@ -74,6 +74,7 @@ def calibrated_simulation(request: dict[str, Any], operation) -> dict[str, Any]:
         "Exponential growth and constant treatment effects extrapolated from paired assays",
         "Assay measurements supplied by caller; no clinical response calibration",
         "No pharmacokinetics, acquired mutation or population interaction in assay mode",
+        "Total burden sums modeled populations only; omitted populations are excluded",
         "Rate evidence IDs: " + ", ".join(sorted(citations)),
     ]
     result["warnings"] = [{

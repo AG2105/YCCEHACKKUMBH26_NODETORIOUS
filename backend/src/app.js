@@ -1,4 +1,6 @@
+import { enrichmentRoutes } from './modules/profiles/enrichment.routes.js';
 import express from 'express';
+import { resourceAccess } from './middleware/resourceAccess.js';
 import { createPathwaysRouter } from './modules/pathways/pathways.routes.js';
 import { createProteinsRouter } from './modules/proteins/proteins.routes.js';
 import { createGenomicsRouter } from './modules/genomics/genomics.routes.js';
@@ -19,7 +21,7 @@ import { createEvidenceRouter } from './modules/evidence/evidence.routes.js';
 import { requestContext } from './middleware/requestContext.js';
 import { sendSuccess } from './utils/responses.js';
 
-export function createApp({ auth = {}, authRequired = process.env.NODE_ENV !== 'test', databaseState = () => mongoose.connection.readyState, evidenceService, clinicalPipeline, annotations = {}, ingestion = {}, persistence = {}, analysis = {} } = {}) {
+export function createApp({ auth = {}, databaseState = () => mongoose.connection.readyState, evidenceService, clinicalPipeline, annotations = {}, ingestion = {}, persistence = {}, analysis = {} } = {}) {
   const app = express();
   app.disable('x-powered-by');
   app.use(requestContext);
@@ -46,7 +48,8 @@ export function createApp({ auth = {}, authRequired = process.env.NODE_ENV !== '
   app.get('/api/health', health);
   app.get('/api/v1/health', health);
   app.use('/api/v1/auth', createAuthRouter(auth));
-  if (authRequired) app.use('/api/v1', requireAuth({ secret: auth.jwtSecret ?? process.env.JWT_SECRET }));
+  app.use('/api/v1', requireAuth({ secret: auth.jwtSecret }));
+  app.use('/api/v1', resourceAccess(persistence.models ?? persistenceModels(), analysis.models));
   app.use('/api/v1/evidence', createEvidenceRouter({ service: evidenceService }));
 
   app.use('/api/v1/annotations', createAnnotationsRouter(annotations));
@@ -62,6 +65,7 @@ export function createApp({ auth = {}, authRequired = process.env.NODE_ENV !== '
   });
   app.use('/api/v1/ingestion', ingestionRoutes(ingestion));
   app.use('/api/v1', persistenceRoutes(persistence));
+  app.use('/api/v1', enrichmentRoutes(persistence.models??persistenceModels()));
   app.use('/api/v1', analysisRoutes({...analysis,persistence:persistence.models}));
   app.use((req, res, next) => {
     const error = new Error('Route not found');

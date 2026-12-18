@@ -1,7 +1,6 @@
 import json
 
 import pytest
-
 from app.core.exceptions import ResourceUnavailable
 from app.engines.resistance.drug_sensitivity import resolve
 from app.engines.resistance.population_model import integrate_populations

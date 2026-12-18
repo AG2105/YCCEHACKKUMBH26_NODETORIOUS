@@ -10,8 +10,8 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from app.services.clonal_simulation import simulate  # noqa: E402
-from app.services.contract_validation import validate  # noqa: E402
+from app.services.clonal_simulation import simulate
+from app.services.contract_validation import validate
 
 
 def compare(request: dict, schedules: dict[str, list[dict]]) -> dict:

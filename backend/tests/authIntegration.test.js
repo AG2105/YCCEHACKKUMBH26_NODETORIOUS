@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import request from 'supertest';
 import { createApp } from '../src/app.js';
 import { AuthService } from '../src/modules/auth/auth.service.js';
@@ -23,7 +23,8 @@ describe('authenticated frontend API boundary',()=>{
     await request(app).post('/api/v1/auth/register').send(body);
     const duplicate=await request(app).post('/api/v1/auth/register').send(body);expect(duplicate.status).toBe(409);expect(duplicate.body.error.code).toBe('CONFLICT');
     const wrong=await request(app).post('/api/v1/auth/login').send({email:body.email,password:'wrong'});expect(wrong.status).toBe(401);expect(wrong.body.error.code).toBe('UNAUTHORIZED');
-    expect((await request(app).get('/api/v1/evidence/contracts').set('Authorization',`Bearer ${signJwt({sub:'1'},secret,{expiresInSeconds:-1})}`)).status).toBe(401);
+    const expired=signJwt({sub:'1'},secret,{expiresInSeconds:1});const clock=vi.spyOn(Date,'now').mockReturnValue(Date.now()+2000);
+    try{expect((await request(app).get('/api/v1/evidence/contracts').set('Authorization',`Bearer ${expired}`)).status).toBe(401);}finally{clock.mockRestore();}
   });
   it('does not create an account when authentication is unconfigured',async()=>{
     let created=false;const service=new AuthService({jwtSecret:'',userModel:{create:async()=>{created=true;}}});

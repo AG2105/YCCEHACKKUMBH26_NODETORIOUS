@@ -41,6 +41,9 @@ process.on('SIGTERM', () => void shutdown('SIGTERM'));
 async function start() {
   try {
     const env = validateEnv(process.env);
+    if(!process.env.JWT_SECRET || process.env.JWT_SECRET.length<32)throw new Error('JWT_SECRET must contain at least 32 characters.');
+    const tokenLifetime=Number(process.env.JWT_EXPIRES_IN_SECONDS??604800);
+    if(!Number.isSafeInteger(tokenLifetime)||tokenLifetime<1)throw new Error('Invalid JWT_EXPIRES_IN_SECONDS configuration.');
     port = env.PORT;
     await connectDatabase();
     if (shuttingDown) {

@@ -3,7 +3,7 @@ import { mapVepRecordToAnnotatedMutation } from './vepMapper.js';
 
 const defaultClient = new EnsemblVepClient();
 
-export async function annotateMutationProfile(profile, { vepClient = defaultClient } = {}) {
+export async function annotateMutationProfile(profile, { vepClient = defaultClient, signal } = {}) {
   if (!profile || typeof profile !== 'object') {
     const err = new Error('Mutation profile payload is required.');
     err.status = 400;
@@ -19,7 +19,7 @@ export async function annotateMutationProfile(profile, { vepClient = defaultClie
     throw err;
   }
 
-  const vepResults = await vepClient.annotateMutations(mutations, genomeBuild);
+  const vepResults = await vepClient.annotateMutations(mutations, genomeBuild,{signal});
 
   const annotatedMutations = mutations.map((mut) => {
     const entry = vepResults.get(mut.mutationId);

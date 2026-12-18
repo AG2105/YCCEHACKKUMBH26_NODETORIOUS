@@ -1,39 +1,19 @@
+import { requestJson, BoundedCache } from '../../clients/http.js';
+import { UniProtClient } from '../uniprot/uniprotClient.js';
 const REACTOME_API_BASE = 'https://reactome.org/ContentService';
 
 export class ReactomeClient {
-  constructor({ fetchImpl = globalThis.fetch, timeoutMs = 10000 } = {}) {
+  constructor({ fetchImpl = globalThis.fetch, timeoutMs = 10000, uniprotClient } = {}) {
     this.fetchImpl = fetchImpl;
+    this.uniprotClient=uniprotClient??new UniProtClient({fetchImpl,timeoutMs});
     this.timeoutMs = timeoutMs;
-    this.geneCache = new Map();
-    this.pathwayCache = new Map();
+    this.geneCache = new BoundedCache();
+    this.pathwayCache = new BoundedCache();
   }
 
-  async _getJson(url) {
-    const controller = new globalThis.AbortController();
-    const timer = setTimeout(() => controller.abort(), this.timeoutMs);
+  async _getJson(url,signal) { return requestJson(url,{provider:'Reactome',fetchImpl:this.fetchImpl,timeoutMs:this.timeoutMs,signal,retries:1,headers:{Accept:'application/json'}}); }
 
-    try {
-      const res = await this.fetchImpl(url, {
-        method: 'GET',
-        headers: { Accept: 'application/json' },
-        signal: controller.signal,
-      });
-      clearTimeout(timer);
-
-      if (res.status === 404) return null;
-      if (!res.ok) {
-        const err = new Error(`Reactome API failed with HTTP ${res.status}`);
-        err.status = res.status;
-        throw err;
-      }
-      return await res.json();
-    } catch (err) {
-      clearTimeout(timer);
-      throw err;
-    }
-  }
-
-  async fetchPathwaysForGene(geneSymbol) {
+  async fetchPathwaysForGene(geneSymbol,{signal}={}) {
     const clean = String(geneSymbol ?? '').trim().toUpperCase();
     if (!clean) return [];
 
@@ -41,8 +21,11 @@ export class ReactomeClient {
       return this.geneCache.get(clean);
     }
 
-    const url = `${REACTOME_API_BASE}/data/mapping/HGNC/${encodeURIComponent(clean)}/pathways?species=9606`;
-    const raw = await this._getJson(url);
+    const protein=await this.uniprotClient.fetchByGeneSymbol(clean,{signal});
+    if(!protein?.uniprotAccession)throw new Error('UniProt gene mapping unavailable');
+    const url = `${REACTOME_API_BASE}/data/mapping/UniProt/${encodeURIComponent(protein.uniprotAccession)}/pathways?species=9606`;
+    const raw = await this._getJson(url,signal);
+    if(!Array.isArray(raw))throw new Error('Invalid Reactome mapping response');
     const pathways = Array.isArray(raw)
       ? raw
           .filter((p) => p?.stId?.startsWith('R-HSA-'))

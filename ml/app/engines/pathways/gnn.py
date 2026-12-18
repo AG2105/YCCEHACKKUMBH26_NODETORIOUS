@@ -4,8 +4,8 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from torch import Tensor
-    from torch_geometric.data import Data
     from torch.nn import Module
+    from torch_geometric.data import Data
 
 
 def score_graph(graph: Data, model: Module) -> Tensor:

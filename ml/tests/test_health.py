@@ -1,12 +1,11 @@
 from pathlib import Path
 
 import pytest
-from pydantic import ValidationError
-
 from app.core.config import Settings, settings
 from app.core.constants import ROOT, VERSION
 from app.core.exceptions import ResourceUnavailable
 from app.main import handle_error
+from pydantic import ValidationError
 
 
 @pytest.mark.parametrize("url", ["/health", "/api/v1/health"])
@@ -50,7 +49,6 @@ def test_config(tmp_path, monkeypatch):
 
 @pytest.mark.parametrize("path", [
     "analyze",
-    "signatures/analyze",
     "pathways/analyze",
     "predictions/subtype",
     "clones/reconstruct",
@@ -74,3 +72,7 @@ def test_missing_resource():
 
     response = asyncio.run(handle_error(None, ResourceUnavailable("private")))
     assert response.status_code == 503 and b"private" not in response.body
+
+
+def test_signature_adapter_requires_canonical_input(client):
+    assert client("/api/v1/signatures/analyze", "POST")[0] == 422

@@ -1,3 +1,4 @@
+import { requestJson, BoundedCache } from '../../clients/http.js';
 const UNIPROT_API_BASE = 'https://rest.uniprot.org/uniprotkb';
 
 const DOMAIN_FEATURE_TYPES = new Set(['Domain', 'Region', 'Zinc finger', 'Motif', 'Active site', 'Binding site']);
@@ -6,10 +7,10 @@ export class UniProtClient {
   constructor({ fetchImpl = globalThis.fetch, timeoutMs = 10000 } = {}) {
     this.fetchImpl = fetchImpl;
     this.timeoutMs = timeoutMs;
-    this.cache = new Map();
+    this.cache = new BoundedCache();
   }
 
-  async fetchByGeneSymbol(geneSymbol) {
+  async fetchByGeneSymbol(geneSymbol, {signal}={}) {
     const clean = String(geneSymbol ?? '').trim().toUpperCase();
     if (!clean) return null;
 
@@ -24,34 +25,18 @@ export class UniProtClient {
     });
 
     const url = `${UNIPROT_API_BASE}/search?${params.toString()}`;
-    const controller = new globalThis.AbortController();
-    const timer = setTimeout(() => controller.abort(), this.timeoutMs);
-
-    try {
-      const res = await this.fetchImpl(url, {
-        method: 'GET',
-        headers: { Accept: 'application/json' },
-        signal: controller.signal,
-      });
-      clearTimeout(timer);
-
-      if (res.status === 404) return null;
-      if (!res.ok) {
-        const err = new Error(`UniProt API failed with HTTP ${res.status}`);
-        err.status = res.status;
-        throw err;
-      }
-
-      const data = await res.json();
-      const entry = Array.isArray(data?.results) ? data.results[0] : null;
+    {
+      let data;
+      try { data=await requestJson(url,{provider:'UniProt',fetchImpl:this.fetchImpl,timeoutMs:this.timeoutMs,retries:1,signal,headers:{Accept:'application/json'}}); }
+      catch(error) { if(error.status===404)return null;throw error; }
+      if(!Array.isArray(data?.results))throw new Error('Invalid UniProt response');
+      const entry=data.results[0];
+      if(entry&&!entry.primaryAccession)throw new Error('Invalid UniProt accession');
       if (!entry) return null;
 
       const normalized = this._normalizeEntry(entry, clean);
       this.cache.set(clean, normalized);
       return normalized;
-    } catch (err) {
-      clearTimeout(timer);
-      throw err;
     }
   }
 
@@ -90,6 +75,7 @@ export class UniProtClient {
 
     return {
       geneSymbol,
+      ensemblMappings:(entry.uniProtKBCrossReferences??[]).filter(x=>x.database==='Ensembl').map(x=>({transcriptId:x.id,geneId:x.properties?.find(p=>p.key==='GeneId')?.value?.split('.')[0]??null,proteinId:x.properties?.find(p=>p.key==='ProteinId')?.value?.split('.')[0]??null})).filter(x=>/^ENSG[0-9]+$/.test(x.geneId??'')&&/^ENSP[0-9]+$/.test(x.proteinId??'')),
       uniprotAccession,
       proteinName,
       sequenceLength,

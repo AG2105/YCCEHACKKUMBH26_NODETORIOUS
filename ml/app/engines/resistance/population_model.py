@@ -58,8 +58,9 @@ def integrate_populations(
         positive = state > 0
         log_state = np.log(state[positive])
         sample_times = np.unique(np.r_[np.arange(math.floor(start) + 1, end), end])
+        derivative = rates[positive].copy()
         solution = solve_ivp(
-            lambda t, y: rates[positive], (start, end), log_state,
+            lambda t, y, derivative=derivative: derivative, (start, end), log_state,
             t_eval=sample_times, rtol=1e-8, atol=1e-10,
         )
         if not solution.success or np.max(solution.y, initial=-np.inf) > 600:

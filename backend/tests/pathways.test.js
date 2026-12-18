@@ -83,7 +83,7 @@ describe('PathwaysService live fallback', () => {
     const service = new PathwaysService({
       networkStore: emptyStore,
       stringClient: new StringClient({ fetchImpl: stringFetch }),
-      reactomeClient: new ReactomeClient({ fetchImpl: reactomeFetch }),
+      reactomeClient: new ReactomeClient({ fetchImpl: reactomeFetch,uniprotClient:{fetchByGeneSymbol:async()=>({uniprotAccession:'P51587'})} }),
     });
 
     const sub = await service.getSubnetworkForGenes(['BRCA2'], { minScore: 700 });

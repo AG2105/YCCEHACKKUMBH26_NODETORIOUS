@@ -11,20 +11,20 @@ def identification(truth, estimate):
     actual, called = truth > 0, estimate >= ACTIVE
     tp = int((actual & called).sum())
     n, m = int(actual.sum()), int(called.sum())
-    return dict(precision=tp/m if m else 0., recall=tp/n, f1=2*tp/(n+m),
-                falsePositiveExposure=float(estimate[~actual].sum()),
-                exactSet=bool(np.array_equal(actual, called)), activeCount=m,
-                topHit=bool(actual[estimate.argmax()] and estimate.max() > 0))
+    return {"precision": tp/m if m else 0., "recall": tp/n, "f1": 2*tp/(n+m),
+                "falsePositiveExposure": float(estimate[~actual].sum()),
+                "exactSet": bool(np.array_equal(actual, called)), "activeCount": m,
+                "topHit": bool(actual[estimate.argmax()] and estimate.max() > 0)}
 
 
 def summarize(rows):
     scores = [row["cosine"] for row in rows]
     means = {key: float(np.mean([r["identification"][key] for r in rows]))
              for key in rows[0]["identification"]}
-    return dict(samples=len(rows), identification=means, mean=float(np.mean(scores)), median=float(np.median(scores)),
-                minimum=min(scores), percentAtLeast090=100*sum(s >= .9 for s in scores)/len(rows),
-                meanMAE=float(np.mean([row["mae"] for row in rows])),
-                meanReconstructionCosine=float(np.mean([row["reconstruction"] for row in rows])))
+    return {"samples": len(rows), "identification": means, "mean": float(np.mean(scores)), "median": float(np.median(scores)),
+                "minimum": min(scores), "percentAtLeast090": 100*sum(s >= .9 for s in scores)/len(rows),
+                "meanMAE": float(np.mean([row["mae"] for row in rows])),
+                "meanReconstructionCosine": float(np.mean([row["reconstruction"] for row in rows]))}
 
 
 def benchmark(seed=42, build="GRCh38", *, sparse=False):
@@ -42,11 +42,11 @@ def benchmark(seed=42, build="GRCh38", *, sparse=False):
                 counts = rng.multinomial(n, matrix @ truth)
                 result = fit(dict(zip(LABELS, counts)), reference, sparse=sparse)
                 estimate = np.array([s["exposure"] for s in result["signatures"]])
-                group.append(dict(sampleId=len(samples)+len(group)+1, count=n, complexity=k,
-                                  observed=counts.tolist(), identification=identification(truth, estimate),
-                                  true=dict(zip(ids, truth.tolist())), estimated=dict(zip(ids, estimate.tolist())),
-                                  cosine=cosine(truth, estimate), mae=float(np.abs(truth-estimate).mean()),
-                                  reconstruction=result["reconstruction"]["cosineSimilarity"]))
+                group.append({"sampleId": len(samples)+len(group)+1, "count": n, "complexity": k,
+                                  "observed": counts.tolist(), "identification": identification(truth, estimate),
+                                  "true": dict(zip(ids, truth.tolist())), "estimated": dict(zip(ids, estimate.tolist())),
+                                  "cosine": cosine(truth, estimate), "mae": float(np.abs(truth-estimate).mean()),
+                                  "reconstruction": result["reconstruction"]["cosineSimilarity"]})
             groups.append(dict(count=n, complexity=k, **summarize(group)))
             samples.extend(group)
     return dict(**metadata, seed=seed, pool=POOL, summary=summarize(samples),

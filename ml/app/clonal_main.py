@@ -1,7 +1,7 @@
 """Param's canonical service. Run on port 8002 per the merged team plan."""
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from re import fullmatch
-from typing import Any
+from typing import Annotated, Any
 from uuid import uuid4
 
 from fastapi import Body, FastAPI, Request
@@ -48,7 +48,7 @@ async def error(request: Request, exc: Exception):
 def health() -> dict[str, Any]:
     return {
         "schemaVersion": "1.0.0", "status": "ok", "service": "clonal-ml",
-        "version": VERSION, "timestamp": datetime.now(timezone.utc).isoformat(),
+        "version": VERSION, "timestamp": datetime.now(UTC).isoformat(),
     }
 
 
@@ -64,20 +64,20 @@ def execute(payload, input_contract, output_contract, operation):
 
 
 @app.post("/clonality/infer")
-def clonality(payload: dict[str, Any] = Body(...)):
+def clonality(payload: Annotated[dict[str, Any], Body()]):
     return execute(payload, "ProfileAnalysisRequest", "ClonalResult", infer)
 
 
 @app.post("/phylogeny/reconstruct")
-def reconstruct(payload: dict[str, Any] = Body(...)):
+def reconstruct(payload: Annotated[dict[str, Any], Body()]):
     return execute(payload, "ClonalRequest", "ClonalResult", phylogeny)
 
 
 @app.post("/resistance/forecast")
-def forecast(payload: dict[str, Any] = Body(...)):
+def forecast(payload: Annotated[dict[str, Any], Body()]):
     return execute(payload, "ResistanceRequest", "ResistanceResult", resistance)
 
 
 @app.post("/simulation/run")
-def run_simulation(payload: dict[str, Any] = Body(...)):
+def run_simulation(payload: Annotated[dict[str, Any], Body()]):
     return execute(payload, "SimulationRequest", "SimulationResult", simulate)

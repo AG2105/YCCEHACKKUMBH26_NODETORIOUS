@@ -1,13 +1,14 @@
+import { requestJson, BoundedCache } from '../../clients/http.js';
 const RCSB_API_BASE = 'https://data.rcsb.org/rest/v1/core/entry';
 
 export class PdbClient {
   constructor({ fetchImpl = globalThis.fetch, timeoutMs = 10000 } = {}) {
     this.fetchImpl = fetchImpl;
     this.timeoutMs = timeoutMs;
-    this.cache = new Map();
+    this.cache = new BoundedCache();
   }
 
-  async fetchEntry(pdbId) {
+  async fetchEntry(pdbId, {signal}={}) {
     const clean = String(pdbId ?? '').trim().toUpperCase();
     if (!clean) return null;
 
@@ -16,26 +17,12 @@ export class PdbClient {
     }
 
     const url = `${RCSB_API_BASE}/${encodeURIComponent(clean)}`;
-    const controller = new globalThis.AbortController();
-    const timer = setTimeout(() => controller.abort(), this.timeoutMs);
-
-    try {
-      const res = await this.fetchImpl(url, {
-        method: 'GET',
-        headers: { Accept: 'application/json' },
-        signal: controller.signal,
-      });
-      clearTimeout(timer);
-
-      if (res.status === 404) return null;
-      if (!res.ok) {
-        const err = new Error(`RCSB PDB API failed with HTTP ${res.status}`);
-        err.status = res.status;
-        throw err;
-      }
-
-      const raw = await res.json();
-      const method = raw.exptl?.[0]?.method ?? null;
+    {
+      let raw;
+      try { raw=await requestJson(url,{provider:'RCSB',fetchImpl:this.fetchImpl,timeoutMs:this.timeoutMs,retries:1,signal,headers:{Accept:'application/json'}}); }
+      catch(error) { if(error.status===404)return null;throw error; }
+      if(!Array.isArray(raw?.exptl)||!raw.exptl[0]?.method)throw new Error('Invalid RCSB response');
+      const method = raw.exptl[0].method;
       const rawRes = raw.rcsb_entry_info?.resolution_combined?.[0];
       const resolutionAngstrom = rawRes != null && Number.isFinite(Number(rawRes)) ? Number(rawRes) : null;
 
@@ -53,15 +40,15 @@ export class PdbClient {
 
       this.cache.set(clean, normalized);
       return normalized;
-    } catch (err) {
-      clearTimeout(timer);
-      throw err;
     }
   }
 
-  async fetchTopEntries(pdbIds = [], limit = 3) {
-    const subset = pdbIds.slice(0, limit);
-    const settled = await Promise.all(subset.map((id) => this.fetchEntry(id).catch(() => null)));
-    return settled.filter(Boolean);
+  async fetchTopEntriesWithStatus(pdbIds = [], limit = 3) {
+    const subset=pdbIds.slice(0,Math.min(limit,3));
+    const outcomes=await Promise.allSettled(subset.map(id=>this.fetchEntry(id)));
+    const structures=outcomes.filter(r=>r.status==='fulfilled'&&r.value).map(r=>r.value);
+    const failures=outcomes.filter(r=>r.status==='rejected').length;
+    return {structures,availability:failures?(structures.length?'partial':'unavailable'):structures.length?'available':'no_structures'};
   }
+  async fetchTopEntries(pdbIds = [], limit = 3) { return (await this.fetchTopEntriesWithStatus(pdbIds,limit)).structures; }
 }

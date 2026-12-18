@@ -1,9 +1,9 @@
 from fastapi import APIRouter
 
 from app.core.exceptions import EnginePending
+from app.schemas.common import Error
 from app.schemas.mutation import MutationBatch
 from app.schemas.pathway import PathwayResult
-from app.schemas.common import Error
 
 router = APIRouter(tags=["pathways"])
 

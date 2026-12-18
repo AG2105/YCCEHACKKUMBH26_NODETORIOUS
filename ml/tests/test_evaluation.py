@@ -1,6 +1,5 @@
 import numpy as np
 import pytest
-
 from evaluation.metrics import binary_auroc, exposure_cosine
 from training.prepare_dataset import split_groups
 

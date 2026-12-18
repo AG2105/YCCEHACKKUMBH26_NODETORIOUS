@@ -15,7 +15,7 @@ def collect(steps: dict[str, Callable[[], Stage]]) -> Analysis:
             stages[name] = Stage(status="unavailable", warnings=["Missing resource"])
         except EnginePending:
             stages[name] = Stage(status="skipped", warnings=["Not implemented"])
-        except Exception:
+        except (ValueError, RuntimeError, ArithmeticError):
             stages[name] = Stage(status="failed", warnings=["Computation failed"])
     return Analysis(stages=stages)
 

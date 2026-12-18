@@ -1,0 +1,18 @@
+import { Router } from 'express';
+import { z } from 'zod';
+import { sendSuccess } from '../../utils/responses.js';
+import { assertInput } from '../profiles/persistence.errors.js';
+// Each scenario is an independent durable analysis, using the existing queue/artifact model.
+export function simulationRoutes(service) {
+ const router=Router();
+ const schema=z.object({configuration:z.record(z.string(),z.unknown())}).strict();
+ router.post('/analyses/:analysisId/simulations',async(req,res)=>{
+  const parent=await service.get(req.params.analysisId),body=schema.parse(req.body);
+  assertInput(parent.slots.some(s=>s.moduleId==='clonalEvolution'&&s.status==='COMPLETED'),'Completed clonal result required',409,'VALIDATION_ERROR');
+  const configuration={modules:['simulation'],parameters:{resistanceForecast:parent.configuration.parameters.resistanceForecast??{drugIds:[...new Set((body.configuration.hypotheticalTherapySchedule??[]).map(p=>p.drugId))]},simulation:body.configuration},independentRerun:true};
+  const run=await service.create(parent.profileId,configuration,null,null,{},parent.analysisId);
+  sendSuccess(req,res,{simulationId:run.analysisId,parentAnalysisId:parent.analysisId,run},202);
+ });
+ router.get('/analyses/:analysisId/simulations',async(req,res)=>{await service.get(req.params.analysisId);const items=await service.models.AnalysisRun.find({parentAnalysisId:req.params.analysisId}).select({analysisId:1,status:1,createdAt:1,completedAt:1,parentAnalysisId:1,_id:0}).sort({createdAt:-1}).limit(100).lean();sendSuccess(req,res,{items,limit:100});});
+ return router;
+}

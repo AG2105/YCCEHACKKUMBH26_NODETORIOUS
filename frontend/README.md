@@ -25,7 +25,7 @@ Start the backend separately with MongoDB configured and a nonempty random JWT_S
 
 Displayed results are cleared when switching profiles. Queued evidence artifacts and compressed detailed report sidecars are persisted by the backend. The original synchronous profile endpoint remains available for API debugging. Reference source screens distinguish CIViC/Ensembl pipeline integration from standalone Reactome/STRING APIs. No COSMIC scores or other unregistered model outputs are invented.
 
-This is a shared team workspace, not per-user case isolation. Authentication is implemented, but user roles, invitations, patient-data compliance, password reset, token revocation and refresh sessions are not implemented. Sign out clears the browser token; issued JWTs remain valid until expiry. Google auth has a backend endpoint but isn't presented as a nonfunctional UI button.
+The merged backend enforces case ownership, including profile, analysis and report descendants. Cases created before ownership support may require an explicit owner migration by the backend maintainer; they are not automatically exposed to all accounts. Team invitations, patient-data compliance, password reset, token revocation and refresh sessions are not implemented. Sign out clears the browser token; issued JWTs remain valid until expiry. Google auth has a backend endpoint but isn't presented as a nonfunctional UI button.
 
 ## Verification
 

@@ -28,5 +28,5 @@ def reconstruct(labels: list[int], fractions: list[float]) -> CloneTree:
     return CloneTree(clones=clones, ambiguities=[
         "Single-sample CCF ordering does not establish ancestry",
         "Clone fractions are overlapping cellular prevalences, not exclusive populations",
-        "GMM ignores read-depth uncertainty and subclonal copy-number changes",
+        "GMM fitting uses CCF point estimates; read-count assignment stability is evaluated separately",
     ])

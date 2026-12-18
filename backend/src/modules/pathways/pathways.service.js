@@ -43,13 +43,8 @@ export class PathwaysService {
       this.stringClient.fetchNetwork(cleanGenes, {
         minScore,
         addNodes: expandNeighbors ? 5 : 0,
-      }).catch(() => ({ nodes: [], edges: [] })),
-      Promise.all(
-        cleanGenes.map(async (g) => [
-          g,
-          await this.reactomeClient.fetchPathwaysForGene(g).catch(() => []),
-        ])
-      ),
+      }),
+      (async()=>{const rows=[];for(const gene of cleanGenes)rows.push([gene,await this.reactomeClient.fetchPathwaysForGene(gene)]);return rows;})(),
     ]);
 
     const nodeMap = new Map(network.nodes.map((n) => [n.geneSymbol.toUpperCase(), n]));
@@ -108,11 +103,8 @@ export class PathwaysService {
     }
 
     const [pathways, network] = await Promise.all([
-      this.reactomeClient.fetchPathwaysForGene(clean).catch(() => []),
-      this.stringClient.fetchNetwork([clean], { minScore, addNodes: 10 }).catch(() => ({
-        nodes: [],
-        edges: [],
-      })),
+      this.reactomeClient.fetchPathwaysForGene(clean),
+      this.stringClient.fetchNetwork([clean], { minScore, addNodes: 10 }),
     ]);
 
     const neighbors = network.edges

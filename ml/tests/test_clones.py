@@ -1,17 +1,16 @@
-from copy import deepcopy
 import json
+from copy import deepcopy
 from pathlib import Path
 
 import numpy as np
 import pytest
-from sklearn.metrics import adjusted_rand_score
-
 from app.engines.clonal.ccf import estimate
 from app.engines.clonal.clustering import cluster
 from app.engines.clonal.tree_builder import reconstruct
 from app.schemas.mutation import Mutation
 from app.services.clonal_analysis import infer, phylogeny
 from app.services.contract_validation import validate
+from sklearn.metrics import adjusted_rand_score
 
 FIXTURES = Path(__file__).resolve().parents[2] / "contracts" / "fixtures"
 

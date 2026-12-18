@@ -22,11 +22,10 @@ def fetch(url: str, expected: str, destination: Path) -> None:
     digest = hashlib.sha256()
     with TemporaryDirectory(dir=destination.parent) as tmp:
         partial = Path(tmp) / "artifact.part"
-        with build_opener(NoRedirect).open(url, timeout=60) as response:
-            with partial.open("xb") as stream:
-                while block := response.read(1024 * 1024):
-                    digest.update(block)
-                    stream.write(block)
+        with build_opener(NoRedirect).open(url, timeout=60) as response, partial.open("xb") as stream:
+            while block := response.read(1024 * 1024):
+                digest.update(block)
+                stream.write(block)
         if not partial.stat().st_size or digest.hexdigest() != expected.lower():
             raise ValueError("Empty response or SHA-256 mismatch")
         destination.hardlink_to(partial)

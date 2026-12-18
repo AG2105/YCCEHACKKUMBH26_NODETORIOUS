@@ -25,9 +25,14 @@ export class ProteinsService {
       throw err;
     }
 
-    const uniprot = await this.uniprotClient.fetchByGeneSymbol(cleanGene).catch(() => null);
+    const availability={uniprot:'available',rcsb:'available',alphafold:'available'};
+    const failure=(provider,fallback)=>error=>{availability[provider]=error.status?`unavailable:HTTP_${error.status}`:'unavailable';return fallback;};
+    const uniprot = await this.uniprotClient.fetchByGeneSymbol(cleanGene).catch(failure('uniprot',null));
     if (!uniprot) {
+      if(availability.uniprot==='available')availability.uniprot='no_mapping';
+      availability.rcsb='not_requested';availability.alphafold='not_requested';
       return {
+        availability,
         contractVersion: '1.0.0',
         geneSymbol: cleanGene,
         uniprotAccession: null,
@@ -40,19 +45,22 @@ export class ProteinsService {
       };
     }
 
-    const [pdbStructures, alphafoldStructure] = await Promise.all([
-      this.pdbClient.fetchTopEntries(uniprot.pdbIds ?? [], this.maxPdbStructures).catch(() => []),
+    const [pdbResult, alphafoldStructure] = await Promise.all([
+      (this.pdbClient.fetchTopEntriesWithStatus?this.pdbClient.fetchTopEntriesWithStatus(uniprot.pdbIds??[],this.maxPdbStructures):this.pdbClient.fetchTopEntries(uniprot.pdbIds??[],this.maxPdbStructures).then(structures=>({structures,availability:'available'}))).catch(failure('rcsb',{structures:[],availability:'unavailable'})),
       uniprot.uniprotAccession
-        ? this.alphafoldClient.fetchPrediction(uniprot.uniprotAccession).catch(() => null)
+        ? this.alphafoldClient.fetchPrediction(uniprot.uniprotAccession).catch(failure('alphafold',null))
         : Promise.resolve(null),
     ]);
 
-    const structures = [...pdbStructures];
+    if(!alphafoldStructure&&availability.alphafold==='available')availability.alphafold='no_prediction';
+    availability.rcsb=pdbResult.availability;
+    const structures = [...pdbResult.structures];
     if (alphafoldStructure) {
       structures.push(alphafoldStructure);
     }
 
     return {
+      availability,structureInterpretation:'Reference or predicted wild-type structures; no mutation-specific conformation calculation',
       contractVersion: '1.0.0',
       geneSymbol: cleanGene,
       uniprotAccession: uniprot.uniprotAccession,
@@ -74,9 +82,8 @@ export class ProteinsService {
       byGene.get(gene).push(mut);
     }
 
-    const results = await Promise.all(
-      Array.from(byGene.entries()).map(([gene, muts]) => this.getProteinIntelligence(gene, muts))
-    );
+    if(byGene.size>25)throw Object.assign(new Error('Protein gene limit exceeded'),{status:413});
+    const results=[];for(const [gene,muts] of byGene)results.push(await this.getProteinIntelligence(gene,muts));
 
     return {
       contractVersion: '1.0.0',

@@ -1,9 +1,9 @@
 from fastapi import APIRouter
 
 from app.core.exceptions import EnginePending
-from app.schemas.mutation import MutationBatch
 from app.schemas.analysis import Analysis
 from app.schemas.common import Error
+from app.schemas.mutation import MutationBatch
 
 router = APIRouter(tags=["analysis"])
 

@@ -1,9 +1,8 @@
-from copy import deepcopy
 import json
+from copy import deepcopy
 
 import numpy as np
 import pytest
-
 from app.engines.clonal.phylogeny import annotate, candidates
 from app.engines.clonal.uncertainty import ccf_interval
 from app.engines.resistance.assays import forecast, summarize

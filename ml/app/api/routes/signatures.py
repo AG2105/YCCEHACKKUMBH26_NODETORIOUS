@@ -1,19 +1,12 @@
-from fastapi import APIRouter
+from typing import Annotated
 
-from app.core.exceptions import EnginePending
-from app.schemas.mutation import MutationBatch
-from app.schemas.signature import SignatureResult
-from app.schemas.common import Error
+from fastapi import APIRouter, Body
+
+from app.services.signature_adapter import analyze
 
 router = APIRouter(tags=["signatures"])
 
 
-@router.post(
-    "/signatures/analyze",
-    status_code=501,
-    response_model=Error,
-    responses={422: {"model": Error}, 503: {"model": Error}},
-)
-def signatures_analyze(payload: MutationBatch | None = None) -> SignatureResult:
-    """Reserved for SignatureResult. TODO require input and enable success after validation."""
-    raise EnginePending("signatures")
+@router.post("/signatures/analyze")
+def signatures_analyze(payload: Annotated[dict, Body()]) -> dict:
+    return analyze(payload)

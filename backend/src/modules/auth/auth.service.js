@@ -1,19 +1,21 @@
 import crypto from 'node:crypto';
+import { promisify } from 'node:util';
+const scrypt=promisify(crypto.scrypt);
 import { Buffer } from 'node:buffer';
 import { User } from '../../models/user.js';
 import { signJwt } from './jwt.js';
 import { verifyGoogleIdToken } from './google.client.js';
 
-function hashPassword(password) {
+async function hashPassword(password) {
   const salt = crypto.randomBytes(16).toString('hex');
-  const derived = crypto.scryptSync(password, salt, 64).toString('hex');
+  const derived = (await scrypt(password,salt,64)).toString('hex');
   return `${salt}:${derived}`;
 }
 
-function verifyPassword(password, storedHash) {
+async function verifyPassword(password, storedHash) {
   if (!storedHash || !storedHash.includes(':')) return false;
   const [salt, keyHex] = storedHash.split(':');
-  const derived = crypto.scryptSync(password, salt, 64);
+  const derived = await scrypt(password,salt,64);
   const keyBuf = Buffer.from(keyHex, 'hex');
   return derived.length === keyBuf.length && crypto.timingSafeEqual(derived, keyBuf);
 }
@@ -43,6 +45,8 @@ export class AuthService {
     this.fetchImpl = fetchImpl;
   }
 
+  _checkConfig() { if(!this.jwtSecret || this.jwtSecret.length<32 || !Number.isSafeInteger(this.jwtExpiresInSeconds) || this.jwtExpiresInSeconds<1) throw Object.assign(new Error('Invalid signing configuration'),{status:503}); }
+
   _issueToken(user) {
     return signJwt(
       {
@@ -56,12 +60,8 @@ export class AuthService {
     );
   }
 
-  _assertConfigured() {
-    if (!this.jwtSecret) { const error = new Error('Authentication is not configured.'); error.status = 503; throw error; }
-  }
-
   async registerLocal({ email, password, name }) {
-    this._assertConfigured();
+    this._checkConfig();
     const cleanEmail = email.trim().toLowerCase();
     const existing = await this.userModel.findOne({ email: cleanEmail });
     if (existing) {
@@ -74,7 +74,7 @@ export class AuthService {
     const user = await this.userModel.create({
       email: cleanEmail,
       name: name.trim(),
-      passwordHash: hashPassword(password),
+      passwordHash: await hashPassword(password),
       provider: 'local',
     });
 
@@ -85,10 +85,10 @@ export class AuthService {
   }
 
   async loginLocal({ email, password }) {
-    this._assertConfigured();
+    this._checkConfig();
     const cleanEmail = email.trim().toLowerCase();
     const user = await this.userModel.findOne({ email: cleanEmail });
-    if (!user || !verifyPassword(password, user.passwordHash)) {
+    if (!user || !await verifyPassword(password, user.passwordHash)) {
       const err = new Error('Invalid email or password.');
       err.status = 401;
       err.code = 'UNAUTHORIZED';
@@ -102,7 +102,7 @@ export class AuthService {
   }
 
   async loginWithGoogle({ idToken }) {
-    this._assertConfigured();
+    this._checkConfig();
     const profile = await verifyGoogleIdToken(idToken, {
       clientId: this.googleClientId,
       fetchImpl: this.fetchImpl,
@@ -117,6 +117,7 @@ export class AuthService {
         googleId: profile.googleId,
         provider: 'google',
       });
+    } else if(user.googleId&&user.googleId!==profile.googleId){throw Object.assign(new Error('Google identity mismatch'),{status:401,code:'UNAUTHORIZED'});
     } else if (!user.googleId) {
       user.googleId = profile.googleId;
       user.avatarUrl = user.avatarUrl ?? profile.avatarUrl;

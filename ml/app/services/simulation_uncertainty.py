@@ -4,12 +4,14 @@ from typing import Any
 
 import numpy as np
 
+from app.core.exceptions import InputTypeError
+
 
 def ensemble(request: dict[str, Any], operation) -> dict[str, Any]:
     config = request["scenarioConfiguration"]
     specification = config.get("uncertainty")
     if not isinstance(specification, dict):
-        raise ValueError("Uncertainty configuration must be an object")
+        raise InputTypeError("Uncertainty configuration must be an object")
     draws, seed = specification.get("draws"), specification.get("seed", 42)
     ranges = specification.get("ranges")
     if (isinstance(draws, bool) or not isinstance(draws, int) or not 2 <= draws <= 64
