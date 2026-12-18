@@ -67,3 +67,62 @@
 .settings-note{margin:16px 22px 22px}
 .case-form label{margin-bottom:14px}
 @media(max-width:640px){.sidebar-collapsed{width:238px}.workspace-collapsed .workspace-main{margin-left:0}.collapse-toggle{display:none}}
+
+/* FE-02 Case Management, Ingestion Wizard & Profile Overview */
+.page-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.case-filters{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:0 23px 16px}
+.cancer-filter-form{display:flex;align-items:center;gap:8px;flex:1;min-width:240px}
+.filter-selects{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.inline-select{display:flex;flex-direction:row;align-items:center;gap:8px;font-size:10px;color:#6d8259}
+.inline-select select{width:auto;padding:7px 10px;font-size:11px}
+.text-link-btn{background:none;border:0;color:#6b8552;font-size:10px;text-decoration:underline;padding:4px 6px}
+.case-notes-block{margin-top:16px;padding-top:14px;border-top:1px solid #e6eddb}
+.wizard-stack{display:flex;flex-direction:column;gap:18px}
+.wizard-steps{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;padding:14px 18px}
+.wizard-step{display:flex;align-items:center;gap:8px;font-size:10px;color:#8c9f77}
+.wizard-step-active{color:#263c2e;font-weight:600}
+.wizard-step-done .step-circle{background:#e4f0cf;border-color:#d8e6bf;color:#6e8f48}
+.wizard-panel{padding:24px;display:flex;flex-direction:column;gap:18px}
+.wizard-subsection{border-top:1px solid #e6eddb;padding-top:16px;display:flex;flex-direction:column;gap:10px}
+.wizard-subsection h3{font-size:13px;font-weight:550;color:#263c2e}
+.wizard-actions{display:flex;justify-content:flex-end;gap:12px;padding-top:10px;border-top:1px solid #e6eddb}
+.config-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.cn-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:11px;color:#516b40}
+.mult-editor{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.mult-editor input{flex:1;min-width:160px;max-width:260px}
+.mult-list{list-style:none;padding:0;margin:4px 0 0;display:flex;flex-wrap:wrap;gap:8px}
+.mult-list li{display:inline-flex;align-items:center;gap:8px;padding:5px 10px;background:#eef4e2;border:1px solid #dce8cb;border-radius:6px;font-size:11px}
+.mult-list button{border:0;background:none;color:#8a5d4b;padding:2px}
+.diagnostic-list{margin:0;padding-left:18px;font-size:11px;line-height:1.7;color:#7a6a3b}
+.mut-id-sub{display:block;font-size:9px;color:#8d9d7a;font-family:ui-monospace,monospace}
+.warning-stack{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.warning-stack .info-notice{margin-bottom:0}
+.profile-nav-cards{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+@media(max-width:960px){.wizard-steps{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:640px){.wizard-steps{grid-template-columns:1fr}.wizard-actions{flex-direction:column-reverse}.wizard-actions .button{width:100%}}
+
+/* FE-03 Mutation Explorer & Quality */
+.filter-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.col-menu{display:flex;flex-direction:column;gap:10px}
+.col-toggles{display:flex;flex-wrap:wrap;gap:14px}
+.clickable-row{cursor:pointer}
+.clickable-row:hover{background:#f1f6e8}
+.mutation-table td{white-space:nowrap}
+
+/* FE-04 Analysis Orchestration */
+.module-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.module-card{padding:18px;display:flex;flex-direction:column;gap:10px;transition:border-color .15s}
+.module-card-selected{border-color:#7c9b57;background:#f4f8eb}
+.module-card-disabled{opacity:.62}
+.module-card-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.module-meta{display:flex;flex-direction:column;gap:5px;font-size:11px;color:#627550}
+.module-param-box{border-top:1px solid #e2ead4;padding-top:10px;margin-top:4px}
+.plan-summary{display:flex;flex-direction:column;gap:10px;margin:12px 0}
+
+/* FE-05 & FE-06 Charts, Cytoscape & Reports */
+.cy-container{width:100%;border:1px solid #dfe7d4;border-radius:8px;background:#fafbf7}
+.json-mini{font-family:ui-monospace,monospace;font-size:11px;background:#f4f7ee;border:1px solid #dfe7d4;border-radius:6px;padding:12px;overflow:auto;max-height:240px}
+
+/* FE-07 IGV & Mol* Viewers */
+.igv-container{width:100%;min-height:360px;border:1px solid #dfe7d4;border-radius:8px;background:#fff;overflow:hidden}
+.molstar-container{position:relative;width:100%;height:460px;border:1px solid #dfe7d4;border-radius:8px;overflow:hidden}

@@ -1,0 +1,465 @@
+import { useEffect, useMemo, useState } from 'react';
+import { useOutletContext, useParams } from 'react-router-dom';
+import { FlaskConical, Play, Plus, Trash2 } from 'lucide-react';
+import { Badge, Button, Empty, ErrorNotice } from '../../components/ui';
+import { ApiErrorState, ModuleStatusNotice, ScientificLimitationNote, SkeletonBlock } from '../../components/common/StateViews';
+import LazyPlotlyChart from '../../components/charts/LazyPlotlyChart';
+import { computeRelativeFractions } from '../../features/science/chartTransforms';
+import {
+  useAnalysisModuleResultQuery,
+  useAnalysisSimulationsQuery,
+  useAnalysisStatusQuery,
+  useCreateSimulationMutation,
+} from '../../lib/query/hooks';
+
+export default function AnalysisSimulatorPage() {
+  const { analysisId } = useParams();
+  const { analysis } = useOutletContext() || {};
+  const slots = analysis?.slots || analysis?.modules || [];
+  const clonalCompleted = slots.some(s => s.moduleId === 'clonalEvolution' && s.status === 'COMPLETED');
+
+  const clonalQuery = useAnalysisModuleResultQuery(analysisId, 'clonalEvolution', { enabled: clonalCompleted });
+  const simsQuery = useAnalysisSimulationsQuery(analysisId, { enabled: Boolean(analysisId) });
+  const createSimMutation = useCreateSimulationMutation(analysisId);
+
+  const clones = useMemo(() => clonalQuery.data?.result?.data?.clones || [], [clonalQuery.data]);
+
+  const [fractions, setFractions] = useState({});
+  const [growthRates, setGrowthRates] = useState({});
+  const [killRates, setKillRates] = useState({});
+  const [schedule, setSchedule] = useState([]);
+  const [drugDraft, setDrugDraft] = useState('');
+  const [startDraft, setStartDraft] = useState('0');
+  const [endDraft, setEndDraft] = useState('5');
+  const [daysMax, setDaysMax] = useState('10');
+  const [formError, setFormError] = useState('');
+
+  const [activeSimId, setActiveSimId] = useState('');
+  const [compareSimId, setCompareSimId] = useState('');
+
+  useEffect(() => {
+    document.title = 'Simulation Laboratory · Helix';
+  }, []);
+
+  const simStatusQuery = useAnalysisStatusQuery(activeSimId, { poll: true });
+  const simDone = simStatusQuery.data?.status === 'COMPLETED';
+  const simResultQuery = useAnalysisModuleResultQuery(activeSimId, 'simulation', { enabled: simDone });
+
+  const compareStatusQuery = useAnalysisStatusQuery(compareSimId, { poll: false });
+  const compareDone = compareStatusQuery.data?.status === 'COMPLETED';
+  const compareResultQuery = useAnalysisModuleResultQuery(compareSimId, 'simulation', { enabled: compareDone });
+
+  function addScheduleRow() {
+    const drugId = drugDraft.trim();
+    const startTime = Number(startDraft);
+    const endTime = Number(endDraft);
+    if (!drugId || !Number.isFinite(startTime) || !Number.isFinite(endTime) || endTime <= startTime) {
+      setFormError('Enter a valid drugId and startTime < endTime.');
+      return;
+    }
+    setFormError('');
+    setSchedule(prev => [...prev, { drugId, startTime, endTime, exposure: null, exposureUnit: null }]);
+    setDrugDraft('');
+  }
+
+  async function handleLaunchSimulation(e) {
+    e.preventDefault();
+    setFormError('');
+    if (!clones.length) {
+      setFormError('Completed clonalEvolution clones are required.');
+      return;
+    }
+
+    const exclusivePopulationFractions = {};
+    const netGrowthRatesPerDay = {};
+    let sumFrac = 0;
+
+    for (const c of clones) {
+      const f = Number(fractions[c.cloneId]);
+      const g = Number(growthRates[c.cloneId]);
+      if (!Number.isFinite(f) || f < 0 || f > 1) {
+        setFormError(`Enter an explicit initial fraction [0, 1] for clone ${c.cloneId}.`);
+        return;
+      }
+      if (!Number.isFinite(g)) {
+        setFormError(`Enter an explicit net growth rate per day for clone ${c.cloneId}.`);
+        return;
+      }
+      exclusivePopulationFractions[c.cloneId] = f;
+      netGrowthRatesPerDay[c.cloneId] = g;
+      sumFrac += f;
+    }
+
+    if (sumFrac <= 0 || sumFrac > 1.0001) {
+      setFormError('Exclusive population fractions must sum to > 0 and <= 1.');
+      return;
+    }
+
+    const drugKillRatesPerDay = {};
+    for (const item of schedule) {
+      drugKillRatesPerDay[item.drugId] = {};
+      for (const c of clones) {
+        const k = Number(killRates[`${item.drugId}::${c.cloneId}`]);
+        if (!Number.isFinite(k) || k < 0) {
+          setFormError(`Enter a non-negative kill rate for ${item.drugId} on clone ${c.cloneId}.`);
+          return;
+        }
+        drugKillRatesPerDay[item.drugId][c.cloneId] = k;
+      }
+    }
+
+    const maxD = Math.max(1, Math.min(365, Number(daysMax) || 10));
+    const timePoints = Array.from({ length: maxD + 1 }, (_, i) => i);
+
+    try {
+      const created = await createSimMutation.mutateAsync({
+        exclusivePopulationFractions,
+        scenarioConfiguration: {
+          parameterProvenance: 'hypothetical',
+          netGrowthRatesPerDay,
+          drugKillRatesPerDay,
+        },
+        hypotheticalTherapySchedule: schedule,
+        timePoints,
+        timeUnit: 'days',
+      });
+      if (created?.simulationId) {
+        setActiveSimId(created.simulationId);
+      }
+    } catch {
+      // Surfaced via createSimMutation.error
+    }
+  }
+
+  const simData = simResultQuery.data?.result?.data || null;
+  const compareData = compareResultQuery.data?.result?.data || null;
+  const simItems = simsQuery.data?.items || [];
+
+  const trajectoryTraces = useMemo(() => {
+    if (!simData) return [];
+    const traces = (simData.populationTrajectories || []).map(t => ({
+      type: 'scatter',
+      mode: 'lines+markers',
+      name: t.cloneId,
+      x: simData.timePoints,
+      y: t.values,
+    }));
+    if (simData.totalTumourBurden) {
+      traces.push({
+        type: 'scatter',
+        mode: 'lines',
+        name: 'Total tumour burden',
+        x: simData.timePoints,
+        y: simData.totalTumourBurden,
+        line: { dash: 'dot', width: 2.5, color: '#263c2e' },
+      });
+    }
+    return traces;
+  }, [simData]);
+
+  const compositionTraces = useMemo(() => {
+    if (!simData) return [];
+    const rel = computeRelativeFractions(simData.populationTrajectories, simData.totalTumourBurden);
+    return rel.map(t => ({
+      type: 'scatter',
+      mode: 'lines',
+      stackgroup: 'one',
+      name: t.cloneId,
+      x: simData.timePoints,
+      y: t.values,
+    }));
+  }, [simData]);
+
+  const comparisonCompatible =
+    simData &&
+    compareData &&
+    simData.timeUnit === compareData.timeUnit &&
+    simData.simulationId !== compareData.simulationId;
+
+  return (
+    <div className="page-stack">
+      <div className="page-title">
+        <div>
+          <div className="eyebrow">HYPOTHETICAL RESEARCH LABORATORY</div>
+          <h1>Simulation Laboratory</h1>
+          <p>
+            Explicitly hypothetical ODE scenarios executed as independent child runs. Not a treatment recommendation.
+          </p>
+        </div>
+        <Badge tone="amber">RESEARCH ONLY · HYPOTHETICAL</Badge>
+      </div>
+
+      {!clonalCompleted ? (
+        <ModuleStatusNotice
+          status="SKIPPED"
+          code="PREREQUISITE_REQUIRED"
+          message="Completed clonalEvolution results on this analysis are required before launching a simulation scenario."
+        />
+      ) : clonalQuery.isLoading ? (
+        <SkeletonBlock rows={3} />
+      ) : (
+        <section className="panel compact-panel">
+          <div className="eyebrow">NEW HYPOTHETICAL SCENARIO</div>
+          <p className="notes-text">
+            Supply explicit disjoint population fractions, net growth rates, and optional intervention schedules. No
+            rates or fractions are invented automatically.
+          </p>
+
+          <form onSubmit={handleLaunchSimulation} className="page-stack">
+            <div className="table-scroll">
+              <table className="case-table">
+                <thead>
+                  <tr>
+                    <th>CLONE</th>
+                    <th>OBSERVED CCF</th>
+                    <th>EXCLUSIVE INITIAL FRACTION [0,1]</th>
+                    <th>NET GROWTH RATE (/DAY)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {clones.map(c => (
+                    <tr key={c.cloneId}>
+                      <td>
+                        <strong>{c.cloneId}</strong>
+                      </td>
+                      <td>{c.cellularPrevalence}</td>
+                      <td>
+                        <input
+                          aria-label={`Fraction for ${c.cloneId}`}
+                          type="number"
+                          step="0.01"
+                          min="0"
+                          max="1"
+                          placeholder="Required"
+                          value={fractions[c.cloneId] ?? ''}
+                          onChange={e => setFractions(p => ({ ...p, [c.cloneId]: e.target.value }))}
+                        />
+                      </td>
+                      <td>
+                        <input
+                          aria-label={`Growth rate for ${c.cloneId}`}
+                          type="number"
+                          step="0.001"
+                          placeholder="e.g. 0.01"
+                          value={growthRates[c.cloneId] ?? ''}
+                          onChange={e => setGrowthRates(p => ({ ...p, [c.cloneId]: e.target.value }))}
+                        />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="wizard-subsection">
+              <h3>Hypothetical intervention schedule (optional)</h3>
+              <div className="mult-editor">
+                <input
+                  aria-label="Schedule drug ID"
+                  placeholder="drugId (e.g. drug:vemurafenib)"
+                  value={drugDraft}
+                  onChange={e => setDrugDraft(e.target.value)}
+                />
+                <input
+                  aria-label="Start day"
+                  type="number"
+                  placeholder="Start day"
+                  value={startDraft}
+                  onChange={e => setStartDraft(e.target.value)}
+                />
+                <input
+                  aria-label="End day"
+                  type="number"
+                  placeholder="End day"
+                  value={endDraft}
+                  onChange={e => setEndDraft(e.target.value)}
+                />
+                <Button type="button" className="button-outline button-small" onClick={addScheduleRow}>
+                  <Plus size={14} /> Add interval
+                </Button>
+              </div>
+
+              {schedule.map((item, idx) => (
+                <div key={`${item.drugId}-${idx}`} className="panel compact-panel">
+                  <div className="panel-title">
+                    <span>
+                      <code>{item.drugId}</code>: day {item.startTime} → {item.endTime} (exposure: null)
+                    </span>
+                    <button
+                      type="button"
+                      className="icon-button"
+                      onClick={() => setSchedule(prev => prev.filter((_, i) => i !== idx))}
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
+                  <div className="filter-grid">
+                    {clones.map(c => (
+                      <label key={c.cloneId}>
+                        Kill rate (/day) for {c.cloneId}
+                        <input
+                          type="number"
+                          step="0.001"
+                          min="0"
+                          placeholder="Required (>=0)"
+                          value={killRates[`${item.drugId}::${c.cloneId}`] ?? ''}
+                          onChange={e =>
+                            setKillRates(p => ({ ...p, [`${item.drugId}::${c.cloneId}`]: e.target.value }))
+                          }
+                        />
+                      </label>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <label style={{ maxWidth: 200 }}>
+              Simulation horizon (days)
+              <input type="number" min="1" max="365" value={daysMax} onChange={e => setDaysMax(e.target.value)} />
+            </label>
+
+            {formError && (
+              <p className="field-error" role="alert">
+                {formError}
+              </p>
+            )}
+            <ErrorNotice error={createSimMutation.error} />
+
+            <div className="wizard-actions">
+              <Button loading={createSimMutation.isPending}>
+                <Play size={16} /> Launch hypothetical simulation
+              </Button>
+            </div>
+          </form>
+        </section>
+      )}
+
+      {/* Scenario History */}
+      <section className="panel cases-panel">
+        <div className="panel-title">
+          <div>
+            <h2>
+              Child simulation scenarios <span className="count-pill">{simItems.length}</span>
+            </h2>
+            <p>Select a scenario to inspect trajectories or compare two completed scenarios.</p>
+          </div>
+        </div>
+        {simsQuery.isLoading ? (
+          <SkeletonBlock rows={2} />
+        ) : simsQuery.isError ? (
+          <ApiErrorState error={simsQuery.error} onRetry={() => simsQuery.refetch()} />
+        ) : !simItems.length ? (
+          <Empty icon={FlaskConical} title="No simulation scenarios yet">
+            Configure and launch a hypothetical scenario above.
+          </Empty>
+        ) : (
+          <div className="table-scroll">
+            <table className="case-table">
+              <thead>
+                <tr>
+                  <th>SIMULATION ID</th>
+                  <th>STATUS</th>
+                  <th>CREATED</th>
+                  <th>ACTIONS</th>
+                </tr>
+              </thead>
+              <tbody>
+                {simItems.map(s => (
+                  <tr key={s.analysisId} className={activeSimId === s.analysisId ? 'selected-row' : ''}>
+                    <td>
+                      <code>{s.analysisId}</code>
+                    </td>
+                    <td>
+                      <Badge tone={s.status === 'COMPLETED' ? 'green' : s.status === 'FAILED' ? 'red' : 'amber'}>
+                        {s.status}
+                      </Badge>
+                    </td>
+                    <td>{s.createdAt ? new Date(s.createdAt).toLocaleString() : '—'}</td>
+                    <td className="page-actions">
+                      <Button className="button-outline button-small" onClick={() => setActiveSimId(s.analysisId)}>
+                        View
+                      </Button>
+                      {s.status === 'COMPLETED' && activeSimId && activeSimId !== s.analysisId && (
+                        <Button className="button-outline button-small" onClick={() => setCompareSimId(s.analysisId)}>
+                          Compare
+                        </Button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      {activeSimId && simStatusQuery.data && !simDone && (
+        <ModuleStatusNotice
+          status={simStatusQuery.data.status}
+          code={`Scenario ${activeSimId}`}
+          message={`Child run status: ${simStatusQuery.data.status}`}
+        />
+      )}
+
+      {simData && (
+        <div className="pipeline-grid">
+          <section className="panel compact-panel">
+            <div className="eyebrow">POPULATION TRAJECTORIES (RELATIVE BURDEN)</div>
+            <LazyPlotlyChart
+              data={trajectoryTraces}
+              layout={{
+                xaxis: { title: `Time (${simData.timeUnit})` },
+                yaxis: { title: simData.populationUnit || 'Relative burden' },
+              }}
+            />
+          </section>
+
+          <section className="panel compact-panel">
+            <div className="eyebrow">RELATIVE CLONE COMPOSITION (NORMALIZED TO TOTAL BURDEN)</div>
+            <LazyPlotlyChart
+              data={compositionTraces}
+              layout={{
+                xaxis: { title: `Time (${simData.timeUnit})` },
+                yaxis: { title: 'Relative fraction', range: [0, 1.02] },
+              }}
+            />
+          </section>
+        </div>
+      )}
+
+      {comparisonCompatible && (
+        <section className="panel compact-panel">
+          <div className="eyebrow">SCENARIO COMPARISON (TOTAL BURDEN — NO TREATMENT WINNER INFERRED)</div>
+          <LazyPlotlyChart
+            data={[
+              {
+                type: 'scatter',
+                mode: 'lines+markers',
+                name: `Primary (${activeSimId.slice(0, 16)}…)`,
+                x: simData.timePoints,
+                y: simData.totalTumourBurden,
+              },
+              {
+                type: 'scatter',
+                mode: 'lines+markers',
+                name: `Comparison (${compareSimId.slice(0, 16)}…)`,
+                x: compareData.timePoints,
+                y: compareData.totalTumourBurden,
+              },
+            ]}
+            layout={{
+              xaxis: { title: `Time (${simData.timeUnit})` },
+              yaxis: { title: 'Total tumour burden' },
+            }}
+          />
+        </section>
+      )}
+
+      <ScientificLimitationNote title="Hypothetical simulation disclaimer">
+        Simulations use caller-supplied rates and disjoint initial fractions. They do not incorporate pharmacokinetics,
+        clinical outcomes, or patient-specific treatment recommendations.
+      </ScientificLimitationNote>
+    </div>
+  );
+}

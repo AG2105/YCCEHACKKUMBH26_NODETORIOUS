@@ -55,6 +55,9 @@ export default function ProfileLayout() {
         </div>
 
         <nav className="subnav" aria-label="Profile sections">
+          <NavLink to={`/app/profiles/${profileId}`} end>
+            Overview
+          </NavLink>
           <NavLink to={`/app/profiles/${profileId}/mutations`}>Mutations</NavLink>
           <NavLink to={`/app/profiles/${profileId}/quality`}>Quality</NavLink>
           <NavLink to={`/app/profiles/${profileId}/genome`}>Genome</NavLink>

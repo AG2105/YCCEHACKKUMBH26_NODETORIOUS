@@ -14,8 +14,22 @@ const DashboardPage = lazy(() => import('./pages/app/DashboardPage'));
 const CasesPage = lazy(() => import('./pages/app/CasesPage'));
 const CaseDetailPage = lazy(() => import('./pages/app/CaseDetailPage'));
 const CaseUploadPage = lazy(() => import('./pages/app/CaseUploadPage'));
+const ProfileOverviewPage = lazy(() => import('./pages/app/ProfileOverviewPage'));
+const ProfileMutationsPage = lazy(() => import('./pages/app/ProfileMutationsPage'));
+const ProfileQualityPage = lazy(() => import('./pages/app/ProfileQualityPage'));
+const ProfileGenomePage = lazy(() => import('./pages/app/ProfileGenomePage'));
+const ProfileProteinsPage = lazy(() => import('./pages/app/ProfileProteinsPage'));
 const ProfileAnalysesPage = lazy(() => import('./pages/app/ProfileAnalysesPage'));
+const ProfileAnalyzePage = lazy(() => import('./pages/app/ProfileAnalyzePage'));
+const AnalysisOverviewPage = lazy(() => import('./pages/app/AnalysisOverviewPage'));
 const AnalysisEvidencePage = lazy(() => import('./pages/app/AnalysisEvidencePage'));
+const AnalysisSignaturesPage = lazy(() => import('./pages/app/AnalysisSignaturesPage'));
+const AnalysisPathwaysPage = lazy(() => import('./pages/app/AnalysisPathwaysPage'));
+const AnalysisEvolutionPage = lazy(() => import('./pages/app/AnalysisEvolutionPage'));
+const AnalysisResistancePage = lazy(() => import('./pages/app/AnalysisResistancePage'));
+const AnalysisSimulatorPage = lazy(() => import('./pages/app/AnalysisSimulatorPage'));
+const AnalysisKnowledgeGraphPage = lazy(() => import('./pages/app/AnalysisKnowledgeGraphPage'));
+const AnalysisReportPage = lazy(() => import('./pages/app/AnalysisReportPage'));
 const ModulePlaceholderPage = lazy(() => import('./pages/app/ModulePlaceholderPage'));
 const SettingsPage = lazy(() => import('./pages/app/SettingsPage'));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
@@ -63,72 +77,25 @@ export default function App() {
           <Route path="cases/:caseId/upload" element={<CaseUploadPage />} />
 
           <Route path="profiles/:profileId" element={<ProfileLayout />}>
-            <Route index element={<Navigate to="analyses" replace />} />
-            <Route
-              path="mutations"
-              element={
-                <ModulePlaceholderPage
-                  scope="profile"
-                  title="Mutation Explorer"
-                  phase="FE-03"
-                  backendAvailable
-                  description="Searchable, filterable, paginated mutation table backed by GET /api/v1/profiles/:profileId/mutations is scheduled for FE-03."
-                />
-              }
-            />
-            <Route
-              path="quality"
-              element={
-                <ModulePlaceholderPage
-                  scope="profile"
-                  title="Data Quality & Readiness"
-                  phase="FE-03"
-                  backendAvailable
-                  description="Validation diagnostics, readiness indicators, and copy-number segment inspection are scheduled for FE-03."
-                />
-              }
-            />
-            <Route
-              path="genome"
-              element={
-                <ModulePlaceholderPage
-                  scope="profile"
-                  title="Genome Browser"
-                  phase="FE-07"
-                  backendAvailable
-                  description="Lazy-loaded IGV.js genomic track viewer backed by GET /api/v1/profiles/:profileId/genome-browser is scheduled for FE-07."
-                />
-              }
-            />
-            <Route
-              path="proteins"
-              element={
-                <ModulePlaceholderPage
-                  scope="profile"
-                  title="Protein Explorer"
-                  phase="FE-07"
-                  backendAvailable
-                  description="Lazy-loaded Mol* 3D structure viewer backed by GET /api/v1/profiles/:profileId/proteins is scheduled for FE-07."
-                />
-              }
-            />
-            <Route path="analyses" element={<ProfileAnalysesPage mode="analyses" />} />
-            <Route path="analyze" element={<ProfileAnalysesPage mode="analyze" />} />
+            <Route index element={<ProfileOverviewPage />} />
+            <Route path="mutations" element={<ProfileMutationsPage />} />
+            <Route path="quality" element={<ProfileQualityPage />} />
+            <Route path="genome" element={<ProfileGenomePage />} />
+            <Route path="proteins" element={<ProfileProteinsPage />} />
+            <Route path="analyses" element={<ProfileAnalysesPage />} />
+            <Route path="analyze" element={<ProfileAnalyzePage />} />
           </Route>
 
           <Route path="analyses/:analysisId" element={<AnalysisLayout />}>
-            <Route index element={<Navigate to="evidence" replace />} />
+            <Route index element={<AnalysisOverviewPage />} />
             <Route path="evidence" element={<AnalysisEvidencePage />} />
-            <Route path="signatures" element={<ModulePlaceholderPage scope="analysis" routeKey="signatures" />} />
-            <Route path="pathways" element={<ModulePlaceholderPage scope="analysis" routeKey="pathways" />} />
-            <Route path="evolution" element={<ModulePlaceholderPage scope="analysis" routeKey="evolution" />} />
-            <Route path="resistance" element={<ModulePlaceholderPage scope="analysis" routeKey="resistance" />} />
-            <Route path="simulator" element={<ModulePlaceholderPage scope="analysis" routeKey="simulator" />} />
-            <Route
-              path="knowledge-graph"
-              element={<ModulePlaceholderPage scope="analysis" routeKey="knowledge-graph" />}
-            />
-            <Route path="report" element={<ModulePlaceholderPage scope="analysis" routeKey="report" />} />
+            <Route path="signatures" element={<AnalysisSignaturesPage />} />
+            <Route path="pathways" element={<AnalysisPathwaysPage />} />
+            <Route path="evolution" element={<AnalysisEvolutionPage />} />
+            <Route path="resistance" element={<AnalysisResistancePage />} />
+            <Route path="simulator" element={<AnalysisSimulatorPage />} />
+            <Route path="knowledge-graph" element={<AnalysisKnowledgeGraphPage />} />
+            <Route path="report" element={<AnalysisReportPage />} />
             <Route path="predictions" element={<ModulePlaceholderPage scope="analysis" routeKey="predictions" />} />
             <Route path="cohorts" element={<ModulePlaceholderPage scope="analysis" routeKey="cohorts" />} />
             <Route

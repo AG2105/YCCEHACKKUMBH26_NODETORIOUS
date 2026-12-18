@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowRight, FolderOpen, Plus, RefreshCw } from 'lucide-react';
+import { ArrowRight, FolderOpen, Plus, RefreshCw, Search } from 'lucide-react';
 import { Badge, Button, Empty } from '../../components/ui';
 import { ApiErrorState, SkeletonBlock } from '../../components/common/StateViews';
 import CaseCreateModal from '../../features/cases/CaseCreateModal';
@@ -9,15 +9,19 @@ import { useCasesQuery } from '../../lib/query/hooks';
 export default function CasesPage({ openCreate = false }) {
   const navigate = useNavigate();
   const [page, setPage] = useState(1);
+  const [status, setStatus] = useState('ACTIVE');
+  const [sort, setSort] = useState('-createdAt');
+  const [cancerInput, setCancerInput] = useState('');
+  const [cancerFilter, setCancerFilter] = useState('');
   const [showCreate, setShowCreate] = useState(false);
-  const casesQuery = useCasesQuery({ page, limit: 10 });
+
+  const casesQuery = useCasesQuery({ page, limit: 10, status, cancerType: cancerFilter, sort });
 
   useEffect(() => {
     document.title = openCreate ? 'New Case · Helix' : 'Research Cases · Helix';
   }, [openCreate]);
 
   const modalOpen = openCreate || showCreate;
-
   const cases = casesQuery.data?.items || [];
   const total = casesQuery.data?.pagination?.total || 0;
 
@@ -25,6 +29,18 @@ export default function CasesPage({ openCreate = false }) {
     setShowCreate(false);
     casesQuery.refetch();
     navigate(`/app/cases/${created.caseId}`);
+  }
+
+  function applyCancerFilter(e) {
+    e.preventDefault();
+    setPage(1);
+    setCancerFilter(cancerInput.trim());
+  }
+
+  function clearCancerFilter() {
+    setCancerInput('');
+    setCancerFilter('');
+    setPage(1);
   }
 
   return (
@@ -44,9 +60,9 @@ export default function CasesPage({ openCreate = false }) {
         <div className="panel-title">
           <div>
             <h2>
-              All cases <span className="count-pill">{total}</span>
+              {status === 'ARCHIVED' ? 'Archived cases' : 'Active cases'} <span className="count-pill">{total}</span>
             </h2>
-            <p>Select a case to inspect its profiles or upload new mutation data.</p>
+            <p>Filter by status, exact cancer type, or sort order via backend query parameters.</p>
           </div>
           <button
             type="button"
@@ -58,13 +74,76 @@ export default function CasesPage({ openCreate = false }) {
           </button>
         </div>
 
+        <div className="case-filters">
+          <form className="cancer-filter-form" onSubmit={applyCancerFilter}>
+            <div className="search-input">
+              <Search size={15} />
+              <input
+                aria-label="Filter by exact cancer type"
+                value={cancerInput}
+                onChange={e => setCancerInput(e.target.value)}
+                placeholder="Exact cancer type (e.g. melanoma)…"
+              />
+            </div>
+            <Button type="submit" className="button-outline button-small">
+              Filter
+            </Button>
+            {cancerFilter && (
+              <button type="button" className="text-link-btn" onClick={clearCancerFilter}>
+                Clear
+              </button>
+            )}
+          </form>
+
+          <div className="filter-selects">
+            <label className="inline-select">
+              Status
+              <select
+                aria-label="Case status filter"
+                value={status}
+                onChange={e => {
+                  setStatus(e.target.value);
+                  setPage(1);
+                }}
+              >
+                <option value="ACTIVE">Active</option>
+                <option value="ARCHIVED">Archived</option>
+              </select>
+            </label>
+
+            <label className="inline-select">
+              Sort
+              <select
+                aria-label="Sort cases"
+                value={sort}
+                onChange={e => {
+                  setSort(e.target.value);
+                  setPage(1);
+                }}
+              >
+                <option value="-createdAt">Newest first</option>
+                <option value="createdAt">Oldest first</option>
+                <option value="displayLabel">Label A–Z</option>
+                <option value="-displayLabel">Label Z–A</option>
+              </select>
+            </label>
+          </div>
+        </div>
+
         {casesQuery.isLoading ? (
           <SkeletonBlock rows={4} />
         ) : casesQuery.isError ? (
           <ApiErrorState error={casesQuery.error} onRetry={() => casesQuery.refetch()} />
         ) : !cases.length ? (
-          <Empty icon={FolderOpen} title="A clean slate for your next discovery">
-            Create your first case, then import a mutation profile to start exploring.
+          <Empty
+            icon={FolderOpen}
+            title={cancerFilter || status === 'ARCHIVED' ? 'No matching cases' : 'A clean slate for your next discovery'}
+          >
+            {cancerFilter
+              ? `No ${status.toLowerCase()} cases match exact cancer type "${cancerFilter}".`
+              : status === 'ARCHIVED'
+                ? 'No archived research cases in this workspace.'
+                : 'Create your first case, then import a mutation profile to start exploring.'}
           </Empty>
         ) : (
           <div className="table-scroll">
@@ -74,6 +153,7 @@ export default function CasesPage({ openCreate = false }) {
                   <th>CASE</th>
                   <th>CANCER CONTEXT</th>
                   <th>CREATED</th>
+                  <th>UPDATED</th>
                   <th>STATUS</th>
                   <th />
                 </tr>
@@ -94,6 +174,7 @@ export default function CasesPage({ openCreate = false }) {
                     </td>
                     <td>{c.cancerType || 'Not specified'}</td>
                     <td>{new Date(c.createdAt).toLocaleDateString()}</td>
+                    <td>{c.updatedAt ? new Date(c.updatedAt).toLocaleDateString() : '—'}</td>
                     <td>
                       <Badge tone={c.status === 'ARCHIVED' ? 'neutral' : 'green'}>
                         {c.status || 'Unknown'}

@@ -1,14 +1,14 @@
 import { Link, NavLink, Outlet, useParams } from 'react-router-dom';
 import { Activity, Dna } from 'lucide-react';
-import { Badge, Button } from '../components/ui';
+import { Badge } from '../components/ui';
 import { ApiErrorState, PageLoading, ResourceNotFound } from '../components/common/StateViews';
 import ErrorBoundary from '../components/common/ErrorBoundary';
 import {
   useAnalysisStatusQuery,
   useAnalysisSummaryQuery,
-  useCancelAnalysisMutation,
   useProfileQuery,
 } from '../lib/query/hooks';
+import { useAnalysisEvents } from '../lib/sse';
 
 function toneForStatus(status) {
   if (status === 'COMPLETED') return 'green';
@@ -18,12 +18,19 @@ function toneForStatus(status) {
 
 export default function AnalysisLayout() {
   const { analysisId } = useParams();
-  const statusQuery = useAnalysisStatusQuery(analysisId);
+  const initialQuery = useAnalysisStatusQuery(analysisId, { poll: false });
+  const statusValue = initialQuery.data?.status;
+  const { connectionState } = useAnalysisEvents(analysisId, statusValue);
+
+  // Only poll when SSE fell back to 'polling' state (never simultaneously with active SSE).
+  const statusQuery = useAnalysisStatusQuery(analysisId, {
+    poll: connectionState === 'polling',
+  });
+
   const analysis = statusQuery.data;
   const summaryQuery = useAnalysisSummaryQuery(analysisId);
   const profileId = analysis?.profileId || summaryQuery.data?.profileId || null;
   const profileQuery = useProfileQuery(profileId);
-  const cancelMutation = useCancelAnalysisMutation(analysisId);
 
   if (statusQuery.isLoading) {
     return <PageLoading message="Loading analysis run…" />;
@@ -60,29 +67,26 @@ export default function AnalysisLayout() {
               {typeof analysis.successfulCoverage === 'number' && (
                 <Badge tone="neutral">Coverage {Math.round(analysis.successfulCoverage * 100)}%</Badge>
               )}
+              {isActive && connectionState !== 'closed' && (
+                <Badge tone={connectionState === 'live' ? 'green' : 'amber'}>SSE: {connectionState}</Badge>
+              )}
             </div>
             {profileId && (
               <div className="context-parent">
                 <Dna size={13} />
-                <Link to={`/app/profiles/${profileId}/analyses`}>
+                <Link to={`/app/profiles/${profileId}`}>
                   Profile {profileId}
                   {profileQuery.data ? ` (${profileQuery.data.mutationCount} mutations)` : ''}
                 </Link>
               </div>
             )}
           </div>
-          {isActive && (
-            <Button
-              className="button-outline button-small"
-              loading={cancelMutation.isPending}
-              onClick={() => cancelMutation.mutate()}
-            >
-              Cancel run
-            </Button>
-          )}
         </div>
 
         <nav className="subnav" aria-label="Analysis sections">
+          <NavLink to={`/app/analyses/${analysisId}`} end>
+            Overview
+          </NavLink>
           <NavLink to={`/app/analyses/${analysisId}/evidence`}>Clinical Evidence</NavLink>
           <NavLink to={`/app/analyses/${analysisId}/signatures`}>Signatures</NavLink>
           <NavLink to={`/app/analyses/${analysisId}/pathways`}>Pathways</NavLink>
@@ -100,6 +104,7 @@ export default function AnalysisLayout() {
             analysis,
             summary: summaryQuery.data || null,
             profile: profileQuery.data || null,
+            connectionState,
             refetchStatus: statusQuery.refetch,
           }}
         />
