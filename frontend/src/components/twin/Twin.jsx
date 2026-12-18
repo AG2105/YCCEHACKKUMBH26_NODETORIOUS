@@ -9,6 +9,7 @@ import Whiteboard from './Whiteboard'
 import {response} from './experiment'
 import Treatment from './Treatment'
 import './twin.css'
+import './workspace-theme.css'
 
 const Chart=lazy(()=>import('./Chart'))
 const pct=x=>x==null?'Unavailable':(100*x).toFixed(1)+'%'
@@ -30,7 +31,7 @@ export default function Twin({demo=false}){
     task.then(data=>{if(!ctrl.signal.aborted)set({key,data})}).catch(e=>{if(!ctrl.signal.aborted)set({key,error:e.message})})
     return ()=>ctrl.abort()
   },[demo,analysisId,profile,status,key])
-  if(state.key!==key||state.error)return <div className="tt">{state.error||'Waiting for analysis results…'} {!demo&&<a href="/twin-demo">Open synthetic demo</a>}</div>
+  if(state.key!==key||state.error)return <div className="tt">{state.error||'Waiting for analysis results…'} {!demo&&<p>Use the data source selector above to explore the labeled synthetic example.</p>}</div>
   return <Dashboard key={key} {...{demo,analysisId,status}} data={state.data}/>
 }
 function Dashboard({data,demo,analysisId,status}){
@@ -123,7 +124,7 @@ function Dashboard({data,demo,analysisId,status}){
   const step=dir=>stopAt(dir>0?Math.min(end,model.times.find(t=>t>day)??end):model.times.findLast(t=>t<day)??0)
   const options=Object.keys(scenarios)
   return <main className="tt" ref={root}>
-    <header className="tt-row"><Dna size={30} color="#69e2c7"/><div className="tt-grow">
+    <header className="tt-row"><Dna size={30} color="#284e3a"/><div className="tt-grow">
       <small>{demo?'SYNTHETIC DEMO':'LIVE ANALYSIS'} · {data.sample} · {status||'Ready'}</small>
       <h1>Interactive Tumor Digital Twin</h1></div>
       <select aria-label="Scenario" value={name} onChange={e=>change(e.target.value)}>{options.map(n=><option key={n}>{n}</option>)}</select>

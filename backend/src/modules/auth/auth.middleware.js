@@ -24,6 +24,7 @@ export function requireAuth({ secret = process.env.JWT_SECRET } = {}) {
       email: payload.email,
       name: payload.name,
       provider: payload.provider,
+      role: payload.role === 'doctor' ? 'doctor' : 'patient',
     };
     return next();
   };

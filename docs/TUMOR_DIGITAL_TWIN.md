@@ -1,6 +1,6 @@
 # Interactive Tumor Digital Twin
 
-From frontend, run `npm ci` and `npm run dev -- --host 127.0.0.1`. Open the printed URL with `/twin-demo` appended. The public demo contains synthetic inputs and five saved Python simulation outputs. It works without a database. Regenerate from the repository root with the existing ML environment in PowerShell.
+From frontend, run `npm ci` and `npm run dev -- --host 127.0.0.1`. Sign in, open an analysis and select Simulator. Use the in-page data source selector for the synthetic development example. The public demo contains synthetic inputs and five saved Python simulation outputs. It works without a database. Regenerate from the repository root with the existing ML environment in PowerShell.
 
 ~~~powershell
 $env:PYTHONPATH = "$pwd/ml"
@@ -11,7 +11,7 @@ ml\.venv\Scripts\python.exe -m ml.scripts.twin_demo
 
 Start the normal authenticated Node API, MongoDB, analysis worker and Param's clonal service. Vite proxies /api to port 8000 unless VITE_API_PROXY_TARGET is set. Configure CLONAL_ML_SERVICE_URL on the worker for the actual clonal service, which defaults to port 8002. See [Param integration](PARAM_INTEGRATION.md) for upload requirements and a sample analysis configuration. The default clinical-only analysis cannot supply clonal results.
 
-Open Digital Twin for an analysis at `/app/analyses/<analysisId>/digital-twin`. The adapter retrieves completed module artifacts, sample metadata and paginated mutation rows. A valid simulation can supply the exclusive starting masses if the clonal result lacks them. A baseline with only overlapping CCF values is unavailable. Live failures never load the synthetic fixture.
+Open Simulator for an analysis at `/app/analyses/<analysisId>/simulator`. The old Digital Twin route redirects here. The adapter retrieves completed module artifacts, sample metadata and paginated mutation rows. A valid simulation can supply the exclusive starting masses if the clonal result lacks them. A baseline with only overlapping CCF values is unavailable. Live failures never load the synthetic fixture.
 
 Use Configure hypothetical treatment to enter a unique scenario name, duration, growth rate for every clone and drug-specific kill rates per day. Add phases for switches and rotations. Unscheduled intervals have no treatment. An entirely untreated rerun needs a prior resistance configuration with drug IDs. Submit to POST /api/v1/analyses/:analysisId/simulations. The worker recomputes dependencies using the parent clonal settings. The page polls the child status and retrieves its simulation artifact. Comparison rejects different starting masses, clone IDs or incompatible time units. Submitted scenarios are selectable in the current page session. Reloading the page resets that list. Worker runs persist separately.
 

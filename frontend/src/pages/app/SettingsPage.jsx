@@ -6,19 +6,18 @@ import { LogOut, RefreshCw, ShieldCheck } from 'lucide-react';
 import { Badge, Button } from '../../components/ui';
 import { ApiErrorState, SkeletonBlock } from '../../components/common/StateViews';
 import { useAuth } from '../../features/auth/useAuth';
+import { useViewMode } from '../../features/viewMode/useViewMode';
 import { useCapabilitiesQuery } from '../../lib/query/hooks';
 export default function SettingsPage() {
-  const {
-    user,
-    logout
-  } = useAuth();
+  const { user, logout } = useAuth();
+  const { isPatientMode, canSwitchMode, setViewMode } = useViewMode();
   const capQuery = useCapabilitiesQuery();
   const {
     navigationContext = {}
   } = useOutletContext() || {};
   const [query, setQuery] = useState('');
   const location = useLocation();
-  const groups = filterNavigation(query, navigationContext);
+  const groups = filterNavigation(query, navigationContext, {patientMode:isPatientMode});
   useEffect(() => {
     if (location.hash) {
       document.getElementById(location.hash.slice(1))?.scrollIntoView({
@@ -43,6 +42,43 @@ export default function SettingsPage() {
       <section className="panel compact-panel" id="research-account">
         <div className="panel-title">
           <div>
+            <h2>Workspace perspective</h2>
+            <p>
+              {canSwitchMode
+                ? 'Switch between the full clinical/research decision board and the plain-language patient guide.'
+                : 'Your workspace view is assigned by your account role in the database.'}
+            </p>
+          </div>
+          <Badge tone={isPatientMode ? 'amber' : 'green'}>
+            {isPatientMode ? 'Patient Guide' : 'Doctor / Research'}
+          </Badge>
+        </div>
+        {canSwitchMode ? (
+          <div className="page-actions">
+            <Button
+              className={!isPatientMode ? 'button-small' : 'button-outline button-small'}
+              onClick={() => setViewMode('clinician')}
+            >
+              Doctor / Research Board
+            </Button>
+            <Button
+              className={isPatientMode ? 'button-small' : 'button-outline button-small'}
+              onClick={() => setViewMode('patient')}
+            >
+              Everyday / Patient Guide
+            </Button>
+          </div>
+        ) : (
+          <p className="muted-note">
+            Signed in as a <strong>{isPatientMode ? 'Patient' : 'Doctor / Researcher'}</strong> account. To use the
+            other view, sign in with an account registered under that role.
+          </p>
+        )}
+      </section>
+
+      <section className="panel compact-panel">
+        <div className="panel-title">
+          <div>
             <h2>Research account</h2>
             <p>Your account and research workspace details.</p>
           </div>
@@ -56,6 +92,10 @@ export default function SettingsPage() {
           <div>
             <dt>Email</dt>
             <dd>{user?.email || '—'}</dd>
+          </div>
+          <div>
+            <dt>Account role</dt>
+            <dd>{user?.role === 'doctor' ? 'Doctor / Researcher' : 'Patient'}</dd>
           </div>
           <div>
             <dt>Environment scope</dt>

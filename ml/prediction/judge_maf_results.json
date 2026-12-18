@@ -1,0 +1,273 @@
+{
+  "capabilities": {
+    "sbs96Spectrum": "ready_with_matching_fasta",
+    "id83Spectrum": "ready_for_valid_simple_indels",
+    "signatureActivities": "conditional_complete_wgs",
+    "reactome": "ready_with_trusted_gene_annotations_and_eligible_background",
+    "stringInfluence": "experimental_opt_in_limited_graph",
+    "subtype": "conditional_exact_metabric_domain",
+    "genericSubtype": "blocked",
+    "resistanceFromMaf": "blocked"
+  },
+  "environment": {
+    "os": "Windows-10-10.0.26300-SP0",
+    "cpu": "Intel64 Family 6 Model 186 Stepping 2, GenuineIntel",
+    "logicalCPUs": 12,
+    "ramBytes": 16890322944,
+    "python": "3.11.9",
+    "packages": {
+      "numpy": "2.3.5",
+      "scipy": "1.17.1",
+      "pyfaidx": "0.9.4",
+      "scikit-learn": "1.8.0",
+      "pandas": "3.0.0",
+      "joblib": "1.5.3",
+      "threadpoolctl": "3.6.0",
+      "jsonschema": "4.26.0",
+      "referencing": "0.37.0",
+      "statsmodels": "0.15.0",
+      "psutil": "7.2.2",
+      "ruff": "0.17.8",
+      "pytest": "9.1.1"
+    },
+    "threadEnv": {
+      "OMP_NUM_THREADS": "1",
+      "MKL_NUM_THREADS": null,
+      "OPENBLAS_NUM_THREADS": "1"
+    }
+  },
+  "publicPCAWG": {
+    "mafPrefixSHA256": "0f042aa0dbc930e6dd1d5bc556fc4f9015b1dd067eb0f503d56c3182bf5abca2",
+    "inputRows": 16168,
+    "acceptedAlleles": 16167,
+    "rejectedAlleles": 1,
+    "SBS96": {
+      "accepted": 15273,
+      "channelsMatchingPublished": 96,
+      "fitCosine": 0.9952401896984987
+    },
+    "ID83": {
+      "accepted": 669,
+      "channelsMatchingFrozenSigProfiler": 83,
+      "fitCosine": 0.9923804969777634
+    },
+    "enrichmentPathways": 2722,
+    "network": {
+      "nodes": 204,
+      "query_genes": 107,
+      "query_genes_in_graph": 4
+    },
+    "prediction": "prediction_unavailable",
+    "predictionReasons": [
+      "unsupported_assay",
+      "unsupported_or_unknown_specimen",
+      "coverage_evidence_required"
+    ]
+  },
+  "publicMETABRIC": {
+    "inputRows": 2,
+    "acceptedAlleles": 2,
+    "enrichmentPathways": 1075,
+    "prediction": "prediction_unavailable",
+    "predictionReasons": [
+      "coverage_evidence_required"
+    ]
+  },
+  "predictorArchitecture": {
+    "artifactSHA256": "115e0f6b0ae08467a6ae84321f40c94ab350fc78a1f8aba0ffc93f12f7923158",
+    "kind": "gradient_boosted_tree_ensemble",
+    "stumps": 45,
+    "features": 172,
+    "vectorsWithExactExplanation": 4,
+    "treeFeatureTypes": [
+      "gene",
+      "ora"
+    ]
+  },
+  "benchmark": {
+    "applicationCold": {
+      "trials": 3,
+      "stages": {
+        "mutation_ingestion": {
+          "p50Ms": 486.2308,
+          "p95Ms": 490.40536,
+          "peakTracedPythonBytes": 19354238
+        },
+        "sbs96_spectrum": {
+          "p50Ms": 540.5521,
+          "p95Ms": 651.83206,
+          "peakTracedPythonBytes": 9690836
+        },
+        "id83_spectrum": {
+          "p50Ms": 34.4365,
+          "p95Ms": 40.42897,
+          "peakTracedPythonBytes": 60344
+        },
+        "sbs96_activities": {
+          "p50Ms": 7.5948,
+          "p95Ms": 9.406229999999999,
+          "peakTracedPythonBytes": 1661765
+        },
+        "id83_activities": {
+          "p50Ms": 2.2008,
+          "p95Ms": 2.48214,
+          "peakTracedPythonBytes": 218497
+        },
+        "gene_annotation": {
+          "p50Ms": 941.9538,
+          "p95Ms": 1013.2216500000001,
+          "peakTracedPythonBytes": 47751873
+        },
+        "reactome_enrichment": {
+          "p50Ms": 112.2632,
+          "p95Ms": 262.73672,
+          "peakTracedPythonBytes": 2045130
+        },
+        "string_influence": {
+          "p50Ms": 909.6465,
+          "p95Ms": 1027.42482,
+          "peakTracedPythonBytes": 21785064
+        },
+        "subtype_prediction": {
+          "p50Ms": 0.0225,
+          "p95Ms": 0.02376,
+          "peakTracedPythonBytes": 528
+        },
+        "end_to_end": {
+          "p50Ms": 3224.4354,
+          "p95Ms": 3242.70351,
+          "peakTracedPythonBytes": 75366219
+        }
+      }
+    },
+    "warm": {
+      "trials": 8,
+      "stages": {
+        "mutation_ingestion": {
+          "p50Ms": 629.05405,
+          "p95Ms": 874.7087549999999,
+          "peakTracedPythonBytes": 19458974
+        },
+        "sbs96_spectrum": {
+          "p50Ms": 517.5799999999999,
+          "p95Ms": 1499.727105,
+          "peakTracedPythonBytes": 9689100
+        },
+        "id83_spectrum": {
+          "p50Ms": 35.3346,
+          "p95Ms": 111.78915499999998,
+          "peakTracedPythonBytes": 59984
+        },
+        "sbs96_activities": {
+          "p50Ms": 2.3344,
+          "p95Ms": 5.353755,
+          "peakTracedPythonBytes": 202034
+        },
+        "id83_activities": {
+          "p50Ms": 1.9781,
+          "p95Ms": 3.2340400000000002,
+          "peakTracedPythonBytes": 218777
+        },
+        "gene_annotation": {
+          "p50Ms": 5.1739,
+          "p95Ms": 12.824679999999997,
+          "peakTracedPythonBytes": 35292
+        },
+        "reactome_enrichment": {
+          "p50Ms": 99.72125,
+          "p95Ms": 225.98695499999994,
+          "peakTracedPythonBytes": 1775069
+        },
+        "string_influence": {
+          "p50Ms": 357.9762,
+          "p95Ms": 508.56211999999994,
+          "peakTracedPythonBytes": 5461412
+        },
+        "subtype_prediction": {
+          "p50Ms": 0.021,
+          "p95Ms": 0.025889999999999996,
+          "peakTracedPythonBytes": 528
+        },
+        "end_to_end": {
+          "p50Ms": 1738.176,
+          "p95Ms": 3103.3144249999996,
+          "peakTracedPythonBytes": 30836877
+        }
+      }
+    }
+  },
+  "syntheticSubtypeStageBenchmark": {
+    "applicationCold": {
+      "input": {
+        "inputRows": 1
+      },
+      "n": 3,
+      "firstMs": 2166.7608,
+      "medianMs": 1698.5732,
+      "p95Ms": 1925.5449199999998,
+      "p99Ms": 1945.7201839999998,
+      "peakPythonBytes": 81116167,
+      "rssBeforeBytes": 242503680,
+      "rssAfterBytes": 262447104,
+      "outputSHA256": "95076ead3b15ea6b7b6574f78699c7cfcf1c7c97ce927f8f567a4c3883d37675"
+    },
+    "warm": {
+      "input": {
+        "inputRows": 1
+      },
+      "n": 50,
+      "firstMs": 6.9121,
+      "medianMs": 7.08215,
+      "p95Ms": 9.938599999999996,
+      "p99Ms": 11.531451999999998,
+      "peakPythonBytes": 66308,
+      "rssBeforeBytes": 262447104,
+      "rssAfterBytes": 262451200,
+      "outputSHA256": "95076ead3b15ea6b7b6574f78699c7cfcf1c7c97ce927f8f567a4c3883d37675"
+    }
+  },
+  "fastaSHA256": "65add55817fc9a5de8221caf36e84bf8670f94bef9cff7889093692b271a765d",
+  "verification": {
+    "python": {
+      "passed": 270,
+      "newCases": 11,
+      "elapsedSeconds": 69.35
+    },
+    "contracts": {
+      "schemas": 29,
+      "fixtures": 68,
+      "status": "passed"
+    },
+    "ruff": {
+      "lint": "passed",
+      "format": "passed",
+      "scope": [
+        "ml/prediction",
+        "ml/signatures/input_parser.py",
+        "ml/app/engines/signatures/indel.py"
+      ]
+    },
+    "frozenMatches": 15,
+    "frozenFingerprints": {
+      "GRCh37": "ade2ff144d8d310fae0e24189654bf72bb4c0c17c55b1e48631a03f879c53527",
+      "GRCh38": "db5ff823211ecac74d718991ff883e676845ef203d9cb323e6a2bbc6a877c79b",
+      "nnls": "35162c693ca0b2ae22cbccd90b0dee7758d7e1eb91fd9e41b91522bde23f1774",
+      "sbs100": "231392c8b8770b86ac0aac467ccb6b94ed518647f0fd5432682b7cef3667cf0c",
+      "sbs1000": "d96a8a0992a01d9c9aaf78665b98868557ba349928c5049c9115c6594b1df1f4",
+      "coldModel": "d9acbfc9b2d724b57a7759c3257c359e9c7f118ee7b74bc1a23e768f5f90a289",
+      "model": "d9acbfc9b2d724b57a7759c3257c359e9c7f118ee7b74bc1a23e768f5f90a289",
+      "predictPreloaded": "63bcaa1c899524be0aa238197c769db6cb01244cda00fbe87045900ec879a277",
+      "predict": "63bcaa1c899524be0aa238197c769db6cb01244cda00fbe87045900ec879a277",
+      "counterfactual": "603ee5d9b49154faba29873b53129e5a75819164e5e155430841db425bcbf056",
+      "reference": "d95f6b9c2125ceed8419bb38201a12ebc9a034c844c07d54e9aed9b07a194e5c",
+      "explain": "a9267569ba137c92c958b51400da72942a2bb033c6491fedd75031b934def870",
+      "ora7": "c258d40b192c70be141332930ba0e51d7759ab4492cd215d4bd182186c38ef93",
+      "ora50": "1b50b24f788830a22770a32027bd90eb63f7b2d6982d2d3b7caf4bc0758dda9a",
+      "ora250": "73489749c59d83b55310c9fd230ecd9ec3ffe4a38279921fd65f39908a13cb73"
+    },
+    "savedModels": {
+      "panel-0.1.0.json": "3b937656d88a4fb73aebced0a154523180d5317cb688357e686aa6e95eefcf7d",
+      "competition-panel-0.2.0-research.json": "115e0f6b0ae08467a6ae84321f40c94ab350fc78a1f8aba0ffc93f12f7923158"
+    }
+  }
+}

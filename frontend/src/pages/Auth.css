@@ -1,0 +1,536 @@
+html:has(.helixa-auth-page),
+body:has(.helixa-auth-page) {
+  background: #ffffff;
+}
+
+.helixa-auth-page {
+  min-height: 100svh;
+  display: grid;
+  grid-template-columns: 46% 54%;
+  background: #ffffff;
+  color: #101010;
+  font-family: 'Helvetica Neue', Arial, sans-serif;
+  font-weight: 400;
+  --hx-blue: #298ff0;
+  --hx-blue-deep: #176ab5;
+  --hx-blue-mid: #217ac0;
+  --hx-cyan: #a6dcee;
+}
+
+.helixa-auth-page *,
+.helixa-auth-page *::before,
+.helixa-auth-page *::after {
+  box-sizing: border-box;
+}
+
+/* Left visual showcase panel */
+.helixa-auth-visual {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 36px 44px 34px;
+  color: #ffffff;
+  background: linear-gradient(155deg, #176ab5 0%, #217ac0 52%, #489ec9 100%);
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.helixa-auth-bg {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  filter: saturate(0.84);
+}
+
+.helixa-auth-visual::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(180deg, rgba(12, 68, 118, 0.72) 0%, rgba(16, 86, 145, 0.42) 48%, rgba(10, 58, 102, 0.82) 100%),
+    linear-gradient(90deg, rgba(14, 73, 126, 0.56) 0%, transparent 75%);
+  pointer-events: none;
+}
+
+.helixa-auth-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  align-self: flex-start;
+  font-size: 20px;
+  font-weight: 400;
+  letter-spacing: -0.025em;
+  color: #ffffff;
+  transition: opacity 0.18s ease;
+}
+
+.helixa-auth-brand:hover {
+  opacity: 0.84;
+}
+
+.helixa-auth-brand svg {
+  width: 24px;
+  height: 24px;
+}
+
+.helixa-auth-story {
+  position: relative;
+  z-index: 1;
+  max-width: 460px;
+  margin: auto 0;
+  padding: 40px 0 28px;
+}
+
+.helixa-auth-eyebrow {
+  display: inline-block;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  backdrop-filter: blur(8px);
+  color: #ffffff;
+  padding: 5px 11px;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.helixa-auth-story h1 {
+  margin-top: 22px;
+  font-size: clamp(36px, 3.6vw, 52px);
+  font-weight: 300;
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+  color: #ffffff;
+}
+
+.helixa-auth-story p {
+  margin-top: 18px;
+  font-size: 15px;
+  line-height: 1.65;
+  color: #e7edf3;
+  max-width: 400px;
+}
+
+.helixa-auth-highlights {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.helixa-auth-highlight {
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  backdrop-filter: blur(10px);
+  padding: 15px 16px;
+  clip-path: polygon(0 0, 89% 0, 100% 24%, 100% 100%, 0 100%);
+}
+
+.helixa-auth-highlight strong {
+  display: block;
+  font-size: 22px;
+  font-weight: 400;
+  letter-spacing: -0.03em;
+  color: #ffffff;
+}
+
+.helixa-auth-highlight span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #e3f0f7;
+}
+
+/* Right form panel */
+.helixa-auth-main {
+  display: flex;
+  flex-direction: column;
+  padding: 36px 56px 28px;
+  background:
+    radial-gradient(ellipse at 85% 15%, rgba(229, 243, 249, 0.55) 0%, transparent 55%),
+    #ffffff;
+}
+
+.helixa-auth-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.helixa-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: #666666;
+  transition: color 0.18s ease, opacity 0.18s ease;
+}
+
+.helixa-back-link:hover {
+  color: #101010;
+}
+
+.helixa-mode-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 100px;
+  background: #f4f7fa;
+  border: 1px solid #e5ecef;
+}
+
+.helixa-mode-pill a {
+  padding: 6px 14px;
+  border-radius: 100px;
+  font-size: 12px;
+  color: #666666;
+  transition: background 0.18s ease, color 0.18s ease;
+}
+
+.helixa-mode-pill a.is-active {
+  background: #ffffff;
+  color: #101010;
+  box-shadow: 0 1px 3px rgba(16, 16, 16, 0.08);
+}
+
+.helixa-auth-form-wrap {
+  width: 100%;
+  max-width: 400px;
+  margin: auto;
+  padding: 36px 0;
+}
+
+.helixa-auth-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border-radius: 3px;
+  background: #f4f7fa;
+  color: #176ab5;
+  padding: 5px 10px;
+  font-size: 11px;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.helixa-auth-form-wrap h2 {
+  margin-top: 18px;
+  font-size: 34px;
+  font-weight: 300;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+  color: #101010;
+}
+
+.helixa-auth-subtitle {
+  margin-top: 10px;
+  font-size: 14px;
+  line-height: 1.55;
+  color: #7d7d7d;
+}
+
+.helixa-auth-form-wrap .error-notice {
+  margin: 18px 0 0;
+  border-radius: 10px;
+}
+
+.helixa-auth-form {
+  margin-top: 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.helixa-auth-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 400;
+  color: #333333;
+}
+
+.helixa-auth-form input {
+  width: 100%;
+  height: 46px;
+  border: 1px solid #dfe6ec;
+  border-radius: 10px;
+  background: #ffffff;
+  padding: 0 14px;
+  font-size: 14px;
+  color: #101010;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.helixa-auth-form input::placeholder {
+  color: #9ba5ad;
+}
+
+.helixa-auth-form input:focus {
+  outline: none;
+  border-color: var(--hx-blue);
+  box-shadow: 0 0 0 3px rgba(41, 143, 240, 0.14);
+}
+
+.helixa-password-input {
+  position: relative;
+}
+
+.helixa-password-input input {
+  padding-right: 44px;
+}
+
+.helixa-password-input button {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #7d8992;
+  padding: 0;
+}
+
+.helixa-password-input button:hover {
+  color: #101010;
+  background: #f4f7fa;
+}
+
+.helixa-auth-submit {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 6px;
+  padding: 6px 52px;
+  border: 0;
+  border-radius: 100px;
+  background: linear-gradient(135deg, #298ff0 0%, #176ab5 100%);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  transition: opacity 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+  box-shadow: 0 8px 20px rgba(23, 106, 181, 0.22);
+}
+
+.helixa-auth-submit:hover:not(:disabled) {
+  opacity: 0.94;
+  transform: translateY(-1px);
+  box-shadow: 0 10px 24px rgba(23, 106, 181, 0.28);
+}
+
+.helixa-auth-submit-icon {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+}
+
+.helixa-auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 20px 0 16px;
+  color: #9ba5ad;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.helixa-auth-divider::before,
+.helixa-auth-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: #eaeff3;
+}
+
+.helixa-google-wrap {
+  width: 100%;
+}
+
+.helixa-google-gsi {
+  display: none;
+  justify-content: center;
+  width: 100%;
+}
+
+.helixa-google-gsi.is-ready {
+  display: flex;
+}
+
+.helixa-google-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 46px;
+  padding: 0 20px;
+  border: 1px solid #dfe6ec;
+  border-radius: 100px;
+  background: #ffffff;
+  color: #141414;
+  font-size: 14px;
+  font-weight: 400;
+  transition: background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.helixa-google-btn:hover:not(:disabled) {
+  background: #f8fbfe;
+  border-color: #c8d6e2;
+  box-shadow: 0 4px 12px rgba(16, 16, 16, 0.05);
+}
+
+.helixa-auth-switch {
+  margin-top: 22px;
+  text-align: center;
+  font-size: 13px;
+  color: #7d7d7d;
+}
+
+.helixa-auth-switch a {
+  color: #176ab5;
+  font-weight: 500;
+}
+
+.helixa-auth-switch a:hover {
+  text-decoration: underline;
+}
+
+.helixa-auth-disclaimer {
+  margin-top: 26px;
+  padding-top: 20px;
+  border-top: 1px solid #ededed;
+  text-align: center;
+  font-size: 12px;
+  line-height: 1.65;
+  color: #898989;
+}
+
+.helixa-auth-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  font-size: 12px;
+  color: #898989;
+}
+
+.helixa-auth-page :focus-visible {
+  outline: 2px solid #75c6ff;
+  outline-offset: 3px;
+}
+
+@media (max-width: 960px) {
+  .helixa-auth-page {
+    grid-template-columns: 1fr;
+  }
+
+  .helixa-auth-visual {
+    padding: 24px;
+    min-height: 220px;
+  }
+
+  .helixa-auth-story {
+    padding: 24px 0 8px;
+  }
+
+  .helixa-auth-story p,
+  .helixa-auth-highlights {
+    display: none;
+  }
+
+  .helixa-auth-main {
+    padding: 26px 24px 28px;
+  }
+
+  .helixa-auth-form-wrap {
+    padding: 28px 0;
+  }
+
+  .helixa-auth-bottom {
+    flex-direction: column;
+    text-align: center;
+    padding-top: 16px;
+  }
+}
+
+/* Keep both columns readable without clipping the lower visual content. */
+.helixa-auth-visual { position: sticky; top: 0; height: 100svh; min-height: 660px; gap: 30px; }
+.helixa-auth-main { min-width: 0; min-height: 100svh; }
+.helixa-auth-form-wrap { padding-block: 30px; }
+.helixa-auth-highlights { flex-shrink: 0; }
+.helixa-auth-highlight strong { font-size: 20px; line-height: 1.4; }
+.helixa-auth-highlight span { font-size: 11px; }
+.helixa-auth-form input { min-width: 0; }
+.helixa-google-wrap { position: relative; min-height: 44px; }
+.helixa-google-gsi { display: flex; min-height: 44px; max-width: 400px; margin: auto; }
+.helixa-google-gsi[data-ready=false] { visibility: hidden; height: 0; min-height: 0; }
+.helixa-google-loading { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 44px; font-size: 12px; color: #71808c; }
+.helixa-google-unavailable { text-align: center; font-size: 12px; line-height: 1.7; color: #6b7681; }
+.helixa-google-unavailable button { border: 0; background: none; padding: 5px; color: #176ab5; text-decoration: underline; font-size: 12px; margin-top: 5px; }
+@media (max-width: 1100px) and (min-width: 961px) {
+  .helixa-auth-main { padding-inline: 32px; }
+  .helixa-auth-visual { padding-inline: 30px; }
+  .helixa-auth-story h1 { font-size: 40px; }
+  .helixa-auth-highlight { padding-inline: 12px; }
+  .helixa-auth-highlight strong { font-size: 17px; }
+}
+@media (max-width: 960px) {
+  .helixa-auth-visual { position: relative; height: auto; min-height: 220px; gap: 0; }
+  .helixa-auth-main { min-height: auto; }
+}
+@media (max-width: 380px) {
+  .helixa-auth-topbar { gap: 10px; }
+  .helixa-back-link { font-size: 11px; gap: 5px; }
+  .helixa-mode-pill a { font-size: 11px; padding-inline: 11px; }
+  .helixa-auth-form-wrap h2 { font-size: 30px; }
+}
+
+/* Keep the merged patient/doctor selector consistent with the other fields. */
+.helixa-auth-form select {
+  width: 100%;
+  min-width: 0;
+  height: 46px;
+  padding: 0 14px;
+  border: 1px solid #dfe6ec;
+  border-radius: 10px;
+  background: #fff;
+  color: #101010;
+  font: inherit;
+  font-size: 14px;
+}
+.helixa-auth-form select:focus {
+  outline: none;
+  border-color: var(--hx-blue);
+  box-shadow: 0 0 0 3px rgba(41, 143, 240, .14);
+}

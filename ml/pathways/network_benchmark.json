@@ -1,0 +1,435 @@
+{
+  "scope": "panel",
+  "environment": {
+    "os": "Windows-10-10.0.26300-SP0",
+    "cpu": "Intel64 Family 6 Model 186 Stepping 2, GenuineIntel",
+    "logicalCPUs": 12,
+    "ramBytes": 16890322944,
+    "python": "3.11.9",
+    "packages": {
+      "numpy": "2.3.5",
+      "scipy": "1.17.1",
+      "pyfaidx": "0.9.4",
+      "scikit-learn": "1.8.0",
+      "pandas": "3.0.0",
+      "joblib": "1.5.3",
+      "threadpoolctl": "3.6.0",
+      "jsonschema": "4.26.0",
+      "referencing": "0.37.0",
+      "statsmodels": "0.15.0",
+      "psutil": "7.2.2",
+      "ruff": "0.17.8",
+      "pytest": "9.1.1"
+    },
+    "threadEnv": {
+      "OMP_NUM_THREADS": null,
+      "MKL_NUM_THREADS": null,
+      "OPENBLAS_NUM_THREADS": null
+    }
+  },
+  "coldGraphLoad": {
+    "input": {
+      "nodes": 204,
+      "undirectedEdges": 874
+    },
+    "n": 7,
+    "firstMs": 673.5258,
+    "medianMs": 660.4116,
+    "p95Ms": 677.2889,
+    "p99Ms": 680.0957000000001,
+    "peakPythonBytes": 21780611,
+    "rssBeforeBytes": 196136960,
+    "rssAfterBytes": 198123520,
+    "outputSHA256": "7f7fbcca0cf99d0acad69aa9ec4fabc10e783e22be7de76fc977717be6dd8a02"
+  },
+  "warmGraphLoad": {
+    "input": {
+      "nodes": 204,
+      "undirectedEdges": 874
+    },
+    "n": 30,
+    "firstMs": 29.3587,
+    "medianMs": 28.44295,
+    "p95Ms": 43.69103999999997,
+    "p99Ms": 50.86677,
+    "peakPythonBytes": 288126,
+    "rssBeforeBytes": 198123520,
+    "rssAfterBytes": 198385664,
+    "outputSHA256": "7f7fbcca0cf99d0acad69aa9ec4fabc10e783e22be7de76fc977717be6dd8a02"
+  },
+  "sparsePropagation": {
+    "input": {
+      "nodes": 204,
+      "undirectedEdges": 874,
+      "seedCount": 7
+    },
+    "n": 40,
+    "firstMs": 0.9238,
+    "medianMs": 0.73575,
+    "p95Ms": 0.9600049999999996,
+    "p99Ms": 1.171975,
+    "peakPythonBytes": 10459,
+    "rssBeforeBytes": 198385664,
+    "rssAfterBytes": 198389760,
+    "outputSHA256": "e7f9aa17b24d3ffd2aef343e99addab82cbed328b50e13e5b4e4ce5668b09b55"
+  },
+  "pathwayAggregation": {
+    "input": {
+      "nodes": 204,
+      "undirectedEdges": 874,
+      "pathwayCount": 2751
+    },
+    "n": 40,
+    "firstMs": 0.2867,
+    "medianMs": 0.05685,
+    "p95Ms": 0.07088499999999998,
+    "p99Ms": 0.12908299999999995,
+    "peakPythonBytes": 154867,
+    "rssBeforeBytes": 198389760,
+    "rssAfterBytes": 199262208,
+    "outputSHA256": "e36319d1827ea0877306f3f0b04e4b18afd81238c3581aced9c91cd1c3b177f6"
+  },
+  "frozenRegression": {
+    "fingerprintsMatchSaved": {
+      "baseline": {
+        "reference": true,
+        "explain": true,
+        "ora7": true,
+        "ora50": true,
+        "ora250": true
+      },
+      "post": {
+        "reference": true,
+        "explain": true,
+        "ora7": true,
+        "ora50": true,
+        "ora250": true
+      },
+      "panel": {
+        "coldModel": true,
+        "model": true,
+        "predictPreloaded": true,
+        "predict": true,
+        "counterfactual": true
+      },
+      "signatures": {
+        "GRCh37": true,
+        "GRCh38": true,
+        "nnls": true,
+        "sbs100": true,
+        "sbs1000": true
+      }
+    },
+    "measurements": {
+      "baseline": {
+        "reference": {
+          "input": {
+            "bytes": 17341728
+          },
+          "n": 24,
+          "firstMs": 1118.1275,
+          "medianMs": 76.48115,
+          "p95Ms": 124.03483,
+          "p99Ms": 161.68735999999998,
+          "peakPythonBytes": 8913519,
+          "rssBeforeBytes": 169676800,
+          "rssAfterBytes": 206614528,
+          "outputSHA256": "d95f6b9c2125ceed8419bb38201a12ebc9a034c844c07d54e9aed9b07a194e5c"
+        },
+        "explain": {
+          "input": {
+            "genes": 168,
+            "active": 2,
+            "bytes": 2196
+          },
+          "n": 24,
+          "firstMs": 112.8663,
+          "medianMs": 116.23185000000001,
+          "p95Ms": 283.2909699999998,
+          "p99Ms": 347.286169,
+          "peakPythonBytes": 9198993,
+          "rssBeforeBytes": 197324800,
+          "rssAfterBytes": 196472832,
+          "outputSHA256": "a9267569ba137c92c958b51400da72942a2bb033c6491fedd75031b934def870"
+        },
+        "ora7": {
+          "input": {
+            "genes": 7,
+            "bytes": 65
+          },
+          "n": 40,
+          "firstMs": 140.3166,
+          "medianMs": 112.74334999999999,
+          "p95Ms": 205.4906849999992,
+          "p99Ms": 575.2204719999999,
+          "peakPythonBytes": 1805478,
+          "rssBeforeBytes": 203448320,
+          "rssAfterBytes": 205426688,
+          "outputSHA256": "c258d40b192c70be141332930ba0e51d7759ab4492cd215d4bd182186c38ef93"
+        },
+        "ora50": {
+          "input": {
+            "genes": 50,
+            "bytes": 469
+          },
+          "n": 40,
+          "firstMs": 137.0838,
+          "medianMs": 135.6068,
+          "p95Ms": 331.66153499999996,
+          "p99Ms": 349.573684,
+          "peakPythonBytes": 1821082,
+          "rssBeforeBytes": 205479936,
+          "rssAfterBytes": 206290944,
+          "outputSHA256": "1b50b24f788830a22770a32027bd90eb63f7b2d6982d2d3b7caf4bc0758dda9a"
+        },
+        "ora250": {
+          "input": {
+            "genes": 250,
+            "bytes": 2324
+          },
+          "n": 40,
+          "firstMs": 180.002,
+          "medianMs": 195.0007,
+          "p95Ms": 339.3380499999997,
+          "p99Ms": 575.4893759999999,
+          "peakPythonBytes": 1867152,
+          "rssBeforeBytes": 206295040,
+          "rssAfterBytes": 206553088,
+          "outputSHA256": "73489749c59d83b55310c9fd230ecd9ec3ffe4a38279921fd65f39908a13cb73"
+        }
+      },
+      "post": {
+        "reference": {
+          "input": {
+            "bytes": 17341728
+          },
+          "n": 24,
+          "firstMs": 1033.5753,
+          "medianMs": 53.1588,
+          "p95Ms": 62.16083999999999,
+          "p99Ms": 139.32554199999996,
+          "peakPythonBytes": 8913519,
+          "rssBeforeBytes": 169644032,
+          "rssAfterBytes": 206295040,
+          "outputSHA256": "d95f6b9c2125ceed8419bb38201a12ebc9a034c844c07d54e9aed9b07a194e5c"
+        },
+        "explain": {
+          "input": {
+            "genes": 168,
+            "active": 2,
+            "bytes": 2196
+          },
+          "n": 24,
+          "firstMs": 75.7499,
+          "medianMs": 71.48885,
+          "p95Ms": 145.90811499999984,
+          "p99Ms": 183.69960999999998,
+          "peakPythonBytes": 9198993,
+          "rssBeforeBytes": 197754880,
+          "rssAfterBytes": 197124096,
+          "outputSHA256": "a9267569ba137c92c958b51400da72942a2bb033c6491fedd75031b934def870"
+        },
+        "ora7": {
+          "input": {
+            "genes": 7,
+            "bytes": 65
+          },
+          "n": 40,
+          "firstMs": 65.2685,
+          "medianMs": 68.83765,
+          "p95Ms": 146.66693999999973,
+          "p99Ms": 249.117078,
+          "peakPythonBytes": 1805424,
+          "rssBeforeBytes": 203296768,
+          "rssAfterBytes": 205205504,
+          "outputSHA256": "c258d40b192c70be141332930ba0e51d7759ab4492cd215d4bd182186c38ef93"
+        },
+        "ora50": {
+          "input": {
+            "genes": 50,
+            "bytes": 469
+          },
+          "n": 40,
+          "firstMs": 106.5332,
+          "medianMs": 95.87065,
+          "p95Ms": 216.63855499999988,
+          "p99Ms": 256.684124,
+          "peakPythonBytes": 1821190,
+          "rssBeforeBytes": 205258752,
+          "rssAfterBytes": 205770752,
+          "outputSHA256": "1b50b24f788830a22770a32027bd90eb63f7b2d6982d2d3b7caf4bc0758dda9a"
+        },
+        "ora250": {
+          "input": {
+            "genes": 250,
+            "bytes": 2324
+          },
+          "n": 40,
+          "firstMs": 140.2283,
+          "medianMs": 156.15315,
+          "p95Ms": 223.8030749999999,
+          "p99Ms": 261.242504,
+          "peakPythonBytes": 1867206,
+          "rssBeforeBytes": 205774848,
+          "rssAfterBytes": 206008320,
+          "outputSHA256": "73489749c59d83b55310c9fd230ecd9ec3ffe4a38279921fd65f39908a13cb73"
+        }
+      },
+      "panel": {
+        "coldModel": {
+          "input": {
+            "bytes": 10162
+          },
+          "n": 100,
+          "firstMs": 0.5088,
+          "medianMs": 0.2843,
+          "p95Ms": 0.5532749999999999,
+          "p99Ms": 0.6670820000000002,
+          "peakPythonBytes": 44297,
+          "rssBeforeBytes": 169545728,
+          "rssAfterBytes": 169644032,
+          "outputSHA256": "d9acbfc9b2d724b57a7759c3257c359e9c7f118ee7b74bc1a23e768f5f90a289"
+        },
+        "model": {
+          "input": {
+            "bytes": 10162
+          },
+          "n": 100,
+          "firstMs": 1.2889,
+          "medianMs": 0.3303,
+          "p95Ms": 0.607005,
+          "p99Ms": 0.7809380000000027,
+          "peakPythonBytes": 33886,
+          "rssBeforeBytes": 169644032,
+          "rssAfterBytes": 169644032,
+          "outputSHA256": "d9acbfc9b2d724b57a7759c3257c359e9c7f118ee7b74bc1a23e768f5f90a289"
+        },
+        "predictPreloaded": {
+          "input": {
+            "genes": 168,
+            "active": 2,
+            "bytes": 2196
+          },
+          "n": 100,
+          "firstMs": 1.4106,
+          "medianMs": 0.86615,
+          "p95Ms": 1.2492299999999998,
+          "p99Ms": 1.4434750000000036,
+          "peakPythonBytes": 16896,
+          "rssBeforeBytes": 169644032,
+          "rssAfterBytes": 169656320,
+          "outputSHA256": "63bcaa1c899524be0aa238197c769db6cb01244cda00fbe87045900ec879a277"
+        },
+        "predict": {
+          "input": {
+            "genes": 168,
+            "active": 2,
+            "bytes": 2196
+          },
+          "n": 100,
+          "firstMs": 1.6229,
+          "medianMs": 1.3334,
+          "p95Ms": 1.8939599999999999,
+          "p99Ms": 2.0624210000000054,
+          "peakPythonBytes": 39014,
+          "rssBeforeBytes": 169656320,
+          "rssAfterBytes": 169660416,
+          "outputSHA256": "63bcaa1c899524be0aa238197c769db6cb01244cda00fbe87045900ec879a277"
+        },
+        "counterfactual": {
+          "input": {
+            "genes": 168,
+            "active": 2,
+            "bytes": 2196,
+            "budget": 3
+          },
+          "n": 100,
+          "firstMs": 1.9447,
+          "medianMs": 1.52135,
+          "p95Ms": 1.94861,
+          "p99Ms": 2.2624660000000008,
+          "peakPythonBytes": 79156,
+          "rssBeforeBytes": 169660416,
+          "rssAfterBytes": 169689088,
+          "outputSHA256": "603ee5d9b49154faba29873b53129e5a75819164e5e155430841db425bcbf056"
+        }
+      },
+      "signatures": {
+        "GRCh37": {
+          "input": {
+            "bytes": 122630
+          },
+          "n": 100,
+          "firstMs": 11.0477,
+          "medianMs": 0.6505,
+          "p95Ms": 0.9763649999999999,
+          "p99Ms": 1.1742720000000013,
+          "peakPythonBytes": 201970,
+          "rssBeforeBytes": 169832448,
+          "rssAfterBytes": 171737088,
+          "outputSHA256": "ade2ff144d8d310fae0e24189654bf72bb4c0c17c55b1e48631a03f879c53527"
+        },
+        "GRCh38": {
+          "input": {
+            "bytes": 176767
+          },
+          "n": 100,
+          "firstMs": 9.9272,
+          "medianMs": 0.6616,
+          "p95Ms": 0.8226999999999999,
+          "p99Ms": 1.0251980000000005,
+          "peakPythonBytes": 256107,
+          "rssBeforeBytes": 171737088,
+          "rssAfterBytes": 172408832,
+          "outputSHA256": "db5ff823211ecac74d718991ff883e676845ef203d9cb323e6a2bbc6a877c79b"
+        },
+        "nnls": {
+          "input": {
+            "counts": 1000,
+            "channels": 96,
+            "signatures": 101
+          },
+          "n": 100,
+          "firstMs": 0.9638,
+          "medianMs": 0.6758,
+          "p95Ms": 0.8342049999999999,
+          "p99Ms": 1.0967980000000004,
+          "peakPythonBytes": 22581,
+          "rssBeforeBytes": 172433408,
+          "rssAfterBytes": 172572672,
+          "outputSHA256": "35162c693ca0b2ae22cbccd90b0dee7758d7e1eb91fd9e41b91522bde23f1774"
+        },
+        "sbs100": {
+          "input": {
+            "snvs": 100,
+            "fastaBytes": 5019
+          },
+          "n": 40,
+          "firstMs": 4.2519,
+          "medianMs": 2.1054,
+          "p95Ms": 2.600259999999999,
+          "p99Ms": 2.789369,
+          "peakPythonBytes": 54042,
+          "rssBeforeBytes": 172601344,
+          "rssAfterBytes": 172609536,
+          "outputSHA256": "231392c8b8770b86ac0aac467ccb6b94ed518647f0fd5432682b7cef3667cf0c"
+        },
+        "sbs1000": {
+          "input": {
+            "snvs": 1000,
+            "fastaBytes": 5019
+          },
+          "n": 40,
+          "firstMs": 12.8202,
+          "medianMs": 14.99555,
+          "p95Ms": 16.87137,
+          "p99Ms": 18.129129,
+          "peakPythonBytes": 350286,
+          "rssBeforeBytes": 172609536,
+          "rssAfterBytes": 172806144,
+          "outputSHA256": "d96a8a0992a01d9c9aaf78665b98868557ba349928c5049c9115c6594b1df1f4"
+        }
+      }
+    }
+  }
+}

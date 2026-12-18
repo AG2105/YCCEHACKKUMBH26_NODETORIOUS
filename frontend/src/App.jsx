@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from './features/auth/useAuth';
+import { ViewModeProvider } from './features/viewMode/ViewModeContext';
 import PublicLayout from './layouts/PublicLayout';
 import { PageLoading } from './components/common/StateViews';
 
@@ -27,7 +28,6 @@ const AnalysisSignaturesPage = lazy(() => import('./pages/app/AnalysisSignatures
 const AnalysisPathwaysPage = lazy(() => import('./pages/app/AnalysisPathwaysPage'));
 const AnalysisEvolutionPage = lazy(() => import('./pages/app/AnalysisEvolutionPage'));
 const AnalysisResistancePage = lazy(() => import('./pages/app/AnalysisResistancePage'));
-const Twin = lazy(() => import('./components/twin/Twin'));
 const AnalysisSimulatorPage = lazy(() => import('./pages/app/AnalysisSimulatorPage'));
 const AnalysisKnowledgeGraphPage = lazy(() => import('./pages/app/AnalysisKnowledgeGraphPage'));
 const AnalysisReportPage = lazy(() => import('./pages/app/AnalysisReportPage'));
@@ -50,9 +50,10 @@ function Protected({ children }) {
 
 export default function App() {
   return (
-    <Suspense fallback={<PageLoading message="Loading workspace view…" />}>
+    <ViewModeProvider>
+      <Suspense fallback={<PageLoading message="Loading workspace view…" />}>
       <Routes>
-        <Route path="/twin-demo" element={<Twin demo />} />
+        <Route path="/twin-demo" element={<Navigate to="/app" replace />} />
         <Route element={<PublicLayout />}>
           <Route path="/" element={<Landing />} />
           <Route path="/login" element={<Auth />} />
@@ -101,7 +102,7 @@ export default function App() {
             <Route path="pathways" element={<AnalysisPathwaysPage />} />
             <Route path="evolution" element={<AnalysisEvolutionPage />} />
             <Route path="resistance" element={<AnalysisResistancePage />} />
-            <Route path="digital-twin" element={<Twin />} />
+            <Route path="digital-twin" element={<Navigate to="../simulator" replace />} />
             <Route path="simulator" element={<AnalysisSimulatorPage />} />
             <Route path="knowledge-graph" element={<AnalysisKnowledgeGraphPage />} />
             <Route path="report" element={<AnalysisReportPage />} />
@@ -118,5 +119,6 @@ export default function App() {
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </Suspense>
+    </ViewModeProvider>
   );
 }

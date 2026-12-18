@@ -416,7 +416,7 @@ test('live twin loads real contract shapes and submits a scenario without demo f
   test.setTimeout(90000)
   await setupMockBackend(page)
   await loginAs(page,userA.email)
-  const root='/app/analyses/'+analysisA.analysisId+'/digital-twin'
+  const root='/app/analyses/'+analysisA.analysisId+'/simulator'
   await page.route('**/api/v1/**',route=>{
     const req=route.request()
     const path=decodeURIComponent(new URL(req.url()).pathname)
@@ -426,6 +426,7 @@ test('live twin loads real contract shapes and submits a scenario without demo f
       {cloneId:'lineage',exclusivePopulationFraction:.8,cellularPrevalence:.8,mutationIds:['m1']}
     ]}}})
     if(path.endsWith('/mutations'))return send({items:[{mutationId:'m1',gene:'BRAF',vaf:.2}],pagination:{total:1}})
+    if(path.endsWith('/simulations') && req.method()==='GET')return send({items:[]});
     if(path.endsWith('/simulations')){
       expect(req.postDataJSON().configuration.scenarioConfiguration.netGrowthRatesPerDay.lineage).toBe(.02)
       return send({simulationId:'child'})
@@ -446,6 +447,9 @@ test('live twin loads real contract shapes and submits a scenario without demo f
   await page.locator('input[name=d0-0]').fill('0.05')
   await page.getByText('Run simulation',{exact:true}).click()
   await expect(page.locator('.tt-caption')).toContainText('Switch',{timeout:15000})
+  await expect(page.getByRole('navigation',{name:'Analysis sections'}).getByText('Digital Twin',{exact:true})).toHaveCount(0)
+  await expect(page.locator('.tt').first()).toHaveCSS('color-scheme','light')
+  await page.screenshot({path:'test-results/integrated-simulator.png',fullPage:true})
   await page.route('**/results?limit=50',route=>route.fulfill({json:{success:true,data:{items:[]}}}))
   await page.reload()
   await expect(page.getByText(/no completed clonal/)).toBeVisible({timeout:20000})
@@ -480,16 +484,16 @@ test('view finder keeps analysis destinations and setup works on mobile',async({
  await page.goto(`/app/analyses/${analysisA.analysisId}/evidence`,{waitUntil:'domcontentloaded'});
  await page.getByRole('button',{name:/Find a view or tool/}).click();
  const finder=page.getByRole('dialog');
- await page.getByRole('textbox',{name:'Find a workspace view'}).fill('Digital Twin');
- await expect(finder.getByRole('link',{name:'Digital Twin',exact:false})).toHaveAttribute('href',`/app/analyses/${analysisA.analysisId}/digital-twin`);
+ await page.getByRole('textbox',{name:'Find a workspace view'}).fill('Simulator');
+ await expect(finder.getByRole('link',{name:'Simulator',exact:false})).toHaveAttribute('href',`/app/analyses/${analysisA.analysisId}/simulator`);
  await page.screenshot({path:'/private/tmp/helixa-console-finder.png',animations:'disabled'});
  await page.keyboard.press('Escape');await expect(finder).not.toBeVisible();
  await page.setViewportSize({width:390,height:844});
  await page.getByRole('button',{name:'Open navigation',exact:true}).click();
  await page.getByRole('link',{name:'Settings',exact:true}).click();
  await expect(page.getByRole('heading',{name:'Setup',exact:true})).toBeVisible();
- await page.getByRole('textbox',{name:'Search setup'}).fill('Digital Twin');
- await expect(page.locator('.console-setup-grid').getByRole('link',{name:'Digital Twin',exact:false})).toHaveAttribute('href',`/app/analyses/${analysisA.analysisId}/digital-twin`);
+ await page.getByRole('textbox',{name:'Search setup'}).fill('Simulator');
+ await expect(page.locator('.console-setup-grid').getByRole('link',{name:'Simulator',exact:false})).toHaveAttribute('href',`/app/analyses/${analysisA.analysisId}/simulator`);
  await page.getByRole('button',{name:'Clear',exact:true}).click();
  await page.screenshot({path:'/private/tmp/helixa-console-setup-mobile.png',fullPage:true,animations:'disabled'});
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
@@ -529,4 +533,22 @@ test('case to profile to analysis keeps one fixed sidebar and a clear return pat
  await page.setViewportSize({width:390,height:844});
  await page.screenshot({path:'/private/tmp/helixa-simple-profile-mobile.png',fullPage:true,animations:'disabled'});
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
+});
+
+test('merged patient view keeps the simple sidebar and plain-language analysis tabs',async({page})=>{
+ await setupMockBackend(page);
+ await page.route('**/api/v1/auth/login',route=>route.fulfill({json:{success:true,data:{user:{...userA,role:'patient'},token:'token-a'}}}));
+ await page.route('**/api/v1/auth/me',route=>route.fulfill({json:{success:true,data:{user:{...userA,role:'patient'}}}}));
+ await loginAs(page,userA.email);
+ await expect(page.locator('.sidebar').getByRole('link',{name:'Cancer cohorts',exact:true})).toHaveCount(0);
+ await page.goto(`/app/analyses/${analysisA.analysisId}`,{waitUntil:'domcontentloaded'});
+ const sections=page.getByRole('navigation',{name:'Analysis sections'});
+ await expect(sections.getByRole('link')).toHaveCount(2);
+ await expect(sections.getByRole('link',{name:'Plain-Language Summary',exact:true})).toBeVisible();
+ await expect(sections.getByRole('link',{name:'Printable Summary',exact:true})).toBeVisible();
+ await expect(page.getByRole('combobox',{name:'More analysis tools'})).toHaveCount(0);
+ await page.getByRole('link',{name:'Settings',exact:true}).click();
+ await expect(page.getByRole('heading',{name:'Setup',exact:true})).toBeVisible();
+ await page.getByRole('textbox',{name:'Search setup'}).fill('Simulator');
+ await expect(page.getByRole('heading',{name:'No matching tools',exact:true})).toBeVisible();
 });

@@ -44,7 +44,7 @@ When sharing MongoDB with teammates, set ANALYSIS_QUEUE_NAMESPACE identically in
 
 ## Cancer cohort integration in the current workspace
 
-Open `/app/cohorts` for imported public reference datasets, or `/app/drugs` for drug measurements. On a profile's **Configure & launch analysis** screen, select `cohortComparison` alongside the other desired modules. Open the finished run's **Cohort Comparison** tab (`/app/analyses/:analysisId/cohorts`) to review descriptive gene overlap and prevalence. Missing reference data, failed workers and unrequested modules remain visible. The legacy `/workspace` flow also retains the cohort pipeline. The current committed 3D tumour twin remains available through its existing analysis route and demo.
+Open `/app/cohorts` for imported public reference datasets, or `/app/drugs` for drug measurements. On a profile's **Configure & launch analysis** screen, select `cohortComparison` alongside the other desired modules. Open the finished run's **Cohort Comparison** tab (`/app/analyses/:analysisId/cohorts`) to review descriptive gene overlap and prevalence. Missing reference data, failed workers and unrequested modules remain visible. The legacy `/workspace` flow also retains the cohort pipeline. The current committed 3D tumour twin remains available inside the integrated Simulator; the old digital-twin URL redirects there.
 
 ## Workspace appearance and navigation
 
@@ -52,4 +52,4 @@ The authenticated `/app` workspace uses the landing page's blue-and-white palett
 
 ### Simple record workflow
 
-The sidebar always contains the same five destinations. Open **Research Cases**, choose a case, then open or import a profile. Profile screens show Overview, Mutations, and Analyses, with a single **New analysis** action. Quality, genome and protein tools are grouped under **More tools**. Analysis screens show Overview, Clinical Evidence, Digital Twin and Report; other views are grouped under **More tools**. The numbered Case → Profile → Analysis trail provides explicit parent links. Case metadata is expandable below the profile list. All existing browser URLs and API routes are retained.
+The sidebar always contains the same five destinations. Open **Research Cases**, choose a case, then open or import a profile. Profile screens show Overview, Mutations, and Analyses, with a single **New analysis** action. Quality, genome and protein tools are grouped under **More tools**. Analysis screens show Overview, Clinical Evidence, Simulator and Report; other views are grouped under **More tools**. The numbered Case → Profile → Analysis trail provides explicit parent links. Case metadata is expandable below the profile list. All existing browser URLs and API routes are retained.

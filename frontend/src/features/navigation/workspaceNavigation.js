@@ -127,10 +127,10 @@ export const navigationGroups = [{
   icon: FlaskConical,
   description: 'Explore populations and hypothetical scenarios.',
   items: [{
-    label: 'Digital Twin',
+    label: 'Simulator',
     icon: Boxes,
     context: 'analysis',
-    to: analysis('digital-twin')
+    to: analysis('simulator')
   }, {
     label: 'Tumour Evolution',
     icon: GitBranch,
@@ -219,10 +219,10 @@ export function resolveNavigation(item, context = {}) {
     hint: missing ? `Choose ${missing}` : null
   };
 }
-export function filterNavigation(query, context = {}) {
+export function filterNavigation(query, context = {}, {patientMode=false} = {}) {
   const term = query.trim().toLowerCase();
   return navigationGroups.map(group => ({
     ...group,
-    items: group.items.filter(item => !term || `${group.label} ${item.label} ${item.description || ''}`.toLowerCase().includes(term)).map(item => resolveNavigation(item, context))
+    items: group.items.filter(item => !patientMode||['Dashboard','Research Cases','Profile Overview','Protein Explorer','Analysis Overview','Research Report','Research account','Analysis service availability','Settings','CIViC documentation','Research use & interpretation'].includes(item.label)).filter(item => !term || `${group.label} ${item.label} ${item.description || ''}`.toLowerCase().includes(term)).map(item => resolveNavigation(item, context))
   })).filter(group => group.items.length);
 }

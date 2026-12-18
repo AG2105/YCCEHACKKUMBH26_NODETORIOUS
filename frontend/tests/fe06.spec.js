@@ -229,6 +229,7 @@ test('FE-06: Simulation Lab validates explicit inputs, launches child run, and r
   await login(page);
 
   await page.goto(`/app/analyses/${analysisId}/simulator`, { waitUntil: 'domcontentloaded' });
+  await page.getByText("Advanced numerical inputs and saved runs").click();
   await expect(page.getByRole('heading', { name: 'Simulation Laboratory' })).toBeVisible();
   await expect(page.getByText('RESEARCH ONLY · HYPOTHETICAL')).toBeVisible();
 
@@ -255,7 +256,7 @@ test('FE-06: Knowledge Graph and Consolidated Report render and export JSON', as
   await page.goto(`/app/analyses/${analysisId}/report`, { waitUntil: 'domcontentloaded' });
   await expect(page.getByRole('heading', { name: 'Analysis Report' })).toBeVisible();
   await expect(page.getByText('Lab Case')).toBeVisible();
-  await expect(page.getByText(/PDF export is not supported/i)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Export PDF', exact: true })).toBeVisible();
 
   const [download] = await Promise.all([
     page.waitForEvent('download'),

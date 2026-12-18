@@ -1,3 +1,4 @@
+import {openTwin} from './twinWorkspace.js'
 import {test,expect} from '@playwright/test'
 import {compile,response,candidates} from '../src/components/twin/experiment.js'
 test.use({launchOptions:{args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']}})
@@ -20,7 +21,7 @@ test('drag drugs into integrated twin, edit graph and validate',async({page})=>{
  const errors=[]
  page.on('pageerror',e=>errors.push(e.message))
  await page.route('https://fonts.googleapis.com/**',r=>r.abort())
- await page.goto('/twin-demo')
+ await openTwin(page)
  await expect(page.getByText('Drug experimentation whiteboard')).toBeVisible({timeout:30000})
  const card=page.locator('.wb-layout article').first()
  const label=await card.locator('b').innerText()

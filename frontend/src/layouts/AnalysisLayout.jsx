@@ -3,6 +3,7 @@ import { Activity, Dna } from 'lucide-react';
 import ResearchWorkflow from '../components/navigation/ResearchWorkflow';
 import RecordNavigation from '../components/navigation/RecordNavigation';
 import { Badge } from '../components/ui';
+import { useViewMode } from '../features/viewMode/useViewMode';
 import { ApiErrorState, PageLoading, ResourceNotFound } from '../components/common/StateViews';
 import ErrorBoundary from '../components/common/ErrorBoundary';
 import {
@@ -20,6 +21,7 @@ function toneForStatus(status) {
 
 export default function AnalysisLayout() {
   const { analysisId } = useParams();
+  const { isPatientMode } = useViewMode();
   const initialQuery = useAnalysisStatusQuery(analysisId, { poll: false });
   const statusValue = initialQuery.data?.status;
   const { connectionState } = useAnalysisEvents(analysisId, statusValue);
@@ -85,12 +87,15 @@ export default function AnalysisLayout() {
           </div>
         </div>
 
-        <RecordNavigation label="Analysis sections" primary={[
+        <RecordNavigation label="Analysis sections" primary={isPatientMode?[
+          {label:'Plain-Language Summary',to:`/app/analyses/${analysisId}`},
+          {label:'Printable Summary',to:`/app/analyses/${analysisId}/report`},
+        ]:[
           {label:'Overview',to:`/app/analyses/${analysisId}`},
           {label:'Clinical Evidence',to:`/app/analyses/${analysisId}/evidence`},
-          {label:'Digital Twin',to:`/app/analyses/${analysisId}/digital-twin`},
+          {label:'Simulator',to:`/app/analyses/${analysisId}/simulator`},
           {label:'Report',to:`/app/analyses/${analysisId}/report`},
-        ]} groups={[
+        ]} groups={isPatientMode?[]:[
           {label:'Biological context',items:[
             {label:'Mutational Signatures',to:`/app/analyses/${analysisId}/signatures`},
             {label:'Pathway Intelligence',to:`/app/analyses/${analysisId}/pathways`},
@@ -104,7 +109,6 @@ export default function AnalysisLayout() {
           {label:'Tumour research',items:[
             {label:'Tumour Evolution',to:`/app/analyses/${analysisId}/evolution`},
             {label:'Resistance Radar',to:`/app/analyses/${analysisId}/resistance`},
-            {label:'Simulation Laboratory',to:`/app/analyses/${analysisId}/simulator`},
           ]},
         ]}/>
 

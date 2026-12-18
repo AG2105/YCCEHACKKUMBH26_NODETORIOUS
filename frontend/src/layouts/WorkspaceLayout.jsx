@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useLocation, useParams } from 'react-router-dom'
 import { ArrowRight, ChevronRight, Command, Database, Dna, FlaskConical, FolderOpen, LayoutDashboard, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Plus, Search, Settings, ShieldCheck, X } from 'lucide-react';
 import ErrorBoundary from '../components/common/ErrorBoundary';
 import { useAuth } from '../features/auth/useAuth';
+import {useViewMode} from '../features/viewMode/useViewMode';
 import { filterNavigation, navigationGroups, resolveNavigation } from '../features/navigation/workspaceNavigation';
 import './Workspace.css';
 function breadcrumbs(pathname, params) {
@@ -51,7 +52,8 @@ function ConsoleBrand({
 }
 function ViewFinder({
   onClose,
-  context
+  context,
+  patientMode
 }) {
   const dialog = useRef(null);
   const [query, setQuery] = useState('');
@@ -60,7 +62,7 @@ function ViewFinder({
     element.showModal();
     return () => element.close();
   }, []);
-  const groups = filterNavigation(query, context);
+  const groups = filterNavigation(query, context, {patientMode});
   return <dialog ref={dialog} className="console-finder" onCancel={onClose} onClick={event => {
     if (event.target === event.currentTarget) onClose();
   }}><div className="console-finder-search"><Search size={20} /><input autoFocus value={query} onChange={e => setQuery(e.target.value)} aria-label="Find a workspace view" placeholder="Where would you like to go?" /><button type="button" className="icon-button" onClick={onClose} aria-label="Close view finder"><X size={18} /></button></div><div className="console-finder-results">{groups.length ? groups.map(group => <section key={group.id}><h2>{group.label}</h2>{group.items.map(item => {
@@ -75,6 +77,7 @@ export default function WorkspaceLayout() {
     user,
     logout
   } = useAuth();
+  const {isPatientMode,canSwitchMode,setViewMode}=useViewMode();
   const location = useLocation(),
     params = useParams();
   const [sidebarOpen, setSidebarOpen] = useState(false),
@@ -125,14 +128,14 @@ export default function WorkspaceLayout() {
   <aside className={`sidebar ${sidebarOpen ? 'sidebar-open' : ''} ${collapsed ? 'sidebar-collapsed' : ''}`}>
    <div className="sidebar-brand-row"><ConsoleBrand compact={collapsed} /><button type="button" className="collapse-toggle" onClick={() => setCollapsed(v => !v)} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}>{collapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}</button></div>
    <div className="sidebar-scroll"><span className="sidebar-caption">WORKSPACE</span><nav aria-label="Workspace navigation">{navLink('/app', 'Dashboard', LayoutDashboard, true)}{navLink('/app/cases', 'Research Cases', FolderOpen)}</nav>
-    <span className="sidebar-caption">REFERENCE LIBRARIES</span><nav aria-label="Reference libraries">{navLink('/app/cohorts', 'Cancer cohorts', Database)}{navLink('/app/drugs', 'Drug intelligence', FlaskConical)}</nav>
+    {!isPatientMode&&<><span className="sidebar-caption">REFERENCE LIBRARIES</span><nav aria-label="Reference libraries">{navLink('/app/cohorts', 'Cancer cohorts', Database)}{navLink('/app/drugs', 'Drug intelligence', FlaskConical)}</nav></>}
         <span className="sidebar-caption">WORKSPACE TOOLS</span><nav aria-label="Account navigation">{navLink('/app/settings', 'Settings', Settings)}</nav>
     {!collapsed && <div className="console-context-tip"><Dna size={20} /><strong>Your next discovery starts here.</strong><p>Open a case to explore a profile. Follow one path: case, profile, then analysis.</p><Link to="/app/cases">Open a case <ArrowRight size={13} /></Link></div>}
    </div>
    <div className="sidebar-bottom"><div className="console-research-scope"><ShieldCheck size={15} /><span>Research use only</span></div><div className="user-block"><span className="user-avatar">{user?.name?.slice(0, 1).toUpperCase() || 'R'}</span><div><strong>{user?.name || 'Researcher'}</strong><span>{user?.email || ''}</span></div><button type="button" onClick={logout} aria-label="Sign out" title="Sign out"><LogOut size={17} /></button></div></div>
   </aside>
   {sidebarOpen && <button type="button" className="sidebar-scrim" aria-label="Close navigation" onClick={closeMobile} />}
-  <div className="workspace-main"><header className="workspace-header"><button type="button" className="mobile-menu" aria-label="Open navigation" onClick={() => setSidebarOpen(true)}><Menu size={20} /></button><nav className="breadcrumb" aria-label="Breadcrumb">{crumbs.map((c, index) => <span key={`${c.label}-${index}`} className="breadcrumb-item">{index > 0 && <ChevronRight size={13} />}<span>{c.to ? <Link to={c.to}>{c.label}</Link> : <strong>{c.label}</strong>}</span></span>)}</nav><button type="button" className="console-search-trigger" onClick={() => setFinderOpen(true)}><Search size={16} /><span>Find a view or tool…</span><kbd><Command size={10} /> K</kbd></button><div className="console-header-actions"><Link className="console-create" to="/app/cases/new" aria-label="Create research case" title="New research case"><Plus size={20} /></Link><Link className="console-setup-button" to="/app/settings" state={{
+  <div className="workspace-main"><header className="workspace-header"><button type="button" className="mobile-menu" aria-label="Open navigation" onClick={() => setSidebarOpen(true)}><Menu size={20} /></button><nav className="breadcrumb" aria-label="Breadcrumb">{crumbs.map((c, index) => <span key={`${c.label}-${index}`} className="breadcrumb-item">{index > 0 && <ChevronRight size={13} />}<span>{c.to ? <Link to={c.to}>{c.label}</Link> : <strong>{c.label}</strong>}</span></span>)}</nav><button type="button" className="console-search-trigger" onClick={() => setFinderOpen(true)}><Search size={16} /><span>Find a view or tool…</span><kbd><Command size={10} /> K</kbd></button><div className="console-header-actions">{canSwitchMode?<label className="console-view-mode"><select aria-label="Workspace view mode" value={isPatientMode?'patient':'clinician'} onChange={event=>setViewMode(event.target.value)}><option value="clinician">Doctor / Research</option><option value="patient">Patient Guide</option></select></label>:<span className="console-role-badge">{isPatientMode?'Patient Guide':'Doctor / Research'}</span>}<Link className="console-create" to="/app/cases/new" aria-label="Create research case" title="New research case"><Plus size={20} /></Link><Link className="console-setup-button" to="/app/settings" state={{
             workspaceContext: context
           }} aria-label="Open setup" title="Setup"><Settings size={19} /></Link><Link to="/app/settings#research-account" state={{
             workspaceContext: context
@@ -140,6 +143,6 @@ export default function WorkspaceLayout() {
    <main className="workspace-content"><ErrorBoundary><Outlet context={{
             navigationContext: context
           }} /></ErrorBoundary><footer className="workspace-footer"><span>HELIXA <span>From data to discovery.</span></span><span>For research exploration only.</span></footer></main>
-  </div>{finderOpen && <ViewFinder context={context} onClose={() => setFinderOpen(false)} />}
+  </div>{finderOpen && <ViewFinder patientMode={isPatientMode} context={context} onClose={() => setFinderOpen(false)} />}
  </div>;
 }
