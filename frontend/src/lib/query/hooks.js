@@ -12,6 +12,16 @@ import {
   AnalysisRunSchema,
   AnalysesListSchema,
   AnalysisSummarySchema,
+  IngestionInspectSchema,
+  IngestionNormalizeSchema,
+  ProfileQualitySchema,
+  ProfileReadinessSchema,
+  ProfileProvenanceSchema,
+  MutationsListSchema,
+  CopyNumberSegmentsListSchema,
+  ModuleResultEnvelopeSchema,
+  GenomeBrowserResponseSchema,
+  ProteinsResponseSchema,
 } from '../../contracts/api';
 import { queryKeys } from './keys';
 import { useAuth } from '../../features/auth/useAuth';
@@ -48,14 +58,22 @@ export function useAnalysisModulesQuery() {
   });
 }
 
-export function useCasesQuery({ page = 1, limit = 8, status = 'ACTIVE' } = {}) {
+export function useCasesQuery({ page = 1, limit = 10, status = 'ACTIVE', cancerType = '', sort = '-createdAt' } = {}) {
   const { user } = useAuth();
   const scope = useUserScope();
-  const params = { page, limit, status };
+  const params = { page, limit, status, ...(cancerType ? { cancerType } : {}), sort };
+  const qs = new URLSearchParams({
+    page: String(page),
+    limit: String(limit),
+    status,
+    sort,
+  });
+  if (cancerType.trim()) qs.set('cancerType', cancerType.trim());
+
   return useQuery({
     queryKey: queryKeys.cases(scope, params),
     queryFn: ({ signal }) =>
-      api(`/cases?page=${page}&limit=${limit}&status=${encodeURIComponent(status)}`, {
+      api(`/cases?${qs.toString()}`, {
         signal,
         schema: CasesListSchema,
       }),
@@ -97,6 +115,100 @@ export function useProfileQuery(profileId) {
   });
 }
 
+export function useProfileMutationsQuery(profileId, filters = {}) {
+  const { user } = useAuth();
+  const scope = useUserScope();
+  const qs = new URLSearchParams();
+  for (const [k, v] of Object.entries(filters)) {
+    if (v !== undefined && v !== null && v !== '') qs.set(k, String(v));
+  }
+  return useQuery({
+    queryKey: queryKeys.profileMutations(scope, profileId, filters),
+    queryFn: ({ signal }) =>
+      api(`/profiles/${profileId}/mutations?${qs.toString()}`, {
+        signal,
+        schema: MutationsListSchema,
+      }),
+    enabled: Boolean(user && profileId),
+  });
+}
+
+export function useProfileSegmentsQuery(profileId, { page = 1, limit = 25 } = {}) {
+  const { user } = useAuth();
+  const scope = useUserScope();
+  return useQuery({
+    queryKey: queryKeys.profileSegments(scope, profileId, { page, limit }),
+    queryFn: ({ signal }) =>
+      api(`/profiles/${profileId}/copy-number-segments?page=${page}&limit=${limit}`, {
+        signal,
+        schema: CopyNumberSegmentsListSchema,
+      }),
+    enabled: Boolean(user && profileId),
+    retry: false,
+  });
+}
+
+export function useProfileQualityQuery(profileId) {
+  const { user } = useAuth();
+  const scope = useUserScope();
+  return useQuery({
+    queryKey: queryKeys.profileQuality(scope, profileId),
+    queryFn: ({ signal }) => api(`/profiles/${profileId}/quality`, { signal, schema: ProfileQualitySchema }),
+    enabled: Boolean(user && profileId),
+    retry: false,
+  });
+}
+
+export function useProfileGenomeBrowserQuery(profileId) {
+  const { user } = useAuth();
+  const scope = useUserScope();
+  return useQuery({
+    queryKey: queryKeys.profileGenomeBrowser(scope, profileId),
+    queryFn: ({ signal }) =>
+      api(`/profiles/${profileId}/genome-browser`, { signal, schema: GenomeBrowserResponseSchema }),
+    enabled: Boolean(user && profileId),
+    retry: false,
+  });
+}
+
+export function useProfileProteinsQuery(profileId) {
+  const { user } = useAuth();
+  const scope = useUserScope();
+  return useQuery({
+    queryKey: queryKeys.profileProteins(scope, profileId),
+    queryFn: ({ signal }) =>
+      api(`/profiles/${profileId}/proteins`, { signal, schema: ProteinsResponseSchema }),
+    enabled: Boolean(user && profileId),
+    retry: false,
+  });
+}
+
+export function useProfileReadinessQuery(profileId) {
+  const { user } = useAuth();
+  const scope = useUserScope();
+  return useQuery({
+    queryKey: queryKeys.profileReadiness(scope, profileId),
+    queryFn: ({ signal }) => api(`/profiles/${profileId}/readiness`, { signal, schema: ProfileReadinessSchema }),
+    enabled: Boolean(user && profileId),
+    retry: false,
+  });
+}
+
+export function useProfileProvenanceQuery(profileId, { page = 1, limit = 5 } = {}) {
+  const { user } = useAuth();
+  const scope = useUserScope();
+  return useQuery({
+    queryKey: queryKeys.profileProvenance(scope, profileId, { page, limit }),
+    queryFn: ({ signal }) =>
+      api(`/profiles/${profileId}/provenance?page=${page}&limit=${limit}`, {
+        signal,
+        schema: ProfileProvenanceSchema,
+      }),
+    enabled: Boolean(user && profileId),
+    retry: false,
+  });
+}
+
 export function useProfileAnalysesQuery(profileId, { page = 1, limit = 20 } = {}) {
   const { user } = useAuth();
   const scope = useUserScope();
@@ -111,7 +223,7 @@ export function useProfileAnalysesQuery(profileId, { page = 1, limit = 20 } = {}
   });
 }
 
-export function useAnalysisStatusQuery(analysisId, { poll = true } = {}) {
+export function useAnalysisStatusQuery(analysisId, { poll = false } = {}) {
   const { user } = useAuth();
   const scope = useUserScope();
   return useQuery({
@@ -126,6 +238,21 @@ export function useAnalysisStatusQuery(analysisId, { poll = true } = {}) {
   });
 }
 
+export function useAnalysisModuleResultQuery(analysisId, moduleId, { enabled = true } = {}) {
+  const { user } = useAuth();
+  const scope = useUserScope();
+  return useQuery({
+    queryKey: queryKeys.analysisModuleResult(scope, analysisId, moduleId),
+    queryFn: ({ signal }) =>
+      api(`/analyses/${analysisId}/results/${moduleId}`, {
+        signal,
+        schema: ModuleResultEnvelopeSchema,
+      }),
+    enabled: Boolean(user && analysisId && moduleId && enabled),
+    retry: false,
+  });
+}
+
 export function useAnalysisSummaryQuery(analysisId) {
   const { user } = useAuth();
   const scope = useUserScope();
@@ -133,6 +260,54 @@ export function useAnalysisSummaryQuery(analysisId) {
     queryKey: queryKeys.analysisSummary(scope, analysisId),
     queryFn: ({ signal }) => api(`/analyses/${analysisId}/summary`, { signal, schema: AnalysisSummarySchema }),
     enabled: Boolean(user && analysisId),
+    retry: false,
+  });
+}
+
+export function useAnalysisKnowledgeGraphQuery(analysisId, { enabled = true } = {}) {
+  const { user } = useAuth();
+  const scope = useUserScope();
+  return useQuery({
+    queryKey: queryKeys.analysisKnowledgeGraph(scope, analysisId),
+    queryFn: ({ signal }) => api(`/analyses/${analysisId}/knowledge-graph`, { signal }),
+    enabled: Boolean(user && analysisId && enabled),
+    retry: false,
+  });
+}
+
+export function useAnalysisSimulationsQuery(analysisId, { enabled = true } = {}) {
+  const { user } = useAuth();
+  const scope = useUserScope();
+  return useQuery({
+    queryKey: queryKeys.analysisSimulations(scope, analysisId),
+    queryFn: ({ signal }) => api(`/analyses/${analysisId}/simulations`, { signal }),
+    enabled: Boolean(user && analysisId && enabled),
+    retry: false,
+  });
+}
+
+export function useCreateSimulationMutation(analysisId) {
+  const qc = useQueryClient();
+  const scope = useUserScope();
+  return useMutation({
+    mutationFn: configuration =>
+      api(`/analyses/${analysisId}/simulations`, {
+        method: 'POST',
+        body: { configuration },
+      }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.analysisSimulations(scope, analysisId) });
+    },
+  });
+}
+
+export function useAnalysisReportQuery(analysisId, { enabled = true } = {}) {
+  const { user } = useAuth();
+  const scope = useUserScope();
+  return useQuery({
+    queryKey: queryKeys.analysisReport(scope, analysisId),
+    queryFn: ({ signal }) => api(`/analyses/${analysisId}/report`, { signal }),
+    enabled: Boolean(user && analysisId && enabled),
     retry: false,
   });
 }
@@ -148,23 +323,86 @@ export function useCreateCaseMutation() {
   });
 }
 
+export function useUpdateCaseMutation(caseId) {
+  const qc = useQueryClient();
+  const scope = useUserScope();
+  return useMutation({
+    mutationFn: payload => api(`/cases/${caseId}`, { method: 'PATCH', body: payload, schema: ResearchCaseSchema }),
+    onSuccess: updated => {
+      qc.setQueryData(queryKeys.caseDetail(scope, caseId), prev => ({ ...(prev || {}), ...updated }));
+      qc.invalidateQueries({ queryKey: queryKeys.caseDetail(scope, caseId) });
+      qc.invalidateQueries({ queryKey: ['cases', scope] });
+    },
+  });
+}
+
+export function useArchiveCaseMutation(caseId) {
+  const qc = useQueryClient();
+  const scope = useUserScope();
+  return useMutation({
+    mutationFn: () => api(`/cases/${caseId}`, { method: 'DELETE', schema: ResearchCaseSchema }),
+    onSuccess: archived => {
+      qc.setQueryData(queryKeys.caseDetail(scope, caseId), prev => ({ ...(prev || {}), ...archived }));
+      qc.invalidateQueries({ queryKey: queryKeys.caseDetail(scope, caseId) });
+      qc.invalidateQueries({ queryKey: ['cases', scope] });
+    },
+  });
+}
+
+function buildIngestionForm({ file, copyNumberFile, options }) {
+  const form = new FormData();
+  form.append('file', file);
+  if (copyNumberFile) form.append('copyNumber', copyNumberFile);
+  if (options && Object.keys(options).length > 0) {
+    form.append('options', JSON.stringify(options));
+  }
+  return form;
+}
+
+export function useInspectFileMutation() {
+  return useMutation({
+    mutationFn: ({ file, options, signal }) =>
+      api('/ingestion/inspect', {
+        method: 'POST',
+        body: buildIngestionForm({ file, options }),
+        signal,
+        schema: IngestionInspectSchema,
+      }),
+  });
+}
+
+export function useNormalizeFileMutation() {
+  return useMutation({
+    mutationFn: ({ file, copyNumberFile, options, signal }) =>
+      api('/ingestion/normalize', {
+        method: 'POST',
+        body: buildIngestionForm({ file, copyNumberFile, options }),
+        signal,
+        schema: IngestionNormalizeSchema,
+      }),
+  });
+}
+
 export function useUploadProfileMutation(caseId) {
   const qc = useQueryClient();
   const scope = useUserScope();
   return useMutation({
-    mutationFn: ({ file, genomeBuild, selectedSample }) => {
-      const form = new FormData();
-      form.append('file', file);
-      form.append('options', JSON.stringify({ genomeBuild, ...(selectedSample ? { selectedSample } : {}) }));
+    mutationFn: ({ file, copyNumberFile, options, genomeBuild, selectedSample }) => {
+      const resolvedOptions =
+        options ||
+        (genomeBuild || selectedSample
+          ? { ...(genomeBuild ? { genomeBuild } : {}), ...(selectedSample ? { selectedSample } : {}) }
+          : {});
       return api(`/cases/${caseId}/profiles`, {
         method: 'POST',
-        body: form,
+        body: buildIngestionForm({ file, copyNumberFile, options: resolvedOptions }),
         schema: ProfileUploadResponseSchema,
       });
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: queryKeys.caseProfiles(scope, caseId) });
       qc.invalidateQueries({ queryKey: queryKeys.caseDetail(scope, caseId) });
+      qc.invalidateQueries({ queryKey: ['cases', scope] });
     },
   });
 }
@@ -181,6 +419,42 @@ export function useLaunchClinicalAnalysisMutation(profileId) {
       }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['profile', scope, profileId, 'analyses'] });
+    },
+  });
+}
+
+export function useLaunchAnalysisMutation(profileId) {
+  const qc = useQueryClient();
+  const scope = useUserScope();
+  return useMutation({
+    mutationFn: ({ payload, idempotencyKey }) =>
+      api(`/profiles/${profileId}/analyses`, {
+        method: 'POST',
+        body: payload,
+        headers: idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined,
+        schema: AnalysisRunSchema,
+      }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['profile', scope, profileId, 'analyses'] });
+    },
+  });
+}
+
+export function useRetryAnalysisMutation(analysisId) {
+  const qc = useQueryClient();
+  const scope = useUserScope();
+  return useMutation({
+    mutationFn: ({ idempotencyKey } = {}) =>
+      api(`/analyses/${analysisId}/retry`, {
+        method: 'POST',
+        headers: idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined,
+        schema: AnalysisRunSchema,
+      }),
+    onSuccess: data => {
+      qc.invalidateQueries({ queryKey: queryKeys.analysisStatus(scope, analysisId) });
+      if (data?.analysisId) {
+        qc.setQueryData(queryKeys.analysisStatus(scope, data.analysisId), data);
+      }
     },
   });
 }

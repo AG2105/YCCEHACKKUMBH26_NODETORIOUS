@@ -60,3 +60,18 @@ Official AlphaFold [field changes](https://www.ebi.ac.uk/pdbe/news/breaking-chan
 No approved labelled cohort or trained model is available locally. Reuse `ml/scripts/download_references.py` and `ml/docs/DATASETS.md` for explicit provider-hosted checksum-pinned acquisition after confirming open access and per-file terms. GDC controlled data requires its authorized workflow; do not invent access credentials or labels. Select the task, target cohort, source manifest, license and cohort/patient split before evaluating.
 
 `ml/scripts/prepare_benchmark.py` joins reviewed labels (`sampleId,patientId,cohortId,label`) to one-to-one actual feature tables (`gene_*`, `sig_*`, `path_*`). `ml/scripts/evaluate_prediction.py` evaluates the predeclared ten-gene baseline and signature/pathway logistic models on the same held-out cohort, rejects patient leakage and missing labels, fits imputation/scaling on training only, computes AUROC with patient bootstrap intervals and two ablations, and stores model/feature/version metadata. Its metadata input must include `datasetVersion`, `sourceUrl`, `license`, `task`, `featureExtractionVersion`, `preRegisteredHeldOutCohort` and `featuresFitOnHeldOut:false`. No predictive improvement is promised. Local/global prediction serving and explanation are intentionally unavailable until artifacts and feature extraction are verified.
+
+## Profile-to-cohort comparison
+
+The production `cohortComparison` analysis module compares one uploaded profile's observed gene symbols with the imported cBioPortal cohort datasets under `reference/cohorts/generated/`. Import a reviewed public study with an explicit dataset ID, version, source release and sample limit:
+
+```sh
+cd backend
+npm run cohorts:import -- --study <study-id> --profile <mutation-profile-id> \
+  --dataset <dataset-id> --version <version> --source-version <pinned-release> \
+  --sample-limit 1000
+```
+
+The profile analysis automatically includes `cohortComparison`. It uses every installed cohort version when there are at most 10 datasets and 20,000 reference samples total; otherwise select no more than 10 objects such as `{"datasetId":"metabric","version":"v1"}` in `parameters.cohortComparison.datasets`. It accepts one sample with 1-250 usable gene symbols and at most 20 cancer-type groups per dataset. It deduplicates repeat samples by patient, excludes held-out patients, and summarizes groups with mean/median/maximum Jaccard overlap, shared and recorded gene counts, and per-profile-gene prevalence with Wilson 95% intervals.
+
+The upload itself does not establish whether a specimen is cancerous or benign. These comparisons do not account for locus callability or harmonize assay panels; missing or unrecorded variants are not confirmed wild type. No p-values, outcome predictions, or diagnosis are produced. No compatible imported dataset results in an explicit skipped module, not an empty successful result.

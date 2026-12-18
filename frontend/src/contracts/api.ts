@@ -170,3 +170,201 @@ export type ModuleDescriptor = z.infer<typeof ModuleDescriptorSchema>;
 export type Capabilities = z.infer<typeof CapabilitiesSchema>;
 export type AnalysisRun = z.infer<typeof AnalysisRunSchema>;
 export type AnalysisSummary = z.infer<typeof AnalysisSummarySchema>;
+
+export const IngestionDiagnosticSchema = z
+  .object({
+    line: z.number().optional(),
+    message: z.string(),
+  })
+  .passthrough();
+
+export const IngestionInspectSchema = z
+  .object({
+    format: z.string(),
+    sha256: z.string(),
+    sampleIds: z.array(z.string()),
+    availableFields: z.array(z.string()),
+    genomeBuildDeclarations: z.array(z.string()),
+    sourceRows: z.number().int().nonnegative(),
+    diagnostics: z.array(IngestionDiagnosticSchema),
+    processingOptions: z.record(z.string(), z.unknown()).optional(),
+  })
+  .passthrough();
+
+export const NormalizedMutationSchema = z
+  .object({
+    mutationId: z.string(),
+    gene: z.string().nullable().optional(),
+    chromosome: z.string().nullable().optional(),
+    position: z.number().nullable().optional(),
+    referenceAllele: z.string().nullable().optional(),
+    alternateAllele: z.string().nullable().optional(),
+    variantType: z.string().nullable().optional(),
+    proteinChange: z.string().nullable().optional(),
+    vaf: z.number().nullable().optional(),
+    totalCopyNumber: z.number().nullable().optional(),
+    minorCopyNumber: z.number().nullable().optional(),
+  })
+  .passthrough();
+
+export const IngestionNormalizeSchema = z
+  .object({
+    profile: MutationProfileSchema.extend({
+      mutationCount: z.number().int().nonnegative().optional(),
+      createdAt: z.string().optional(),
+      mutations: z.array(NormalizedMutationSchema).optional(),
+      copyNumberSegments: z.array(z.record(z.string(), z.unknown())).optional(),
+    }),
+    quality: z.record(z.string(), z.unknown()),
+    readiness: z.record(z.string(), z.unknown()),
+    provenance: z.array(z.record(z.string(), z.unknown())),
+    missingColumns: z.array(z.string()).optional(),
+    warnings: z.array(z.record(z.string(), z.unknown())).optional(),
+  })
+  .passthrough();
+
+export const ProfileQualitySchema = z.record(z.string(), z.unknown());
+
+export const ProfileReadinessSchema = z.record(
+  z.string(),
+  z
+    .object({
+      status: z.string().optional(),
+      missingPrerequisites: z.array(z.string()).optional(),
+    })
+    .passthrough(),
+);
+
+export const ProfileProvenanceSchema = z
+  .object({
+    items: z.array(
+      z
+        .object({
+          chunk: z.number().int().nonnegative().optional(),
+          records: z.array(z.record(z.string(), z.unknown())),
+        })
+        .passthrough(),
+    ),
+    pagination: PaginationSchema,
+  })
+  .passthrough();
+
+export type IngestionInspect = z.infer<typeof IngestionInspectSchema>;
+export type NormalizedMutation = z.infer<typeof NormalizedMutationSchema>;
+export type IngestionNormalize = z.infer<typeof IngestionNormalizeSchema>;
+
+export const MutationsListSchema = z
+  .object({
+    items: z.array(NormalizedMutationSchema),
+    pagination: PaginationSchema,
+  })
+  .passthrough();
+
+export const CopyNumberSegmentSchema = z
+  .object({
+    sampleId: z.string().optional(),
+    chromosome: z.string(),
+    startPosition: z.number().int(),
+    endPosition: z.number().int(),
+    totalCopyNumber: z.number().nullable().optional(),
+    minorCopyNumber: z.number().nullable().optional(),
+    majorCopyNumber: z.number().nullable().optional(),
+    genomeBuild: z.string().optional(),
+  })
+  .passthrough();
+
+export const CopyNumberSegmentsListSchema = z
+  .object({
+    items: z.array(CopyNumberSegmentSchema),
+    pagination: PaginationSchema,
+  })
+  .passthrough();
+
+export const ModuleResultEnvelopeSchema = z
+  .object({
+    artifactId: z.string().nullable().optional(),
+    reusedFrom: z.string().nullable().optional(),
+    result: z
+      .object({
+        schemaVersion: z.string().optional(),
+        analysisId: z.string().optional(),
+        module: z.string().optional(),
+        moduleVersion: z.string().optional(),
+        status: z.string(),
+        data: z.unknown(),
+        warnings: z.array(z.record(z.string(), z.unknown())).optional(),
+        errors: z.array(z.record(z.string(), z.unknown())).optional(),
+        provenance: z.record(z.string(), z.unknown()).optional(),
+      })
+      .passthrough(),
+  })
+  .passthrough();
+
+export const GenomeTrackFeatureSchema = z
+  .object({
+    chr: z.string(),
+    start: z.number().int().nonnegative(),
+    end: z.number().int().positive(),
+    name: z.string(),
+    mutationId: z.string().nullable().optional(),
+    gene: z.string().nullable().optional(),
+    referenceAllele: z.string().nullable().optional(),
+    alternateAllele: z.string().nullable().optional(),
+    consequence: z.string().nullable().optional(),
+    vaf: z.number().nullable().optional(),
+    severityScore: z.number().nullable().optional(),
+    color: z.string().nullable().optional(),
+  })
+  .passthrough();
+
+export const SampleGenomeTracksSchema = z
+  .object({
+    contractVersion: z.string(),
+    sampleId: z.string(),
+    genomeBuild: z.string().optional(),
+    genomeAssembly: z.enum(['hg38', 'hg19']),
+    defaultLocus: z.string(),
+    tracks: z.array(
+      z
+        .object({
+          name: z.string(),
+          type: z.string(),
+          format: z.string(),
+          displayMode: z.string().optional(),
+          features: z.array(GenomeTrackFeatureSchema),
+        })
+        .passthrough(),
+    ),
+  })
+  .passthrough();
+
+export const GenomeBrowserResponseSchema = z
+  .object({
+    tracks: z.array(SampleGenomeTracksSchema),
+    warnings: z.array(z.string()).optional(),
+  })
+  .passthrough();
+
+export const ProteinIntelligenceSchema = z
+  .object({
+    availability: z.record(z.string(), z.string()).optional(),
+    structureInterpretation: z.string().optional(),
+    contractVersion: z.string(),
+    geneSymbol: z.string(),
+    uniprotAccession: z.string().nullable(),
+    proteinName: z.string().nullable(),
+    sequenceLength: z.number().int().nullable(),
+    sequence: z.string().nullable(),
+    domains: z.array(z.record(z.string(), z.unknown())),
+    mappedMutations: z.array(z.record(z.string(), z.unknown())),
+    structures: z.array(z.record(z.string(), z.unknown())),
+  })
+  .passthrough();
+
+export const ProteinsResponseSchema = z
+  .object({
+    contractVersion: z.string(),
+    geneCount: z.number().int().nonnegative(),
+    proteins: z.array(ProteinIntelligenceSchema),
+  })
+  .passthrough();

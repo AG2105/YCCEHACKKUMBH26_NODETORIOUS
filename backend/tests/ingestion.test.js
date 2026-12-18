@@ -9,9 +9,12 @@ import request from './helpers/authenticatedApp.js';
 import {createTestApp as createApp} from './helpers/authenticatedApp.js';
 import {normalizeMutationFile,inspectMutationFile,parseCopyNumberFile} from '../src/modules/ingestion/ingestion.service.js';
 import {calculateVaf} from '../src/modules/ingestion/normalization/vaf.calculator.js';
+import {clonalReadiness} from '../src/modules/analysis/scientificAdapters.js';
 import {validateContract} from '../src/contracts/validator.js';
 const dir=new URL('./fixtures/ingestion/',import.meta.url);
 const input=name=>({name,path:fileURLToPath(new URL(name,dir))});
+const clonalExamples=new URL('../../examples/clonal-inputs/',import.meta.url);
+const clonalInput=name=>({name,path:fileURLToPath(new URL(name,clonalExamples))});
 const normalize=(name,options={})=>normalizeMutationFile(input(name),options);
 describe('mutation ingestion',()=>{
  it.each(['standard.maf','reordered.maf','minimal.maf'])('normalizes %s',async name=>{const r=await normalize(name,{genomeBuild:'hg38'});expect(r.profile.mutations[0].vaf).toBe(name==='minimal.maf'?null:0.2);expect(validateContract('MutationProfile',r.profile).valid).toBe(true);});
@@ -27,6 +30,7 @@ describe('mutation ingestion',()=>{
  it.each(['empty.maf','unsupported.maf','malformed.vcf.gz','conflicting.vcf'])('rejects %s',async name=>{await expect(normalize(name)).rejects.toThrow();});
  it('rejects explicit assembly conflicts',async()=>{await expect(normalize('standard.vcf',{genomeBuild:'hg19'})).rejects.toThrow('Conflicting');});
  it('maps copy numbers without inventing diploid values',async()=>{const r=await normalize('standard.vcf',{copyNumberInput:input('segments.csv')});expect(r.profile.mutations[0].totalCopyNumber).toBe(3);});
+ it('loads the synthetic clonal bundle with all required profile inputs',async()=>{const metadata=JSON.parse(await readFile(new URL('synthetic_clonal_metadata.json',clonalExamples),'utf8'));const result=await normalizeMutationFile(clonalInput('synthetic_tumor.maf'),{genomeBuild:'GRCh38',copyNumberInput:clonalInput('synthetic_copy_number.tsv'),metadata});expect(result.readiness.clonalEvolution.status).toBe('INPUT_READY');expect(clonalReadiness({profile:result.profile}).ready).toBe(true);});
  it.each(['overlap.csv','invalid.csv'])('rejects ambiguous/invalid CN %s',async name=>{await expect(parseCopyNumberFile(input(name),{selectedSample:'SYNTHETIC_T',genomeBuild:'hg38'})).rejects.toThrow();});
  it('rejects wrong sample and invalid purity',async()=>{await expect(normalize('standard.vcf',{metadata:{tumourPurity:2}})).rejects.toThrow();await expect(normalize('standard.vcf',{selectedSample:'absent'})).rejects.toThrow();});
  it('enforces byte, decompression, record and output limits',async()=>{await expect(normalize('standard.vcf',{limits:{fileBytes:1}})).rejects.toThrow();await expect(normalize('standard.vcf.gz',{limits:{decompressedBytes:10}})).rejects.toThrow();await expect(normalize('duplicates.maf',{limits:{records:1}})).rejects.toThrow();await expect(normalize('standard.vcf',{limits:{outputBytes:1}})).rejects.toThrow();});

@@ -56,8 +56,8 @@ export const MODULE_ROUTE_META = {
   cohorts: {
     moduleId: 'cohortComparison',
     label: 'Cohort Comparison',
-    implementedInFrontend: false,
-    phase: 'Deferred',
+    implementedInFrontend: true,
+    phase: 'Integrated',
   },
   counterfactuals: {
     moduleId: 'counterfactuals',

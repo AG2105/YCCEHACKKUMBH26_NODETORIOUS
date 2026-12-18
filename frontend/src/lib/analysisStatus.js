@@ -1,5 +1,5 @@
 const reasons = {
-  MODULE_UNAVAILABLE: 'The worker that claimed this analysis did not have the clinical-evidence module loaded. Start an up-to-date worker from this project, then run a new evaluation.',
+  MODULE_UNAVAILABLE: 'The worker that claimed this analysis did not have the requested module loaded. Start an up-to-date worker from this project, then run a new evaluation.',
   UNSUPPORTED_CONFIGURATION: 'The worker and API have incompatible module versions or resource limits. Restart both from the same checkout, then run a new evaluation.',
   DEPENDENCY_FAILURE: 'An upstream analysis module did not complete. Review its status before running again.',
   MISSING_INPUT_FIELDS: 'Required mutation annotations are missing. Review the mutation outcomes or annotation source.',

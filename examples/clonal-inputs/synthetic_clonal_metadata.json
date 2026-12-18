@@ -1,0 +1,15 @@
+{
+  "tumourPurity": 0.65,
+  "metadata": {
+    "syntheticFixture": true,
+    "clonality": {
+      "mutationMultiplicities": {
+        "mutation:4fd3bf036622edb648771efe302b2d8e2b5eafe27c910f3911d3af0c032f69fe": 1,
+        "mutation:0a860295591cdf894833e5d01ee22fab6480fb2511ab2012763755c01f7b35cd": 1,
+        "mutation:9211058233c4652ded3d54c41b14d880e2695f0baa1342ce05e61866f00d2e37": 1,
+        "mutation:775615d721de35c27f63809d8e6394b4d3c957bb8985ed30041850e95a14b04c": 1,
+        "mutation:6d8d840a90f6ec9cdb1885da2f4855d716365921ab621b87c9f2776f0a970fb6": 1
+      }
+    }
+  }
+}

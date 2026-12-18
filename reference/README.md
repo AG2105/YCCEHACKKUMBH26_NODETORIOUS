@@ -10,3 +10,7 @@ Instead, commit:
 ## Subdirectories
 - `reference/networks/` — STRING PPI snapshots, Reactome gene-to-pathway mappings, and pathway hierarchy
 - `reference/proteins/` — UniProt, RCSB PDB, and AlphaFold metadata caches
+- `reference/drugs/` — versioned GDSC/PRISM experimental response measurements
+- `reference/cohorts/` — public cBioPortal mutations, clinical attributes and patient-grouped splits
+
+See [drug intelligence and cohort setup/API guide](RESEARCH_DATA_API.md) for import commands, Postman requests, units and ML handoff.
