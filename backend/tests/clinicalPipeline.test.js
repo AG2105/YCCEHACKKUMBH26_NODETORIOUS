@@ -77,6 +77,21 @@ describe('stored mutation → annotation → clinical evidence pipeline', () => 
     const registry = createProductionRegistry(db.models, { pipeline: s.pipeline });
     await expect(registry.get('clinicalEvidence').handler({ analysisId: 'test', profile: await profileService(db.models).getCanonicalMutationProfile(h.profileId) })).rejects.toMatchObject({ code: 'SERVICE_UNAVAILABLE' });
   });
+  it('keeps a canonical error code when required protein annotations are missing', async () => {
+    const s = services({ missing: true }), h = await upload(s.pipeline);
+    const registry = createProductionRegistry(db.models, { pipeline: s.pipeline });
+    await expect(registry.get('clinicalEvidence').handler({ analysisId: 'missing-protein', profile: await profileService(db.models).getCanonicalMutationProfile(h.profileId) })).rejects.toMatchObject({ code: 'VALIDATION_ERROR' });
+  });
+  it('explains successful noncoding annotation instead of calling it a provider outage', async () => {
+    const s = services(), h = await upload(s.pipeline);
+    s.vepClient.annotateMutations.mockImplementation(async mutations => new Map(mutations.map(m => [m.mutationId, {
+      source: 'ensembl_vep', vepRecord: { transcript_consequences: [{ canonical: 1, gene_symbol: 'BRAF', consequence_terms: ['intron_variant'] }] },
+    }])));
+    const result = await s.pipeline.lookupProfile(h.profileId);
+    expect(result.results[0].status).toBe('insufficient_annotation');
+    expect(result.results[0].warnings.join(' ')).toContain('intron_variant');
+    expect(s.client.findVariants).not.toHaveBeenCalled();
+  });
   it('chunks profiles over 50 mutations and bypasses annotation when fields already exist', async () => {
     const s = services(), h = await upload(s.pipeline);
     const profile = await profileService(db.models).getCanonicalMutationProfile(h.profileId);

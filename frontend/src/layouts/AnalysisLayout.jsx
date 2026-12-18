@@ -99,6 +99,7 @@ export default function AnalysisLayout() {
           {label:'Biological context',items:[
             {label:'Mutational Signatures',to:`/app/analyses/${analysisId}/signatures`},
             {label:'Pathway Intelligence',to:`/app/analyses/${analysisId}/pathways`},
+            {label:'PubMed Literature',to:`/app/analyses/${analysisId}/literature`},
             {label:'Knowledge Graph',to:`/app/analyses/${analysisId}/knowledge-graph`},
           ]},
           {label:'Compare and predict',items:[
