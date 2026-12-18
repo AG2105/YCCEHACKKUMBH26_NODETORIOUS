@@ -14,17 +14,28 @@ from app.engines.clonal.tree_builder import reconstruct
 from app.engines.clonal.uncertainty import ccf_interval
 from app.engines.resistance.assays import forecast
 from app.schemas.mutation import Mutation
+from app.services.clonal_config import clonality_config
 
 
 def infer(request: dict[str, Any], *, seed: int | None = None) -> dict[str, Any]:
-    """Require one sample, explicit multiplicities and autosomal copy numbers."""
+    """Run baseline single-sample or conditional joint inference as requested."""
     profile = request["profile"]
+    samples = profile["sampleMetadata"]
+    configs = [clonality_config(sample) for sample in samples]
+    advanced = (
+        len(samples) > 1
+        or any(config.get("advanced") or config.get("inferMultiplicity")
+               or config.get("copyNumberStates") for config in configs)
+        or any(item["chromosome"].removeprefix("chr") in {"X", "Y"}
+               for item in profile["mutations"])
+    )
+    if advanced:
+        from app.services.joint_clonality import report
+        return report(request, settings.random_seed if seed is None else seed)["result"]
     if len(profile["sampleMetadata"]) != 1 or not profile["mutations"]:
         raise ValueError("Baseline requires one nonempty bulk sample")
     sample = profile["sampleMetadata"][0]
-    config = sample["metadata"].get("clonality", {})
-    if not isinstance(config, dict):
-        raise InputTypeError("Invalid clonality configuration")
+    config = configs[0]
     multiplicities = config.get("mutationMultiplicities", {})
     purity = sample["tumourPurity"]
     if purity is None or not isinstance(multiplicities, dict):
@@ -119,6 +130,22 @@ def infer(request: dict[str, Any], *, seed: int | None = None) -> dict[str, Any]
 
 def phylogeny(request: dict[str, Any]) -> dict[str, Any]:
     """Retain supplied edges, verify biological prevalence and report ambiguity."""
+    profile = request["profile"]
+    samples = profile["sampleMetadata"]
+    configs = [clonality_config(sample) for sample in samples]
+    advanced = (
+        len(samples) > 1
+        or any(config.get("advanced") or config.get("inferMultiplicity")
+               or config.get("copyNumberStates") for config in configs)
+        or any(item["chromosome"].removeprefix("chr") in {"X", "Y"}
+               for item in profile["mutations"])
+    )
+    if advanced:
+        from app.services.joint_clonality import report
+        expected = report(request, settings.random_seed)["result"]
+        if request["clonalResult"] != expected:
+            raise ValueError("Joint result differs from reproducible inference")
+        return expected
     result = deepcopy(request["clonalResult"])
     if result["analysisId"] != request["analysisId"]:
         raise ValueError("Analysis IDs differ")

@@ -1,3 +1,4 @@
+import TumorResearchPanel from './TumorResearchPanel';
 import { useEffect, useMemo, useState } from 'react';
 import { useOutletContext, useParams } from 'react-router-dom';
 import { Network, Search } from 'lucide-react';
@@ -37,7 +38,7 @@ export function PathwayResultView({ data, envelope }) {
         orientation: 'h',
         x: top15.map(p => p.disruptionScore ?? p.score ?? 0),
         y: top15.map(p => p.name || p.pathwayId),
-        marker: { color: '#284e3a' },
+        marker: { color: '#298ff0' },
       },
     ],
     [top15],
@@ -181,7 +182,7 @@ export function PathwayResultView({ data, envelope }) {
   );
 }
 
-export default function AnalysisPathwaysPage() {
+function CanonicalPage() {
   const { analysisId } = useParams();
   const { analysis } = useOutletContext() || {};
   const capQuery = useCapabilitiesQuery();
@@ -213,4 +214,10 @@ export default function AnalysisPathwaysPage() {
       {state.data && <PathwayResultView data={state.data} envelope={state.envelope} />}
     </ResultStateGate>
   );
+}
+
+export default function AnalysisPathwaysPage() {
+  const { analysis } = useOutletContext() || {};
+  const hasResearch = (analysis?.slots || analysis?.modules || []).some(slot => slot.moduleId === 'tumorResearch');
+  return hasResearch ? <TumorResearchPanel analysis={analysis} section="pathways" /> : <CanonicalPage />;
 }

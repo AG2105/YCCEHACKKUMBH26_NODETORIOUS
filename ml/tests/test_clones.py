@@ -4,13 +4,14 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+from sklearn.metrics import adjusted_rand_score
+
 from app.engines.clonal.ccf import estimate
 from app.engines.clonal.clustering import cluster
 from app.engines.clonal.tree_builder import reconstruct
 from app.schemas.mutation import Mutation
 from app.services.clonal_analysis import infer, phylogeny
 from app.services.contract_validation import validate
-from sklearn.metrics import adjusted_rand_score
 
 FIXTURES = Path(__file__).resolve().parents[2] / "contracts" / "fixtures"
 
@@ -57,6 +58,16 @@ def test_ccf_rejects_missing_and_impossible(change):
     ).model_copy(update=change)
     with pytest.raises(ValueError):
         estimate(row)
+
+
+def test_ccf_accepts_explicit_sex_chromosome_normal_copy_number():
+    row = Mutation(
+        sample_id="synthetic", chromosome="X", position=10, end_position=10,
+        reference_allele="C", alternate_allele="A", genome_build="GRCh38",
+        variant_allele_frequency=.2, tumor_purity=.8,
+        total_copy_number=2, mutation_multiplicity=1,
+    )
+    assert estimate(row, normal_copy_number=1) == pytest.approx(.45)
 
 
 def test_blinded_low_vaf_branch_and_contract():

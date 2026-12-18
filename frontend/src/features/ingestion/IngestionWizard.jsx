@@ -52,6 +52,12 @@ const configSchema = z.object({
   sequencingType: z.enum(['', 'WGS', 'WES', 'PANEL', 'RNA_SEQ', 'OTHER']),
   sampleType: z.enum(['', 'PRIMARY', 'METASTATIC', 'RELAPSE', 'NORMAL', 'OTHER']),
   cancerType: z.string().max(120, 'Maximum 120 characters'),
+  med03Provenance: z.string().max(500),
+  med03Annotation: z.string().max(500),
+  med03Somatic: z.boolean(),
+  med03Complete: z.boolean(),
+  med03Assay: z.string().max(80),
+  med03CallableGenes: z.string().max(8192),
 });
 
 export default function IngestionWizard({ researchCase, onPersisted }) {
@@ -96,6 +102,8 @@ export default function IngestionWizard({ researchCase, onPersisted }) {
       sequencingType: '',
       sampleType: '',
       cancerType: '',
+      med03Provenance: '', med03Annotation: '', med03Somatic: false,
+      med03Complete: false, med03Assay: '', med03CallableGenes: '',
     },
   });
 
@@ -291,7 +299,7 @@ export default function IngestionWizard({ researchCase, onPersisted }) {
           <div className="panel-title">
             <div>
               <h2>Step 1 — Select mutation file</h2>
-              <p>Accepted formats: MAF (.maf), VCF (.vcf), and gzipped VCF (.vcf.gz), up to 32 MiB.</p>
+              <p>Accepted formats: MAF (.maf), VCF (.vcf), and gzipped MAF or VCF (.maf.gz or .vcf.gz), up to 32 MiB.</p>
             </div>
             <FileUp size={20} />
           </div>
@@ -331,7 +339,7 @@ export default function IngestionWizard({ researchCase, onPersisted }) {
           <input
             ref={fileInputRef}
             type="file"
-            accept=".maf,.vcf,.vcf.gz,.gz"
+            accept=".maf,.maf.gz,.vcf,.vcf.gz"
             hidden
             onChange={e => handleSelectMutationFile(e.target.files[0])}
           />
@@ -564,6 +572,20 @@ export default function IngestionWizard({ researchCase, onPersisted }) {
                 placeholder={researchCase.cancerType || 'Leave blank if unspecified'}
                 {...register('cancerType', { onChange: invalidatePreviews })}
               />
+            </label>
+            <label>Somatic report source
+              <input {...register('med03Provenance', { onChange: invalidatePreviews })} placeholder="Dataset and release or report provenance" />
+            </label>
+            <label>Gene annotation source
+              <input {...register('med03Annotation', { onChange: invalidatePreviews })} />
+            </label>
+            <label><input type="checkbox" {...register('med03Somatic', { onChange: invalidatePreviews })} /> Verified somatic-only report</label>
+            <label><input type="checkbox" {...register('med03Complete', { onChange: invalidatePreviews })} /> Complete report for the declared assay</label>
+            <label>Verified assay identifier
+              <input {...register('med03Assay', { onChange: invalidatePreviews })} />
+            </label>
+            <label>Verified callable gene symbols for targeted sequencing
+              <textarea {...register('med03CallableGenes', { onChange: invalidatePreviews })} placeholder="Comma- or whitespace-separated HGNC symbols" />
             </label>
           </form>
 

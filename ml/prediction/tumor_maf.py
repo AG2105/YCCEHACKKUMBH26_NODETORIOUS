@@ -302,16 +302,7 @@ def _catalogue_id83(calls, fasta):
             start = call["pos"] - 1
             try:
                 if "-" in (ref, alt):
-                    # A MAF deletion starts at the first deleted base.
-                    # A MAF insertion starts at the flanking base on its left.
-                    start -= int(alt == "-")
-                    if start < 0 or (ref == "-" and start + 1 >= len(seq)):
-                        raise ValueError("missing indel anchor")
-                    anchor = seq[start : start + 1]
-                    ref, alt = (
-                        anchor + ref.replace("-", ""),
-                        anchor + alt.replace("-", ""),
-                    )
+                    start, ref, alt = anchor_maf_indel(seq, start, ref, alt)
                 counts[indel.channel(seq, start, ref, alt)] += 1
             except ValueError as exc:
                 rejected.append(asdict(_rejection(call, str(exc))))
@@ -319,6 +310,15 @@ def _catalogue_id83(calls, fasta):
         "ok",
         data={"counts": counts, "accepted": sum(counts.values()), "rejected": rejected},
     )
+
+
+def anchor_maf_indel(sequence, start, ref, alt):
+    """Convert native MAF flanking/inclusive coordinates to a VCF anchor."""
+    start -= int(alt == "-")
+    if start < 0 or (ref == "-" and start + 1 >= len(sequence)):
+        raise ValueError("missing indel anchor")
+    anchor = sequence[start : start + 1]
+    return start, anchor + ref.replace("-", ""), anchor + alt.replace("-", "")
 
 
 def _activities(spectrum, build, metadata, options, *, is_id=False):
@@ -373,7 +373,9 @@ def _gene_evidence(calls, approved):
             seen.add(identity)
             evidence.append(
                 network.MutationEvidence(
-                    f"row-{call['row']}", gene, call["classification"]
+                    call.get("sourceMutationId") or f"row-{call['row']}",
+                    gene,
+                    call["classification"],
                 )
             )
     return tuple(evidence), dict(sorted(unresolved.items()))
@@ -413,7 +415,7 @@ def _ora(context, universe):
     return StageResult("ok", data=result)
 
 
-def _network(context, universe, enabled):
+def _network(context, universe, enabled, *, display=False):
     if not enabled:
         return StageResult("disabled", ("explicit_network_opt_in_required",))
     evidence, unresolved, ref, reasons = context
@@ -437,10 +439,28 @@ def _network(context, universe, enabled):
             {r.gene for r in evidence}.intersection(graph.genes)
         ),
     }
+    if display:
+        shown = set(result["propagatedScores"]) | {row.gene for row in evidence}
+        direct = {row.gene for row in evidence}
+        adjacency = graph.adjacency().tocoo()
+        result["displayGraph"] = {
+            "nodes": [{"id": gene, "direct": gene in direct} for gene in sorted(shown)],
+            "edges": [
+                {
+                    "source": graph.genes[i],
+                    "target": graph.genes[j],
+                    "weight": float(weight),
+                }
+                for i, j, weight in zip(
+                    adjacency.row, adjacency.col, adjacency.data, strict=True
+                )
+                if i < j and graph.genes[i] in shown and graph.genes[j] in shown
+            ],
+        }
     return StageResult("experimental", ("limited_panel_graph",), result)
 
 
-def _prediction(input_file, build, metadata, rejected, row_count):
+def _prediction(input_file, build, metadata, rejected, row_count, *, infer=None):
     reasons = []
     if build != maf_inference.BUILD:
         reasons.append("unsupported_build")
@@ -465,21 +485,26 @@ def _prediction(input_file, build, metadata, rejected, row_count):
     if reasons:
         return StageResult("prediction_unavailable", tuple(reasons), identity)
     try:
-        score = maf_inference.infer_maf(
-            input_file,
-            evidence=maf_inference.SampleEvidence(
-                metadata.sample_id,
-                metadata.assay,
-                build,
-                metadata.tumor_origin,
-                metadata.specimen_type,
-                metadata.report_complete,
-                metadata.somatic_only,
-                metadata.callable_genes,
-                metadata.annotation_source,
-                metadata.provenance,
-            ),
-            sample_id=metadata.sample_id if row_count else None,
+        evidence = maf_inference.SampleEvidence(
+            metadata.sample_id,
+            metadata.assay,
+            build,
+            metadata.tumor_origin,
+            metadata.specimen_type,
+            metadata.report_complete,
+            metadata.somatic_only,
+            metadata.callable_genes,
+            metadata.annotation_source,
+            metadata.provenance,
+        )
+        score = (
+            infer(evidence)
+            if infer is not None
+            else maf_inference.infer_maf(
+                input_file,
+                evidence=evidence,
+                sample_id=metadata.sample_id if row_count else None,
+            )
         )
     except maf_inference.Incompatibility as exc:
         return StageResult(
@@ -540,6 +565,21 @@ def _run(input_file, reference_assembly, metadata, options, perform: Callable):
         )
     except (OSError, EOFError, UnicodeError, csv.Error) as exc:
         raise InputIncompatibility("input_unreadable", "Could not read MAF") from exc
+    return analyze_calls(
+        calls,
+        rows,
+        build,
+        metadata,
+        options,
+        perform,
+        lambda rejected: _prediction(path, build, metadata, rejected, rows),
+    )
+
+
+def analyze_calls(
+    calls, rows, build, metadata, options, perform, predict, *, display_network=False
+):
+    """Run the same stages on either parsed MAF calls or canonical stored variants."""
     sbs, accepted, non_sbs, rejected = perform(
         "sbs96_spectrum", lambda: _sbs(calls, build, options)
     )
@@ -558,11 +598,12 @@ def _run(input_file, reference_assembly, metadata, options, perform: Callable):
         universe = ()
     ora = perform("reactome_enrichment", lambda: _ora(genes, universe))
     string = perform(
-        "string_influence", lambda: _network(genes, universe, options.enable_network)
+        "string_influence",
+        lambda: _network(
+            genes, universe, options.enable_network, display=display_network
+        ),
     )
-    prediction = perform(
-        "subtype_prediction", lambda: _prediction(path, build, metadata, rejected, rows)
-    )
+    prediction = perform("subtype_prediction", lambda: predict(rejected))
     return TumorAnalysis(
         metadata.sample_id,
         build,

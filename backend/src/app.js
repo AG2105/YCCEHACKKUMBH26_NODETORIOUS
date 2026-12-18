@@ -18,6 +18,7 @@ import helmet from 'helmet';
 import mongoose from 'mongoose';
 import errorHandler from './middleware/errorHandler.js';
 import { createAuthRouter } from './modules/auth/auth.routes.js';
+import { createAssistantRouter } from './modules/assistant/index.js';
 import { requireAuth } from './modules/auth/auth.middleware.js';
 import { createEvidenceRouter } from './modules/evidence/evidence.routes.js';
 import { requestContext } from './middleware/requestContext.js';
@@ -68,6 +69,7 @@ export function createApp({ auth = {}, databaseState = () => mongoose.connection
     sendSuccess(req, res, result, result.status === 'unavailable' ? 503 : 200);
   });
   app.use('/api/v1/ingestion', ingestionRoutes(ingestion));
+  app.use('/api/v1/assistant', createAssistantRouter({ persistence: persistence.models ?? persistenceModels() }));
   app.use('/api/v1', persistenceRoutes(persistence));
   app.use('/api/v1', enrichmentRoutes(persistence.models??persistenceModels()));
   app.use('/api/v1', analysisRoutes({...analysis,persistence:persistence.models}));

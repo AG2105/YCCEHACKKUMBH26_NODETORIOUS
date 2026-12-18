@@ -48,15 +48,30 @@ export function createClinicalPipeline(models, { annotate = annotateMutationProf
           genomeBuild: original.genomeBuild,
         });
       }
-      // The direct lookup endpoint accepts 50 mutations; larger profiles are chunked.
+      // Run 50-mutation CIViC lookup chunks with bounded concurrency while preserving mutation order.
+      const svc = await service();
+      const chunks = [];
       for (let offset = 0; offset < projected.length; offset += 50) {
-        abort(signal);
-        const response = await (await service()).lookup({
-          sampleId: sample.sampleId,
-          cancerType: disease || sample.cancerType ? { name: disease || sample.cancerType } : null,
-          mutations: projected.slice(offset, offset + 50),
-        },{signal});
-        for (const result of response.results) {
+        chunks.push(projected.slice(offset, offset + 50));
+      }
+      const chunkResults = new Array(chunks.length);
+      let chunkIdx = 0;
+      await Promise.all(
+        Array.from({ length: Math.min(2, chunks.length) }, async () => {
+          while (chunkIdx < chunks.length) {
+            abort(signal);
+            const i = chunkIdx++;
+            const response = await svc.lookup({
+              sampleId: sample.sampleId,
+              cancerType: disease || sample.cancerType ? { name: disease || sample.cancerType } : null,
+              mutations: chunks[i],
+            }, { signal });
+            chunkResults[i] = response.results;
+          }
+        })
+      );
+      for (const batchResults of chunkResults) {
+        for (const result of batchResults ?? []) {
           const enrichment = byId.get(result.mutationId);
           if (result.status === 'insufficient_annotation' && enrichment?.annotationSource && enrichment.annotationSource !== 'fallback_input') {
             result.warnings.push(`Ensembl annotated this variant as ${enrichment.consequence ?? 'a variant without a protein change'}. No protein change was returned. Check the file coordinates and genome build; noncoding variants cannot be matched by this protein-based lookup.`);

@@ -9,7 +9,7 @@ const unzip = promisify(gunzip);
 export async function readInput(input, options = {}) {
   const limits = { ...ingestionLimits(), ...options.limits };
   const name = input.name ?? input.path ?? '';
-  requireValue(/\.(maf|vcf|vcf\.gz|csv|tsv)$/i.test(name), 'Supported extensions: .maf, .vcf, .vcf.gz, .csv, .tsv');
+  requireValue(/\.(maf(?:\.gz)?|vcf|vcf\.gz|csv|tsv)$/i.test(name), 'Supported extensions: .maf, .maf.gz, .vcf, .vcf.gz, .csv, .tsv');
   if (input.path) requireValue((await stat(input.path)).size <= limits.fileBytes, 'File size limit exceeded');
   const bytes = input.buffer ?? await readFile(input.path);
   requireValue(bytes.length <= limits.fileBytes, 'File size limit exceeded');
@@ -24,8 +24,8 @@ export async function readInput(input, options = {}) {
   const lines = text.split(/\r?\n/);
   requireValue(lines.every(line=>line.length<=65536),'Line exceeds 64 KiB text limit');
   const header = lines.find(line => line.trim() && !line.startsWith('#')) ?? '';
-  const format = /^##fileformat=VCFv4\./m.test(text) && /^#CHROM\t/m.test(text) ? 'VCF' : header.split('\t').includes('Start_Position') && header.split('\t').includes('Reference_Allele') ? 'MAF' : /^sample_id[,\t]/.test(header) ? (header.includes('\t') ? 'TSV' : 'CSV') : null;
+  const format = /^##fileformat=VCFv4\./m.test(text) && /^#CHROM\t/m.test(text) ? 'VCF' : /^Start_[Pp]osition$/m.test(header.split('\t').join('\n')) && header.split('\t').includes('Reference_Allele') ? 'MAF' : /^sample_id[,\t]/.test(header) ? (header.includes('\t') ? 'TSV' : 'CSV') : null;
   requireValue(format, 'Unrecognized genomic file content or missing required header');
-  requireValue(format === 'VCF' ? /\.vcf(?:\.gz)?$/i.test(name) : format === 'MAF' ? /\.maf$/i.test(name) : /\.(csv|tsv)$/i.test(name), 'Extension does not match detected content');
+  requireValue(format === 'VCF' ? /\.vcf(?:\.gz)?$/i.test(name) : format === 'MAF' ? /\.maf(?:\.gz)?$/i.test(name) : /\.(csv|tsv)$/i.test(name), 'Extension does not match detected content');
   return { text, lines, format, hash, limits, fileId: `file:${hash}` };
 }

@@ -12,8 +12,8 @@ export default function UploadProfilePanel({ onUpload, busy = false, uploading =
 
   function select(f) {
     if (!f) return;
-    if (!/\.(maf|vcf|vcf\.gz)$/i.test(f.name)) {
-      setError('Choose a .maf, .vcf or .vcf.gz mutation file.');
+    if (!/\.(maf(?:\.gz)?|vcf|vcf\.gz)$/i.test(f.name)) {
+      setError('Choose a .maf, .maf.gz, .vcf or .vcf.gz mutation file.');
       return;
     }
     if (f.size > 32 * 1024 * 1024) {

@@ -46,4 +46,69 @@ describe('canonical Param HTTP client', () => {
       profile,configuration:{mutationMultiplicity:1},
     })).ready).toBe(true);
   });
+  it('requires complete per-locus observations and a focus sample for joint readiness', async () => {
+    const profile=structuredClone(fixture('ProfileAnalysisRequest').profile);
+    const first=profile.sampleMetadata[0],mutation=profile.mutations[0];
+    first.tumourPurity=.8;
+    mutation.totalReadDepth=100;
+    mutation.alternateReadCount=20;
+    mutation.totalCopyNumber=2;
+    const second=structuredClone(first);
+    second.sampleId='sample-relapse';
+    second.tumourPurity=.7;
+    const secondMutation=structuredClone(mutation);
+    secondMutation.sampleId=second.sampleId;
+    secondMutation.mutationId=`${mutation.mutationId}-relapse`;
+    profile.sampleMetadata.push(second);
+    profile.mutations.push(secondMutation);
+    const registry=registerClonalAdapters(new ModuleRegistry(),{client:{
+      health:async()=>{},
+    }});
+    const entry=registry.get('clonalEvolution');
+    const configuration={inferMultiplicity:true,focusSampleId:first.sampleId};
+    expect((await entry.readiness({profile,configuration})).ready).toBe(true);
+    profile.mutations.pop();
+    expect((await entry.readiness({profile,configuration})).ready).toBe(false);
+    expect((await entry.readiness({profile,configuration:{inferMultiplicity:true}})).ready).toBe(false);
+  });
+  it('passes advanced clonality settings to the canonical Python request', async () => {
+    const request=fixture('ProfileAnalysisRequest'),profile=structuredClone(request.profile);
+    const sample=profile.sampleMetadata[0],mutation=profile.mutations[0];
+    sample.tumourPurity=.8;
+    mutation.chromosome='X';
+    mutation.totalReadDepth=100;
+    mutation.alternateReadCount=20;
+    mutation.totalCopyNumber=2;
+    const result=fixture('ClonalResult'),calls=[];
+    const registry=registerClonalAdapters(new ModuleRegistry(),{client:{
+      health:async()=>{},
+      call:async(route,body)=>{calls.push({route,body});return result;},
+    }});
+    const context={
+      profile,analysisId:request.analysisId,moduleId:'clonalEvolution',
+      dependencyArtifacts:{},
+      configuration:{
+        inferMultiplicity:true,
+        focusSampleId:sample.sampleId,
+        normalCopyNumbersBySample:{[sample.sampleId]:{X:1}},
+        normalCopyNumbersByMutation:{[sample.sampleId]:{[mutation.mutationId]:0}},
+        copyNumberStates:{[mutation.mutationId]:[
+          {fraction:1,totalCopyNumber:2,mutationMultiplicity:1},
+        ]},
+      },
+    };
+    expect((await registry.get('clonalEvolution').readiness({
+      profile,configuration:context.configuration,
+    })).ready).toBe(true);
+    await registry.get('clonalEvolution').handler(context);
+    const forwarded=calls[0].body.profile.sampleMetadata[0].metadata.clonality;
+    expect(calls[0].route).toBe('clonality');
+    expect(forwarded.inferMultiplicity).toBe(true);
+    expect(forwarded.focusSampleId).toBe(sample.sampleId);
+    expect(forwarded.normalCopyNumbers).toEqual({X:1});
+    expect(forwarded.normalCopyNumbersByMutation).toEqual({[mutation.mutationId]:0});
+    expect(forwarded.copyNumberStates[mutation.mutationId]).toEqual([
+      {fraction:1,totalCopyNumber:2,mutationMultiplicity:1},
+    ]);
+  });
 });

@@ -7,7 +7,7 @@ test('PubMed search shows abstracts and retains saved results after a failed ref
   await page.addInitScript(() => sessionStorage.setItem('helix.session', 'synthetic-token'));
   await page.route('**/api/v1/**', async route => {
     const path = new URL(route.request().url()).pathname.replace('/api/v1', '');
-    let data = null, status = 200;
+    let data, status = 200;
     if (path === '/auth/me') data = { user: { id: 'synthetic-user', name: 'Researcher', email: 'synthetic@example.org', role: 'doctor' } };
     else if (path.endsWith('/literature')) {
       if (route.request().method() === 'POST') {

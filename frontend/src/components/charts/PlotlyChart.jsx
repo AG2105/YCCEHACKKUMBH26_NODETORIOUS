@@ -11,7 +11,7 @@ export default function PlotlyChart({ data, layout = {}, config = {}, style = { 
         autosize: true,
         paper_bgcolor: 'transparent',
         plot_bgcolor: 'transparent',
-        font: { family: 'DM Sans, sans-serif', color: '#263c2e', size: 11 },
+        font: { family: "'Helvetica Neue', Arial, sans-serif", color: '#21334b', size: 11 },
         margin: { t: 28, r: 18, b: 48, l: 56 },
         ...layout,
       }}

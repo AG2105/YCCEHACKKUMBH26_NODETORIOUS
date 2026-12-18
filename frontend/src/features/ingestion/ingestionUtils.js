@@ -2,8 +2,8 @@ export const MAX_UPLOAD_BYTES = 32 * 1024 * 1024; // 32 MiB (backend INGESTION_M
 
 export async function validateMutationFile(file) {
   if (!file) return 'Select a mutation file.';
-  if (!/\.(maf|vcf|vcf\.gz)$/i.test(file.name)) {
-    return 'Unsupported file extension. Choose a .maf, .vcf, or .vcf.gz mutation file.';
+  if (!/\.(maf(?:\.gz)?|vcf|vcf\.gz)$/i.test(file.name)) {
+    return 'Unsupported file extension. Choose a .maf, .maf.gz, .vcf, or .vcf.gz mutation file.';
   }
   if (file.size === 0) {
     return 'The selected file is empty (0 bytes).';
@@ -22,7 +22,7 @@ export async function validateMutationFile(file) {
     return 'File ends with .gz but does not have valid gzip magic bytes.';
   }
   if (!endsWithGz && isGzip) {
-    return 'File contains gzip binary data; rename with .vcf.gz or provide uncompressed text.';
+    return 'File contains gzip binary data; use .maf.gz or .vcf.gz or provide uncompressed text.';
   }
 
   if (!endsWithGz) {
@@ -33,7 +33,7 @@ export async function validateMutationFile(file) {
     if (/\.maf$/i.test(file.name)) {
       const headerLine = text.split(/\r?\n/).find(line => line.trim() && !line.startsWith('#')) || '';
       const cols = headerLine.split('\t');
-      if (!cols.includes('Start_Position') || !cols.includes('Reference_Allele')) {
+      if (!cols.some(column => /^Start_[Pp]osition$/.test(column)) || !cols.includes('Reference_Allele')) {
         return 'MAF file header must include tab-separated Start_Position and Reference_Allele columns.';
       }
     }
@@ -104,6 +104,18 @@ export function buildIngestionOptions({ caseId, selectedSample, configValues, mu
         mutationMultiplicities: validMults,
       },
     };
+  }
+  if (configValues.med03Provenance?.trim()) {
+    const callableGenes = [...new Set((configValues.med03CallableGenes || '').split(/[\s,]+/).filter(Boolean))];
+    metadata.metadata = { ...metadata.metadata, med03: {
+      provenance: configValues.med03Provenance.trim(),
+      somaticOnly: configValues.med03Somatic === true,
+      reportComplete: configValues.med03Complete === true,
+      annotationSource: configValues.med03Annotation?.trim() || null,
+      assay: configValues.med03Assay?.trim() || null,
+      callableGenes,
+      ...(callableGenes.length ? { pathwayUniverse: callableGenes } : {}),
+    } };
   }
 
   const options = {};

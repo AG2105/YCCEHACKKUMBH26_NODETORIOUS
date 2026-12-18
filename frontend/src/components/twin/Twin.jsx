@@ -124,7 +124,7 @@ function Dashboard({data,demo,analysisId,status}){
   const step=dir=>stopAt(dir>0?Math.min(end,model.times.find(t=>t>day)??end):model.times.findLast(t=>t<day)??0)
   const options=Object.keys(scenarios)
   return <main className="tt" ref={root}>
-    <header className="tt-row"><Dna size={30} color="#284e3a"/><div className="tt-grow">
+    <header className="tt-row"><Dna size={30} color="#298ff0"/><div className="tt-grow">
       <small>{demo?'SYNTHETIC DEMO':'LIVE ANALYSIS'} · {data.sample} · {status||'Ready'}</small>
       <h1>Interactive Tumor Digital Twin</h1></div>
       <select aria-label="Scenario" value={name} onChange={e=>change(e.target.value)}>{options.map(n=><option key={n}>{n}</option>)}</select>

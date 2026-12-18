@@ -540,11 +540,19 @@ def infer_maf(
     reference_bases: Callable[[str, int, int], str] | None = None,
 ) -> InferenceResult:
     """Score one complete same-assay report with caller-provided evidence."""
-    artifact, approved, aliases = _resources()
-    _validate_evidence(evidence, artifact["featureSpec"]["genes"])
     if sample_id is not None and sample_id != evidence.sample_id:
         raise Incompatibility("sample_mismatch", "Selected sample must match evidence")
-    rows = _maf_rows(Path(path), sample_id)
+    return infer_annotated_rows(
+        _maf_rows(Path(path), sample_id),
+        evidence=evidence,
+        reference_bases=reference_bases,
+    )
+
+
+def infer_annotated_rows(rows, *, evidence, reference_bases=None):
+    """Score canonical rows projected to MAF fields through the same scientific gate."""
+    artifact, approved, aliases = _resources()
+    _validate_evidence(evidence, artifact["featureSpec"]["genes"])
     counts = _collect(
         _bind_rows(rows, evidence.sample_id),
         artifact,

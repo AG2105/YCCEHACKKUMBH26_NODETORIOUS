@@ -7,11 +7,11 @@ import { sendSuccess } from '../../utils/responses.js';
 
 export function literatureRoutes(service, { literature = createLiteratureService() } = {}) {
   const router = Router();
-  const saved = service.models.AnalysisRun.db.collection('analysis_literature_reports');
+  const saved = () => service.models.AnalysisRun.db.collection('analysis_literature_reports');
   const pending = new Set();
   router.get('/analyses/:analysisId/literature', async (req, res) => {
     await service.get(req.params.analysisId);
-    const report = await saved.findOne({ _id: req.params.analysisId });
+    const report = await saved().findOne({ _id: req.params.analysisId });
     assertInput(report, 'No saved PubMed search. Search PubMed to retrieve additional research.', 404, 'NOT_FOUND');
     sendSuccess(req, res, report.report);
   });
@@ -33,7 +33,7 @@ export function literatureRoutes(service, { literature = createLiteratureService
       const report = await literature.lookup(profile, { ...clinical, cancerType: record?.cancerType || clinical?.cancerType || null }, { signal: controller.signal });
       controller.signal.throwIfAborted();
       if (!['unavailable', 'not_searchable'].includes(report.status)) {
-        await saved.replaceOne({ _id: run.analysisId }, { _id: run.analysisId, report }, { upsert: true });
+        await saved().replaceOne({ _id: run.analysisId }, { _id: run.analysisId, report }, { upsert: true });
       }
       sendSuccess(req, res, report);
     } finally { pending.delete(run.analysisId); res.off('close', close); }

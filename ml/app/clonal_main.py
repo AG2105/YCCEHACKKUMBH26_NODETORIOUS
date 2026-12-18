@@ -73,6 +73,15 @@ def reconstruct(payload: Annotated[dict[str, Any], Body()]):
     return execute(payload, "ClonalRequest", "ClonalResult", phylogeny)
 
 
+@app.post("/clonality/joint-report")
+def joint_report(payload: Annotated[dict[str, Any], Body()]):
+    from app.services.joint_clonality import report
+    validate("ProfileAnalysisRequest", payload)
+    output = report(payload)
+    validate("ClonalResult", output["result"])
+    return output
+
+
 @app.post("/resistance/forecast")
 def forecast(payload: Annotated[dict[str, Any], Body()]):
     return execute(payload, "ResistanceRequest", "ResistanceResult", resistance)

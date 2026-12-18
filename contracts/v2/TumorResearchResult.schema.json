@@ -1,0 +1,243 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "TumorResearchResult.schema.json",
+  "title": "TumorResearchResult",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "analysisId",
+    "module",
+    "moduleVersion",
+    "status",
+    "data",
+    "warnings",
+    "errors",
+    "startedAt",
+    "completedAt",
+    "durationMs",
+    "provenance"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "const": "2.0.0"
+    },
+    "analysisId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "module": {
+      "const": "tumorResearch"
+    },
+    "moduleVersion": {
+      "const": "tumor-research-2"
+    },
+    "status": {
+      "const": "COMPLETED"
+    },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "analysisId",
+        "profileId",
+        "sampleId",
+        "genomeBuild",
+        "researchOnly",
+        "input",
+        "stageMs",
+        "stages"
+      ],
+      "properties": {
+        "analysisId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "profileId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sampleId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "genomeBuild": {
+          "enum": [
+            "GRCh37",
+            "GRCh38"
+          ]
+        },
+        "researchOnly": {
+          "const": true
+        },
+        "input": {
+          "type": "object"
+        },
+        "stageMs": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "stages": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "sbs96_spectrum",
+            "id83_spectrum",
+            "sbs96_activities",
+            "id83_activities",
+            "reactome_enrichment",
+            "string_influence",
+            "prediction"
+          ],
+          "properties": {
+            "sbs96_spectrum": {
+              "$ref": "#/$defs/stage"
+            },
+            "id83_spectrum": {
+              "$ref": "#/$defs/stage"
+            },
+            "sbs96_activities": {
+              "$ref": "#/$defs/stage"
+            },
+            "id83_activities": {
+              "$ref": "#/$defs/stage"
+            },
+            "reactome_enrichment": {
+              "$ref": "#/$defs/stage"
+            },
+            "string_influence": {
+              "$ref": "#/$defs/stage"
+            },
+            "prediction": {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/stage"
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "status": {
+                        "const": "completed"
+                      }
+                    },
+                    "type": "object"
+                  },
+                  "then": {
+                    "properties": {
+                      "data": {
+                        "type": "object",
+                        "required": [
+                          "model_version",
+                          "artifact_sha256",
+                          "basal_probability",
+                          "predicted_class",
+                          "explanation"
+                        ],
+                        "properties": {
+                          "model_version": {
+                            "const": "0.2.0-research"
+                          },
+                          "basal_probability": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1
+                          },
+                          "predicted_class": {
+                            "enum": [
+                              "Basal",
+                              "Other"
+                            ]
+                          },
+                          "explanation": {
+                            "type": "object"
+                          },
+                          "artifact_sha256": {
+                            "type": "string",
+                            "pattern": "^[a-f0-9]{64}$"
+                          }
+                        }
+                      }
+                    },
+                    "type": "object"
+                  },
+                  "else": {
+                    "properties": {
+                      "data": {
+                        "type": "null"
+                      }
+                    },
+                    "type": "object"
+                  }
+                }
+              ],
+              "type": "object"
+            }
+          }
+        }
+      }
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "errors": {
+      "type": "array",
+      "maxItems": 0
+    },
+    "startedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "completedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "durationMs": {
+      "type": "number",
+      "minimum": 0
+    },
+    "provenance": {
+      "type": "object"
+    }
+  },
+  "$defs": {
+    "stage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "reasons",
+        "data"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "completed",
+            "unavailable",
+            "prediction_unavailable",
+            "skipped",
+            "failed"
+          ]
+        },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "data": {
+          "type": [
+            "object",
+            "null"
+          ]
+        }
+      }
+    }
+  }
+}

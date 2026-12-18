@@ -1,17 +1,14 @@
-import { useEffect, useMemo } from 'react';
-import { Link, useOutletContext, useParams } from 'react-router-dom';
+import TumorResearchPanel from './TumorResearchPanel';
+import { useMemo } from 'react';
+import { Link, useOutletContext } from 'react-router-dom';
 import { Activity, ArrowRight, Sliders } from 'lucide-react';
 import { Badge, Empty } from '../../components/ui';
 import LazyPlotlyChart from '../../components/charts/LazyPlotlyChart';
 import {
   ProvenancePanel,
   ResultHeader,
-  ResultStateGate,
   UncertaintyNotice,
 } from '../../components/science/ScientificPrimitives';
-import { resolveModuleResultState } from '../../features/science/resultResolver';
-import { resolveModuleCapability } from '../../features/capabilities/capabilityRegistry';
-import { useAnalysisModuleResultQuery, useCapabilitiesQuery } from '../../lib/query/hooks';
 
 export function PredictionResultView({ data, envelope, analysisId }) {
   const probs = useMemo(() => data?.classProbabilities || [], [data]);
@@ -30,7 +27,7 @@ export function PredictionResultView({ data, envelope, analysisId }) {
         type: 'bar',
         x: probs.map(p => p.classId),
         y: probs.map(p => p.probability),
-        marker: { color: probs.map(p => (p.classId === predictedClass ? '#284e3a' : '#8da397')) },
+        marker: { color: probs.map(p => (p.classId === predictedClass ? '#298ff0' : '#a9c1da')) },
       },
     ],
     [probs, predictedClass],
@@ -43,7 +40,7 @@ export function PredictionResultView({ data, envelope, analysisId }) {
         orientation: 'h',
         x: topContribs.map(c => c.value),
         y: topContribs.map(c => c.featureId),
-        marker: { color: topContribs.map(c => (c.value >= 0 ? '#284e3a' : '#b45309')) },
+        marker: { color: topContribs.map(c => (c.value >= 0 ? '#298ff0' : '#b45309')) },
       },
     ],
     [topContribs],
@@ -189,28 +186,6 @@ export function PredictionResultView({ data, envelope, analysisId }) {
 }
 
 export default function AnalysisPredictionsPage() {
-  const { analysisId } = useParams();
   const { analysis } = useOutletContext() || {};
-  const capQuery = useCapabilitiesQuery();
-  const capability = resolveModuleCapability('predictions', {
-    capabilities: capQuery.data,
-    isError: capQuery.isError,
-    isLoading: capQuery.isLoading,
-  });
-
-  const slots = analysis?.slots || analysis?.modules || [];
-  const slot = slots.find(s => s.moduleId === 'prediction');
-  const shouldFetch = capability.state === 'available' && slot?.status === 'COMPLETED';
-  const resultQuery = useAnalysisModuleResultQuery(analysisId, 'prediction', { enabled: shouldFetch });
-  const state = resolveModuleResultState({ moduleId: 'prediction', analysis, capability, resultQuery });
-
-  useEffect(() => {
-    document.title = 'Predictive ML · Helix';
-  }, []);
-
-  return (
-    <ResultStateGate title="Predictive ML" state={state} analysisId={analysisId}>
-      <PredictionResultView data={state.data} envelope={state.envelope} analysisId={analysisId} />
-    </ResultStateGate>
-  );
+  return <TumorResearchPanel analysis={analysis} section="prediction" />;
 }

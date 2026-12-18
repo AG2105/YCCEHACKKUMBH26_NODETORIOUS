@@ -6,7 +6,7 @@ import { snapshotSchema } from './evidence.schema.js';
 
 export class EvidenceRepository {
   constructor({ client = new CivicClient(), snapshot = null,
-    offline = process.env.CIVIC_OFFLINE === 'true', ttlMs = 3600000, maxEntries = 100 } = {}) {
+    offline = process.env.CIVIC_OFFLINE === 'true', ttlMs = 3600000, maxEntries = 1000 } = {}) {
     Object.assign(this, { client, offline, ttlMs, maxEntries });
     this.snapshot = snapshot ? snapshotSchema.parse(snapshot) : null;
     this.cache = new Map();
@@ -44,34 +44,52 @@ export class EvidenceRepository {
   }
 
   async resolve(mutation,{signal}={}) {
+    signal?.throwIfAborted();
     if (this.offline) return this.snapshotResult(mutation, 'snapshot');
     const key = JSON.stringify([mutation.gene, mutation.civicVariantId ?? null,
       mutation.civicVariantId ? null : normalizeVariantName(mutation.proteinChange)]);
     const cached = this.cache.get(key);
     if (cached && cached.expires > Date.now()) return { ...cached.result, mode: 'memory_cache' };
     if (cached) this.cache.delete(key);
-    if (!signal && this.pending.has(key)) return this.pending.get(key);
-    const pending = (async () => {
-      try {
-        const result = await this.live(mutation,{signal});
-        if (result.kind === 'resolved') {
-          if (this.cache.size >= this.maxEntries) this.cache.delete(this.cache.keys().next().value);
-          this.cache.set(key, { result, expires: Date.now() + this.ttlMs });
+
+    let pending = this.pending.get(key);
+    if (!pending) {
+      pending = (async () => {
+        try {
+          const result = await this.live(mutation, {});
+          if (result.kind === 'resolved') {
+            if (this.cache.size >= this.maxEntries) this.cache.delete(this.cache.keys().next().value);
+            this.cache.set(key, { result, expires: Date.now() + this.ttlMs });
+          }
+          return result;
+        } catch (error) {
+          if (!(error instanceof CivicError)) throw error;
+          const fallback = this.snapshotResult(mutation, 'snapshot_fallback');
+          if (fallback.kind === 'resolved') return { ...fallback, warning: error.code };
+          // A missing snapshot entry must never hide an upstream failure.
+          throw error;
+        } finally {
+          this.pending.delete(key);
         }
-        return result;
-      } catch (error) {
-        signal?.throwIfAborted();
-        if (!(error instanceof CivicError)) throw error;
-        const fallback = this.snapshotResult(mutation, 'snapshot_fallback');
-        if (fallback.kind === 'resolved') return { ...fallback, warning: error.code };
-        // A missing snapshot entry must never hide an upstream failure.
-        throw error;
-      } finally {
-        if(!signal)this.pending.delete(key);
-      }
-    })();
-    if(!signal)this.pending.set(key, pending);
-    return pending;
+      })();
+      this.pending.set(key, pending);
+    }
+
+    if (!signal) return pending;
+    return new Promise((resolve, reject) => {
+      const onAbort = () => reject(signal.reason instanceof Error ? signal.reason : new globalThis.DOMException('Aborted', 'AbortError'));
+      signal.addEventListener('abort', onAbort, { once: true });
+      pending.then(
+        (val) => {
+          signal.removeEventListener('abort', onAbort);
+          resolve(val);
+        },
+        (err) => {
+          signal.removeEventListener('abort', onAbort);
+          reject(err);
+        }
+      );
+    });
   }
 
   exportSnapshot() {
