@@ -63,6 +63,27 @@ describe('stored mutation → annotation → clinical evidence pipeline', () => 
     const response = await request(app).get(`/api/v1/analyses/${run.analysisId}/clinical-evidence`);
     expect(response.status).toBe(200);expect(response.body.data.profileId).toBe(h.profileId);
   });
+  it('exports saved literature summaries, mutations, and curated evidence in JSON and PDF', async () => {
+    const s = services(), h = await upload(s.pipeline);
+    const models = analysisModels(db.connection); await initializeAnalyses(models);
+    const service = analysisService(db.models, { models, registry: createProductionRegistry(db.models, { pipeline: s.pipeline }) });
+    const run = await service.create(h.profileId, { modules: ['clinicalEvidence'] });
+    await new AnalysisWorker(service).drain();
+    await db.connection.collection('analysis_literature_reports').insertOne({ _id: run.analysisId, report: {
+      status: 'complete', results: [{ gene: 'BRAF', cancerType: 'melanoma', papers: [{ pmid: '123', title: 'Synthetic study', url: 'https://pubmed.ncbi.nlm.nih.gov/123/', abstract: [{ label: 'RESULTS', text: 'A synthetic association was observed.' }] }] }],
+    } });
+    const app = createApp({ persistence: { models: db.models }, analysis: { service, models } });
+    const response = await request(app).get(`/api/v1/analyses/${run.analysisId}/report`);
+    expect(response.status, JSON.stringify(response.body)).toBe(200);
+    expect(response.body.data.mutations.items).toHaveLength(1);
+    expect(response.body.data.clinicalReport.results[0].status).toBe('matched');
+    expect(response.body.data.literature.results[0].papers[0].summary.claims[0].citationIds).toHaveLength(1);
+    const pdf = await request(app).get(`/api/v1/analyses/${run.analysisId}/report/pdf`);
+    expect(pdf.status).toBe(200); expect(pdf.headers['content-type']).toContain('application/pdf');
+    expect(pdf.body.toString()).toContain('/Subtype /Link');
+    expect(pdf.body.toString()).toContain('Synthetic study');
+    expect(pdf.body.toString()).toContain('Curated clinical evidence');
+  });
   it('reports annotation failure without inventing a protein change', async () => {
     const s = services({ missing: true }), h = await upload(s.pipeline);
     const result = await s.pipeline.lookupProfile(h.profileId);

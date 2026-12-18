@@ -51,3 +51,8 @@
 .pubmed-group { margin-top: 24px; padding-top: 16px; border-top: 1px solid #dce7f2; }
 .pubmed-group .evidence-card { margin-top: 12px; }
 .pubmed-group details { margin-top: 12px; overflow-wrap: anywhere; }
+
+.literature-summary { margin: 18px 0; padding: 18px; border: 1px solid #dbe8f7; border-radius: 12px; background: #f7faff; }
+.supporting-passages blockquote { margin: 14px 0; padding: 12px 16px; border-left: 3px solid #298cf5; background: white; scroll-margin-top: 100px; }
+.supporting-passages blockquote:target { outline: 2px solid #298cf5; }
+.supporting-passages footer { color: #597494; font-size: .85rem; }

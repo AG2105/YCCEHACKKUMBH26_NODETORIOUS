@@ -1,7 +1,8 @@
-import { useEffect } from 'react';
+import LiteratureSummary from '../../components/LiteratureSummary';
+import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowDownToLine, FileBarChart2, Printer } from 'lucide-react';
-import { Badge, Button, SourceLink } from '../../components/ui';
+import { Badge, Button, SourceLink, ErrorNotice } from '../../components/ui';
 import { ApiErrorState, ScientificLimitationNote, SkeletonBlock } from '../../components/common/StateViews';
 import { downloadJson, session } from '../../lib/api';
 import { useViewMode } from '../../features/viewMode/useViewMode';
@@ -11,21 +12,26 @@ export default function AnalysisReportPage() {
   const { analysisId } = useParams();
   const { isPatientMode } = useViewMode();
   const reportQuery = useAnalysisReportQuery(analysisId);
+  const [pdfError, setPdfError] = useState(null);
+  const [downloadingPdf, setDownloadingPdf] = useState(false);
 
   async function handleDownloadPdf() {
+    setPdfError(null); setDownloadingPdf(true);
+    try {
     const base = import.meta.env.VITE_API_BASE_URL || '/api/v1';
     const token = session.get();
     const res = await fetch(`${base}/analyses/${analysisId}/report/pdf`, {
       headers: token ? { Authorization: `Bearer ${token}` } : {},
     });
-    if (!res.ok) return;
+    if (!res.ok) throw new Error('The PDF could not be generated. Please try again.');
     const blob = await res.blob();
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
     a.download = `oncology-board-report-${analysisId.replace(':', '-')}.pdf`;
     a.click();
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (error) { setPdfError(error); } finally { setDownloadingPdf(false); }
   }
 
   useEffect(() => {
@@ -54,6 +60,7 @@ export default function AnalysisReportPage() {
 
   return (
     <div className="page-stack report-page">
+      <ErrorNotice error={pdfError} onDismiss={() => setPdfError(null)} />
       <div className="page-title">
         <div>
           <div className="eyebrow">CONSOLIDATED RESEARCH REPORT</div>
@@ -67,8 +74,8 @@ export default function AnalysisReportPage() {
           <Button className="button-outline button-small" onClick={() => window.print()}>
             <Printer size={15} /> Print view
           </Button>
-          <Button className="button-outline button-small" onClick={handleDownloadPdf}>
-            <ArrowDownToLine size={15} /> Export PDF
+          <Button className="button-outline button-small" onClick={handleDownloadPdf} disabled={downloadingPdf}>
+            <ArrowDownToLine size={15} /> {downloadingPdf ? 'Generating PDF…' : 'Export PDF'}
           </Button>
           {!isPatientMode && (
             <Button
@@ -98,6 +105,8 @@ export default function AnalysisReportPage() {
           <a href="#report-case" className="source-link">1. Case & Profile</a>
           <a href="#report-modules" className="source-link">2. Module States</a>
           <a href="#report-quality" className="source-link">3. Data Quality & Readiness</a>
+          <a href="#report-findings" className="source-link">Research findings</a>
+          <a href="#report-literature" className="source-link">PubMed summaries</a>
           <a href="#report-provenance" className="source-link">4. Provenance & Limitations</a>
         </div>
       </nav>
@@ -184,6 +193,25 @@ export default function AnalysisReportPage() {
             ))}
           </div>
         )}
+      </section>
+
+      <section id="report-findings" className="panel compact-panel">
+        <h2>Research findings included in the PDF</h2>
+        <h3>Mutations</h3>
+        <p>Showing {payload.mutations?.items?.length ?? 0} of {payload.mutations?.pagination?.total ?? result?.mutationOverview?.mutationCount ?? 'unknown'} records.</p>
+        <div className="table-scroll"><table className="case-table"><thead><tr><th>Gene</th><th>Protein change</th><th>Coordinate</th><th>VAF</th></tr></thead><tbody>{(payload.mutations?.items || []).map(m => <tr key={m.mutationId}><td>{m.gene || 'Unknown'}</td><td>{m.proteinChange || 'Unknown'}</td><td>{m.chromosome}:{m.position} {m.referenceAllele}→{m.alternateAllele}</td><td>{m.vaf ?? 'Unknown'}</td></tr>)}</tbody></table></div>
+        <h3>Curated clinical evidence</h3>
+        <p>Status: {payload.clinicalReport?.status || result?.clinicalEvidence?.status || 'Not available'}</p>
+        {(result?.clinicalEvidence?.data || []).map(e => <article key={e.evidenceId} className="evidence-card"><p>{e.summary}</p><SourceLink href={e.sourceUrl}>CIViC source</SourceLink></article>)}
+        <h3>Pathways and cancer cohorts</h3>
+        <p>Pathways: {result?.pathways?.status || 'Not requested'} · Cohort comparison: {result?.cohortComparison?.status || 'Not requested'}</p>
+        <p>The PDF includes available pathway metrics, cohort comparisons, reference versions, and module limitations.</p>
+      </section>
+
+      <section id="report-literature" className="panel compact-panel">
+        <h2>PubMed summaries with citations</h2>
+        {!payload.literature && <p>No saved literature results. <Link className="source-link" to={`/app/analyses/${analysisId}/literature`}>Search PubMed</Link> before exporting.</p>}
+        {(payload.literature?.results || []).map((group, index) => <div key={group.query}><h3>{group.gene} {group.proteinChange || '(gene-level search)'}</h3>{group.status === 'unavailable' && <p>Literature retrieval was unavailable for this group.</p>}{(group.papers || []).map(paper => <article className="evidence-card" key={paper.pmid}><h3><SourceLink href={paper.url}>{paper.title}</SourceLink></h3>{paper.retracted && <Badge tone="red">Retracted publication</Badge>}<LiteratureSummary paper={paper} prefix={`report-${index}`} /></article>)}</div>)}
       </section>
 
       <section id="report-provenance" className="panel compact-panel">

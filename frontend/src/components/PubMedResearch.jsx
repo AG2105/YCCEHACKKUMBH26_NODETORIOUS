@@ -1,3 +1,4 @@
+import LiteratureSummary from './LiteratureSummary';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { BookOpen, LoaderCircle } from 'lucide-react';
@@ -15,7 +16,10 @@ export default function PubMedResearch({ analysisId }) {
   }, enabled: Boolean(analysisId), retry: false });
   const search = useMutation({ mutationFn: () => api(`/analyses/${analysisId}/literature`, { method: 'POST', body: {} }), onSuccess: report => {
     setLatest(report);
-    if (!['unavailable', 'not_searchable'].includes(report.status)) client.setQueryData(key, report);
+    if (!['unavailable', 'not_searchable'].includes(report.status)) {
+      client.setQueryData(key, report);
+      client.invalidateQueries({ queryKey: ['analysis', scope, analysisId, 'report'] });
+    }
   } });
   const report = latest || saved.data;
   return <section className="panel pubmed-research" aria-label="Additional research from PubMed">
@@ -40,6 +44,7 @@ export default function PubMedResearch({ analysisId }) {
             <h3><SourceLink href={paper.url}>{paper.title}</SourceLink></h3>
             <p>{paper.journal} · {paper.publicationDate || 'Date unavailable'}</p>
             <p>{paper.publicationTypes.join(' · ')}</p>
+            <LiteratureSummary paper={paper} prefix={`pubmed-${report.results.indexOf(group)}`} />
             <details><summary>Read published abstract</summary>{paper.abstract.length ? paper.abstract.map((part, index) => <p key={index}>{part.label && <strong>{part.label}: </strong>}{part.text}</p>) : <p>No abstract is supplied by PubMed for this publication.</p>}</details>
           </article>)}
         </>}

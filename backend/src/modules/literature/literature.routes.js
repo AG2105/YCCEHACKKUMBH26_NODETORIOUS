@@ -1,3 +1,4 @@
+import { withLiteratureSummaries } from './literature.summary.js';
 import { Router } from 'express';
 import { z } from 'zod';
 import { createLiteratureService } from './literature.service.js';
@@ -13,7 +14,7 @@ export function literatureRoutes(service, { literature = createLiteratureService
     await service.get(req.params.analysisId);
     const report = await saved().findOne({ _id: req.params.analysisId });
     assertInput(report, 'No saved PubMed search. Search PubMed to retrieve additional research.', 404, 'NOT_FOUND');
-    sendSuccess(req, res, report.report);
+    sendSuccess(req, res, withLiteratureSummaries(report.report));
   });
   router.post('/analyses/:analysisId/literature', async (req, res) => {
     z.object({}).strict().parse(req.body ?? {});
@@ -30,7 +31,7 @@ export function literatureRoutes(service, { literature = createLiteratureService
       catch (error) { if (error.code !== 'NOT_FOUND') throw error; }
       // The case is authoritative for disease context, including runs without a clinical report.
       const record = await service.persistence.Case.findOne({ caseId: run.caseId }).select({ cancerType: 1 }).lean();
-      const report = await literature.lookup(profile, { ...clinical, cancerType: record?.cancerType || clinical?.cancerType || null }, { signal: controller.signal });
+      const report = withLiteratureSummaries(await literature.lookup(profile, { ...clinical, cancerType: record?.cancerType || clinical?.cancerType || null }, { signal: controller.signal }));
       controller.signal.throwIfAborted();
       if (!['unavailable', 'not_searchable'].includes(report.status)) {
         await saved().replaceOne({ _id: run.analysisId }, { _id: run.analysisId, report }, { upsert: true });
