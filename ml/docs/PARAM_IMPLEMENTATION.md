@@ -15,6 +15,7 @@ On Linux use .venv/bin/python. No data downloads occur at startup. Canonical JSO
 |---|---|---|
 | GET /health | None | ServiceHealth |
 | POST /clonality/infer | ProfileAnalysisRequest | ClonalResult |
+| POST /clonality/joint-report | ProfileAnalysisRequest | ClonalResult plus prevalence/interval/support report |
 | POST /phylogeny/reconstruct | ClonalRequest | ClonalResult |
 | POST /resistance/forecast | ResistanceRequest | ResistanceResult |
 | POST /simulation/run | SimulationRequest | SimulationResult |
@@ -23,19 +24,19 @@ Errors are ServiceError with a correlated X-Request-ID. Missing biological input
 
 ## Clonality inputs and assumptions
 
-One nonempty autosomal bulk sample is supported. VAF, tumourPurity, total copy number and mutation multiplicity must be explicit. Local copy number may come from exactly one covering segment. No missing measurements are imputed. Conflicting or impossible CCF inputs must be resolved before analysis.
+`/clonality/infer` retains the baseline single-sample model and dispatches multiple samples or advanced settings to joint inference. Joint inference supports 1–16 distinct samples, one genome build, 1–5,000 shared loci and at most seven inferred clones. Multi-sample requests require an explicit `focusSampleId` under the first sample by sample ID, positive per-sample purity, allele counts for every represented locus in every sample, and local total CN from the mutation or exactly one covering segment. Missing observations are never treated as zero. A single advanced sample defaults its focus to itself.
 
 Supply mutation multiplicities in the canonical extensible sample metadata object, using the following service configuration. This convention does not change the v1 schema.
 
 ```json
-{"clonality":{"mutationMultiplicities":{"your-mutation-id":1}}}
+{"clonality":{"mutationMultiplicities":{"your-mutation-id":1},"focusSampleId":"tumour"}}
 ```
 
-CCF = VAF * (purity * tumourCN + (1 - purity) * 2) / (purity * multiplicity). Normal autosomal copy number is two. Sex chromosomes, subclonal copy-number states and allele-specific multiplicity inference are unsupported. Values outside [0,1] are rejected instead of clipped.
+When no mixture is supplied, CCF = VAF * (purity * tumourCN + (1 - purity) * normalCN) / (purity * multiplicity). Autosomal normal CN is two. X/Y require explicit per-sample normal CN; `normalCopyNumbersByMutation` is keyed first by sample ID and then mutation ID to override loci such as pseudoautosomal regions. Set `inferMultiplicity` to enumerate integer multiplicities under a uniform discrete prior; subclonal copy-number mixtures use `copyNumberStates` with fractions, state CN and state multiplicity. These alternatives are visible in the report, not collapsed to a hidden point guess. Invalid or incompatible values are rejected instead of clipped.
 
 Seeded scikit-learn Gaussian mixtures select one to five components using BIC. At least three mutations per candidate component are required by the candidate-count bound, but individual fitted clusters can be smaller. With fewer than four observations, the baseline returns one unresolved cluster. GMM fitting uses CCF point estimates. When allele counts and depth are available, Jeffreys binomial intervals quantify conditional per-mutation CCF uncertainty. Values above one remain visible. Clone confidence is 512-draw read-count assignment stability at fixed mixture centers, not phylogenetic confidence. Missing counts leave confidence null.
 
-CCF clusters represent overlapping cellular prevalence. Exclusive fractions are null. A highest-CCF cluster with mean >=0.95 is a heuristic trunk candidate. Other clusters remain unresolved. The reconstruction route enumerates feasible trees for up to seven clusters under infinite sites and exact CCF point estimates. Direct siblings must fit within parent prevalence and virtual roots within one. Supplied edges and known exclusive fractions constrain candidates. Multiple feasible trees remain alternatives, without arbitrary ranking. Only a unique, untruncated feasible topology produces parent edges, branch classification and exclusive fractions. Ties remain unresolved. This conditional uniqueness does not establish a unique biological phylogeny or a posterior probability.
+CCF clusters represent overlapping cellular prevalence. Exclusive fractions are populated only when the feasible-forest model has one untruncated solution. The joint report returns per-sample posterior intervals and conditional topology support; support conditions on fixed cluster membership and is not calibrated ancestry confidence. Parent/child forests obey prevalence and sum constraints under infinite sites. No feasible forest produces a warning; multiple forests remain alternatives without arbitrary ranking. A unique model-conditional topology does not establish biological ancestry.
 
 ## Resistance
 

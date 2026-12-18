@@ -26,7 +26,15 @@ export function profileService(models,config={}){
  async function persistMutationProfile(caseId,result){
   caseIdSchema.parse(caseId);
   const canonical=result.profile;
-  assertInput(canonical?.caseId===caseId&&canonical.sampleMetadata?.length===1,'Profile must belong to the selected case and exactly one sample');
+  assertInput(canonical?.caseId===caseId&&canonical.sampleMetadata?.length>=1
+   &&canonical.sampleMetadata.length<=16
+   &&new Set(canonical.sampleMetadata.map(sample=>sample.sampleId)).size===canonical.sampleMetadata.length
+   &&canonical.sampleMetadata.every(sample=>sample.caseId===caseId),
+  'Profile must belong to the selected case and contain 1–16 distinct samples');
+  const sampleIds=new Set(canonical.sampleMetadata.map(sample=>sample.sampleId));
+  assertInput(canonical.mutations.every(mutation=>sampleIds.has(mutation.sampleId))
+   &&canonical.copyNumberSegments.every(segment=>sampleIds.has(segment.sampleId)),
+  'Mutation and copy-number records must belong to a profile sample');
   assertInput(validateContract('MutationProfile',canonical).valid,'Invalid canonical mutation profile');
   assertInput(canonical.mutations.length<=100000&&canonical.copyNumberSegments.length<=100000,'Persistence record limit exceeded');
   const quality={...result.quality};delete quality.diagnostics;
