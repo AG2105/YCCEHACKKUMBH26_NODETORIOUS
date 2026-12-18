@@ -37,8 +37,8 @@ def fit(counts, reference, *, sparse=False):
         warnings.append("100 or fewer SNVs. Exposures may be unstable.")
     return dict(**metadata, modelVersion="0.1.0+sparse05" if sparse else "0.1.0", mutationCount=int(y.sum()),
                 sbs96=dict(zip(LABELS, y.astype(int).tolist())),
-                signatures=[dict(signatureId=s, attributedMutationCount=float(w), exposure=float(e))
+                signatures=[{"signatureId": s, "attributedMutationCount": float(w), "exposure": float(e)}
                             for s, w, e in zip(ids, weights, exposures)],
-                reconstruction=dict(cosineSimilarity=cosine(y, predicted), error=float(error),
-                                    sbs96=dict(zip(LABELS, predicted.tolist()))),
+                reconstruction={"cosineSimilarity": cosine(y, predicted), "error": float(error),
+                                    "sbs96": dict(zip(LABELS, predicted.tolist()))},
                 qualityWarnings=warnings)

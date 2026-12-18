@@ -75,7 +75,7 @@ describe('Genome Browser Tracks', () => {
     expect(tracks.tracks[0].features).toHaveLength(3);
     expect(tracks.tracks[0].features[0].chr).toBe('chr13');
     expect(tracks.tracks[0].features[0].start).toBe(32339649);
-    expect(tracks.tracks[0].features[0].severityScore).toBe(0.95);
+    expect(tracks.tracks[0].features[0].severityScore).toBeNull();
     expect(tracks.defaultLocus).toContain('chr13:');
   });
 

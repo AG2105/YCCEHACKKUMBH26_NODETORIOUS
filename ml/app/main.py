@@ -25,6 +25,7 @@ app.include_router(router)
 
 @app.exception_handler(EnginePending)
 @app.exception_handler(ResourceUnavailable)
+@app.exception_handler(ValueError)
 @app.exception_handler(RequestValidationError)
 @app.exception_handler(Exception)
 async def handle_error(request: Request, exc: Exception) -> JSONResponse:
@@ -32,7 +33,7 @@ async def handle_error(request: Request, exc: Exception) -> JSONResponse:
         code, message = 501, "Requested analysis is not implemented yet"
     elif isinstance(exc, ResourceUnavailable):
         code, message = 503, "Required reference or model unavailable"
-    elif isinstance(exc, RequestValidationError):
+    elif isinstance(exc, (ValueError, RequestValidationError)):
         code, message = 422, "Invalid request payload"
     else:
         code, message = 500, "Internal service error"

@@ -11,8 +11,8 @@ const uploadOptions=z.object({selectedSample:z.string().min(1).optional(),genome
 export function persistenceRoutes(config={}){
  const router=Router(),models=config.models??persistenceModels(),cases=caseService(models),profiles=profileService(models,config.limits);
  const endpoint=(fn,status=200)=>async(req,res)=>sendSuccess(req,res,await fn(req),status);
- router.post('/cases',endpoint(req=>cases.createCase(req.body),201));
- router.get('/cases',endpoint(req=>cases.listCases(req.query)));
+ router.post('/cases',endpoint(req=>caseService(models,req.user.userId).createCase(req.body),201));
+ router.get('/cases',endpoint(req=>caseService(models,req.user.userId).listCases(req.query)));
  router.get('/cases/:caseId',endpoint(req=>cases.getCase(req.params.caseId)));
  router.patch('/cases/:caseId',endpoint(req=>cases.updateCase(req.params.caseId,req.body)));
  router.delete('/cases/:caseId',endpoint(req=>cases.archiveCase(req.params.caseId)));

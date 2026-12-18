@@ -60,10 +60,10 @@ def rows(file, fmt, build, context):
             first = row.get("Tumor_Seq_Allele1")
             if first and first not in (ref, alt, "."):
                 alt = [first, alt] if alt and alt != ref else first
-            yield dict(chromosome=row.get("Chromosome"), position=row.get("Start_Position"),
-                       referenceAllele=ref, alternateAllele=alt, gene=row.get("Hugo_Symbol"),
-                       mutationId=row.get("mutationId") or row.get("Mutation_ID") or row.get("dbSNP_RS"),
-                       genomeBuild=row.get("NCBI_Build", build), sampleId=row.get("Tumor_Sample_Barcode"))
+            yield {"chromosome": row.get("Chromosome"), "position": row.get("Start_Position"),
+                       "referenceAllele": ref, "alternateAllele": alt, "gene": row.get("Hugo_Symbol"),
+                       "mutationId": row.get("mutationId") or row.get("Mutation_ID") or row.get("dbSNP_RS"),
+                       "genomeBuild": row.get("NCBI_Build", build), "sampleId": row.get("Tumor_Sample_Barcode")}
     else:
         raise ValueError("expected .json, .vcf or .maf")
 
@@ -74,7 +74,7 @@ def records(path, build, context=None):
     with path.open(encoding="utf-8-sig") as file:
         for index, row in enumerate(rows(file, path.suffix.lower(), build, context), 1):
             if not isinstance(row, dict):
-                yield dict(row=index, error="expected mutation object")
+                yield {"row": index, "error": "expected mutation object"}
                 continue
             check_context(row.get("sequencingType"), context)
             if context.get("sampleId"):
@@ -87,7 +87,7 @@ def records(path, build, context=None):
             raw = row.get("alternateAllele")
             alts = raw if isinstance(raw, list) else raw.split(",") if isinstance(raw, str) else []
             for alt in alts or [None]:
-                record = dict(row=index, mutationId=row.get("mutationId"), original=row, alternate=alt)
+                record = {"row": index, "mutationId": row.get("mutationId"), "original": row, "alternate": alt}
                 missing = [k for k in ("chromosome", "position", "referenceAllele", "alternateAllele")
                            if not row.get(k) or row[k] == "."]
                 name = str(row.get("genomeBuild", build))

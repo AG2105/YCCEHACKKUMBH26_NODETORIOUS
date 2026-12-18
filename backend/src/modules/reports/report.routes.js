@@ -1,0 +1,23 @@
+import { Buffer } from 'node:buffer';
+import { caseService } from '../cases/cases.service.js';
+import { assertInput } from '../profiles/persistence.errors.js';
+import { simulationRoutes } from './simulation.routes.js';
+import { Router } from 'express';
+import { consolidate, summary } from './report.service.js';
+import { sendSuccess } from '../../utils/responses.js';
+export function reportRoutes(service) {
+ const router=Router();
+ router.get('/analyses/:analysisId/summary',async(req,res)=>sendSuccess(req,res,await summary(service,req.params.analysisId)));
+ router.get('/analyses/:analysisId/report',async(req,res)=>{
+  const result=await consolidate(service,req.params.analysisId);
+  if(req.query.download==='true')res.attachment('research-analysis.json');
+  const run=await service.get(req.params.analysisId),header=await service.profiles.ready(run.profileId);
+  const simulationSlot=run.slots.find(s=>s.moduleId==='simulation'&&s.status==='COMPLETED');
+  const payload={result,case:await caseService(service.persistence).getCase(run.caseId),readiness:header.readiness,runStatus:run.status,moduleStates:(await summary(service,req.params.analysisId)).modules,researchOnly:true,simulation:simulationSlot?await service.readArtifact(simulationSlot.artifactId):null,simulationUrl:`/api/v1/analyses/${req.params.analysisId}/results/simulation`};
+  assertInput(Buffer.byteLength(JSON.stringify(payload))<=33554432,'Report exceeds limit; retrieve individual results',413,'UNSUPPORTED_INPUT');
+  sendSuccess(req,res,payload);
+ });
+ router.get('/analyses/:analysisId/knowledge-graph',async(req,res)=>sendSuccess(req,res,(await service.results(req.params.analysisId,'knowledgeGraph')).result.data));
+ router.use(simulationRoutes(service));
+ return router;
+}

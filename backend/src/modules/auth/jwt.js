@@ -9,14 +9,14 @@ function base64UrlDecode(input) {
   return Buffer.from(input, 'base64url').toString('utf8');
 }
 
-export function signJwt(payload, secret, { expiresInSeconds = 604800 } = {}) {
-  if (!secret) {
+export function signJwt(payload, secret, { expiresInSeconds = 604800, issuer = 'med03', audience = 'med03-api' } = {}) {
+  if (!secret || !Number.isSafeInteger(expiresInSeconds) || expiresInSeconds<1 || typeof payload.sub!=='string' || !payload.sub) {
     throw new Error('JWT_SECRET is required to sign tokens.');
   }
   const now = Math.floor(Date.now() / 1000);
   const header = base64UrlEncode(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
   const body = base64UrlEncode(
-    JSON.stringify({ ...payload, iat: now, exp: now + expiresInSeconds })
+    JSON.stringify({ ...payload, iss:issuer, aud:audience, iat: now, exp: now + expiresInSeconds })
   );
   const signingInput = `${header}.${body}`;
   const signature = crypto
@@ -27,7 +27,7 @@ export function signJwt(payload, secret, { expiresInSeconds = 604800 } = {}) {
   return `${signingInput}.${signature}`;
 }
 
-export function verifyJwt(token, secret) {
+export function verifyJwt(token, secret, {issuer='med03',audience='med03-api'}={}) {
   if (!secret || typeof token !== 'string') {
     return null;
   }
@@ -48,9 +48,11 @@ export function verifyJwt(token, secret) {
   }
 
   try {
+    const meta=JSON.parse(base64UrlDecode(header));
+    if(meta.alg!=='HS256'||meta.typ!=='JWT')return null;
     const decoded = JSON.parse(base64UrlDecode(body));
     const now = Math.floor(Date.now() / 1000);
-    if (typeof decoded.exp === 'number' && decoded.exp < now) {
+    if (!Number.isSafeInteger(decoded.exp) || decoded.exp <= now || !Number.isSafeInteger(decoded.iat) || decoded.iat>now+30 || typeof decoded.sub!=='string' || !decoded.sub || decoded.iss!==issuer || decoded.aud!==audience) {
       return null;
     }
     return decoded;

@@ -1,7 +1,7 @@
 """Generate deidentified synthetic read-count cases and separate truth labels."""
 import argparse
-from copy import deepcopy
 import json
+from copy import deepcopy
 from pathlib import Path
 
 import numpy as np

@@ -4,7 +4,7 @@ import { sendSuccess } from '../../utils/responses.js';
 import { PathwaysService } from './pathways.service.js';
 
 const subnetworkRequestSchema = z.object({
-  genes: z.array(z.string().min(1)).min(1),
+  genes: z.array(z.string().min(1).max(40)).min(1).max(25),
   minScore: z.number().int().min(0).max(1000).default(700),
   expandNeighbors: z.boolean().default(true),
 });

@@ -1,3 +1,6 @@
+import { registerGraphAdapter } from './graphAdapter.js';
+import { registerPathwayAdapter } from './pathwayAdapter.js';
+import { registerScientificAdapters } from './scientificAdapters.js';
 import { ModuleRegistry } from './registry.js';
 import { createClinicalPipeline } from '../evidence/evidence.pipeline.js';
 import { ExecutionFailure } from './state.js';
@@ -31,5 +34,5 @@ export function createProductionRegistry(models, { pipeline = createClinicalPipe
       };
     },
   });
-  return registry;
+  return registerGraphAdapter(registerPathwayAdapter(registerScientificAdapters(registry)));
 }

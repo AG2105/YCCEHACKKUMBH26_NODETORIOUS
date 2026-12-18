@@ -5,11 +5,13 @@ import networkx as nx
 import numpy as np
 from scipy.integrate import solve_ivp
 
+from app.core.exceptions import InputTypeError
+
 
 def configuration(config: dict[str, Any], ids: list[str]) -> tuple[np.ndarray, float | None]:
     transitions = config.get("transitionRatesPerDay", {})
     if not isinstance(transitions, dict):
-        raise ValueError("Transition rates must be an object")
+        raise InputTypeError("Transition rates must be an object")
     matrix = np.zeros((len(ids), len(ids)))
     graph = nx.DiGraph()
     graph.add_nodes_from(ids)

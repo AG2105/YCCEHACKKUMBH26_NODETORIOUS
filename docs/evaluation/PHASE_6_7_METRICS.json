@@ -1,0 +1,331 @@
+{
+  "evaluationDate": "2026-12-18",
+  "signatureSpectrumBenchmark": {
+    "genomeBuild": "GRCh38",
+    "referenceVersion": "COSMIC_v3.6",
+    "sha256": "a93e33d45fdace6e08778f80ca87c6d784da71a6eb4fa9cf7775380f6daffec7",
+    "seed": 42,
+    "method": "nnls",
+    "pool": [
+      "SBS1",
+      "SBS2",
+      "SBS3",
+      "SBS4",
+      "SBS5",
+      "SBS7a",
+      "SBS13",
+      "SBS18"
+    ],
+    "summary": {
+      "samples": 180,
+      "identification": {
+        "precision": 0.7249933862433862,
+        "recall": 0.7562962962962962,
+        "f1": 0.7108600041933375,
+        "falsePositiveExposure": 0.28002469950504916,
+        "exactSet": 0.3,
+        "activeCount": 3.4,
+        "topHit": 0.9555555555555556
+      },
+      "mean": 0.8616293647977914,
+      "median": 0.9782426495796606,
+      "minimum": 0.0,
+      "percentAtLeast090": 71.66666666666667,
+      "meanMAE": 0.005666235978835732,
+      "meanReconstructionCosine": 0.9806182755471392
+    },
+    "groups": [
+      {
+        "count": 100,
+        "complexity": 1,
+        "samples": 20,
+        "identification": {
+          "precision": 0.39797619047619043,
+          "recall": 0.85,
+          "f1": 0.5058333333333332,
+          "falsePositiveExposure": 0.395379812754867,
+          "exactSet": 0.15,
+          "activeCount": 3.5,
+          "topHit": 0.8
+        },
+        "mean": 0.792219152710125,
+        "median": 0.9644570133412853,
+        "minimum": 0.0,
+        "percentAtLeast090": 70.0,
+        "meanMAE": 0.007829303222868652,
+        "meanReconstructionCosine": 0.9592771116516042
+      },
+      {
+        "count": 100,
+        "complexity": 3,
+        "samples": 20,
+        "identification": {
+          "precision": 0.37416666666666665,
+          "recall": 0.5499999999999999,
+          "f1": 0.42996753246753244,
+          "falsePositiveExposure": 0.5424351253855915,
+          "exactSet": 0.0,
+          "activeCount": 5.2,
+          "topHit": 0.9
+        },
+        "mean": 0.6291065409958587,
+        "median": 0.6463883608456423,
+        "minimum": 0.13709209795481583,
+        "percentAtLeast090": 20.0,
+        "meanMAE": 0.0109983517392914,
+        "meanReconstructionCosine": 0.943080578314234
+      },
+      {
+        "count": 100,
+        "complexity": 5,
+        "samples": 20,
+        "identification": {
+          "precision": 0.36613095238095233,
+          "recall": 0.4000000000000001,
+          "f1": 0.3779059829059829,
+          "falsePositiveExposure": 0.5859762318514392,
+          "exactSet": 0.0,
+          "activeCount": 5.7,
+          "topHit": 0.9
+        },
+        "mean": 0.5427726722098545,
+        "median": 0.5087459287308806,
+        "minimum": 0.11345946588446261,
+        "percentAtLeast090": 10.0,
+        "meanMAE": 0.012073650915589387,
+        "meanReconstructionCosine": 0.9440184447665324
+      },
+      {
+        "count": 1000,
+        "complexity": 1,
+        "samples": 20,
+        "identification": {
+          "precision": 0.8333333333333333,
+          "recall": 1.0,
+          "f1": 0.8833333333333334,
+          "falsePositiveExposure": 0.1459925211254633,
+          "exactSet": 0.7,
+          "activeCount": 1.4,
+          "topHit": 1.0
+        },
+        "mean": 0.995611138679814,
+        "median": 0.9985896392957188,
+        "minimum": 0.9758230050866927,
+        "percentAtLeast090": 100.0,
+        "meanMAE": 0.002890941012385412,
+        "meanReconstructionCosine": 0.9928004173271703
+      },
+      {
+        "count": 1000,
+        "complexity": 3,
+        "samples": 20,
+        "identification": {
+          "precision": 0.7416666666666666,
+          "recall": 0.7333333333333332,
+          "f1": 0.720436507936508,
+          "falsePositiveExposure": 0.2852225622104304,
+          "exactSet": 0.2,
+          "activeCount": 3.25,
+          "topHit": 1.0
+        },
+        "mean": 0.9195693350390695,
+        "median": 0.9763861598606056,
+        "minimum": 0.5050067227836235,
+        "percentAtLeast090": 80.0,
+        "meanMAE": 0.005748428294248309,
+        "meanReconstructionCosine": 0.993667624607102
+      },
+      {
+        "count": 1000,
+        "complexity": 5,
+        "samples": 20,
+        "identification": {
+          "precision": 0.8366666666666667,
+          "recall": 0.6500000000000001,
+          "f1": 0.7191522366522367,
+          "falsePositiveExposure": 0.28035102897575104,
+          "exactSet": 0.05,
+          "activeCount": 4.05,
+          "topHit": 1.0
+        },
+        "mean": 0.9012842568070193,
+        "median": 0.9336246426743189,
+        "minimum": 0.5765787719806819,
+        "percentAtLeast090": 65.0,
+        "meanMAE": 0.005697732584163697,
+        "meanReconstructionCosine": 0.9951552457152255
+      },
+      {
+        "count": 10000,
+        "complexity": 1,
+        "samples": 20,
+        "identification": {
+          "precision": 0.975,
+          "recall": 1.0,
+          "f1": 0.9833333333333332,
+          "falsePositiveExposure": 0.06713104892019375,
+          "exactSet": 0.95,
+          "activeCount": 1.05,
+          "topHit": 1.0
+        },
+        "mean": 0.9994516719188333,
+        "median": 0.9997159059740124,
+        "minimum": 0.9969541832588955,
+        "percentAtLeast090": 100.0,
+        "meanMAE": 0.001329327701389975,
+        "meanReconstructionCosine": 0.9988464669354957
+      },
+      {
+        "count": 10000,
+        "complexity": 3,
+        "samples": 20,
+        "identification": {
+          "precision": 1.0,
+          "recall": 0.8333333333333333,
+          "f1": 0.9,
+          "falsePositiveExposure": 0.08732130047171568,
+          "exactSet": 0.5,
+          "activeCount": 2.5,
+          "topHit": 1.0
+        },
+        "mean": 0.9927549812399155,
+        "median": 0.9972337613732519,
+        "minimum": 0.9448633268542708,
+        "percentAtLeast090": 100.0,
+        "meanMAE": 0.0017695759049208225,
+        "meanReconstructionCosine": 0.9994186762836874
+      },
+      {
+        "count": 10000,
+        "complexity": 5,
+        "samples": 20,
+        "identification": {
+          "precision": 1.0,
+          "recall": 0.7900000000000001,
+          "f1": 0.8777777777777777,
+          "falsePositiveExposure": 0.13041266384999078,
+          "exactSet": 0.15,
+          "activeCount": 3.95,
+          "topHit": 1.0
+        },
+        "mean": 0.9818945335796332,
+        "median": 0.9878771819556308,
+        "minimum": 0.9500730341709632,
+        "percentAtLeast090": 100.0,
+        "meanMAE": 0.002658812434663925,
+        "meanReconstructionCosine": 0.9992999143232003
+      }
+    ]
+  },
+  "signatureMutationFileEvaluation": "BLOCKED: matching human FASTA absent",
+  "predictiveLift": "NOT_EVALUATED: approved labelled cohort/task/trained artifact absent",
+  "controlledSyntheticClonality": {
+    "cases": 6.0,
+    "mean_adjusted_rand_index": 0.9340866290018832,
+    "mean_matched_assignment_accuracy": 0.9629629629629629
+  },
+  "realProcessSmoke": [
+    {
+      "name": "services",
+      "express": true,
+      "independentWorker": true,
+      "scientificPort": 50721,
+      "clonalPort": 50722
+    },
+    {
+      "name": "ownership",
+      "crossUserStatus": 404
+    },
+    {
+      "name": "worker",
+      "status": "PARTIALLY_COMPLETED",
+      "modules": [
+        {
+          "module": "annotations",
+          "status": "COMPLETED",
+          "skipReason": null,
+          "errors": []
+        },
+        {
+          "module": "clinicalEvidence",
+          "status": "COMPLETED",
+          "skipReason": null,
+          "errors": []
+        },
+        {
+          "module": "clonalEvolution",
+          "status": "COMPLETED",
+          "skipReason": null,
+          "errors": []
+        },
+        {
+          "module": "signatures",
+          "status": "SKIPPED",
+          "skipReason": "MODULE_UNAVAILABLE",
+          "errors": []
+        },
+        {
+          "module": "pathways",
+          "status": "COMPLETED",
+          "skipReason": null,
+          "errors": []
+        },
+        {
+          "module": "resistanceForecast",
+          "status": "COMPLETED",
+          "skipReason": null,
+          "errors": []
+        },
+        {
+          "module": "knowledgeGraph",
+          "status": "COMPLETED",
+          "skipReason": null,
+          "errors": []
+        },
+        {
+          "module": "prediction",
+          "status": "SKIPPED",
+          "skipReason": "DEPENDENCY_FAILURE",
+          "errors": []
+        }
+      ]
+    },
+    {
+      "name": "report",
+      "status": 200,
+      "aggregateStatus": "PARTIALLY_COMPLETED",
+      "canonical": true
+    },
+    {
+      "name": "simulation",
+      "status": "COMPLETED",
+      "canonical": true,
+      "parentAnalysisId": "analysis:8f871a05-ef2b-4d9e-9376-d038698467c7",
+      "researchOnly": true
+    },
+    {
+      "name": "sse",
+      "status": 200,
+      "replayed": true
+    },
+    {
+      "name": "capabilities",
+      "signatures": false,
+      "referenceBuilds": [],
+      "indelSignatures": false,
+      "pathways": true,
+      "prediction": false,
+      "explainability": false
+    }
+  ],
+  "independentProviderChecks": {
+    "Reactome_TP53": {
+      "status": "available",
+      "pathways": 46
+    },
+    "AlphaFold_P04637": {
+      "status": "unavailable",
+      "httpStatus": 403
+    }
+  }
+}

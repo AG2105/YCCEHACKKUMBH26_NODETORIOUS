@@ -65,7 +65,7 @@ def test_maf_two_alts(tmp_path, genome):
                                       {"genomeBuild": "GRCh37"}])
 def test_context(tmp_path, metadata):
     path = tmp_path / "calls.json"
-    path.write_text(json.dumps(dict(sampleMetadata=[metadata], mutations=[])))
+    path.write_text(json.dumps({"sampleMetadata": [metadata], "mutations": []}))
     with pytest.raises(ValueError):
         list(records(path, BUILD))
 
@@ -73,9 +73,9 @@ def test_context(tmp_path, metadata):
 @pytest.mark.skipif(not location(BUILD).exists(), reason="requires official matrix")
 def test_contract(tmp_path, genome):
     path = tmp_path / "calls.json"
-    row = dict(chromosome="1", position=2, referenceAllele="C", alternateAllele="T")
+    row = {"chromosome": "1", "position": 2, "referenceAllele": "C", "alternateAllele": "T"}
     for mutations in ([], [row, dict(row, endPosition=3)]):
-        path.write_text(json.dumps(dict(mutations=mutations)))
+        path.write_text(json.dumps({"mutations": mutations}))
         result = analyze(path, BUILD, genome, BUILD, sparse=True)
         assert result["mutationCount"] == int(bool(mutations))
         assert result["audit"]["rejectedCount"] == int(bool(mutations))

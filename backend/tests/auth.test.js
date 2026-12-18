@@ -5,7 +5,7 @@ import { signJwt, verifyJwt } from '../src/modules/auth/jwt.js';
 import { AuthService } from '../src/modules/auth/auth.service.js';
 import { createAuthRouter } from '../src/modules/auth/auth.routes.js';
 
-const TEST_SECRET = 'test-jwt-secret-32-bytes-minimum';
+const TEST_SECRET = 'synthetic-test-jwt-secret-at-least-32-bytes';
 
 function createInMemoryUserModel() {
   const users = [];
@@ -115,6 +115,7 @@ describe('Auth Express router (JWT + Google)', () => {
         sub: 'google-sub-123',
         email: 'carol@example.com',
         email_verified: 'true',
+        iss:'https://accounts.google.com', exp:Math.floor(Date.now()/1000)+300,
         name: 'Carol',
         picture: 'https://example.com/avatar.png',
       }),

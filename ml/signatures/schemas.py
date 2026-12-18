@@ -30,22 +30,23 @@ SCHEMA = obj(
 
 def signature_result(result, analysis_id):
     from contracts.python.validate import validate_contract
+
     from .decomposition import ACTIVE
 
     weights = result["signatures"]
     reconstruction = result["reconstruction"]
-    payload = dict(
-        schemaVersion="1.0.0", analysisId=analysis_id, sbs96Spectrum=result["sbs96"],
-        indelSpectrum=[], uncertainty=None,
-        detectedSignatureIds=[s["signatureId"] for s in weights if s["exposure"] >= ACTIVE],
-        signatureWeights=[dict(signatureId=s["signatureId"], weight=s["exposure"], unit="fraction")
+    payload = {
+        "schemaVersion": "1.0.0", "analysisId": analysis_id, "sbs96Spectrum": result["sbs96"],
+        "indelSpectrum": [], "uncertainty": None,
+        "detectedSignatureIds": [s["signatureId"] for s in weights if s["exposure"] >= ACTIVE],
+        "signatureWeights": [{"signatureId": s["signatureId"], "weight": s["exposure"], "unit": "fraction"}
                           for s in weights],
-        reconstructedSpectrum=reconstruction["sbs96"],
-        reconstructionError=dict(metric="L2", value=reconstruction["error"]),
-        referenceSignatureVersion=f"{result['referenceVersion']}_{result['genomeBuild']}_genome",
-        modelVersion=result["modelVersion"],
-        warnings=[dict(code="SBS_ONLY", message="Indel catalogue and uncertainty not estimated."),
-                  *[dict(code="SBS_QUALITY", message=w) for w in result["qualityWarnings"]]])
+        "reconstructedSpectrum": reconstruction["sbs96"],
+        "reconstructionError": {"metric": "L2", "value": reconstruction["error"]},
+        "referenceSignatureVersion": f"{result['referenceVersion']}_{result['genomeBuild']}_genome",
+        "modelVersion": result["modelVersion"],
+        "warnings": [{"code": "SBS_ONLY", "message": "Indel catalogue and uncertainty not estimated."},
+                  *[{"code": "SBS_QUALITY", "message": w} for w in result["qualityWarnings"]]]}
     if validate_contract("SignatureResult", payload):
         raise ValueError("Canonical SignatureResult validation failed")
     return payload

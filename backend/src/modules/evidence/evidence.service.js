@@ -6,7 +6,7 @@ import { clinicalEvidenceHandover } from './evidence.handover.js';
 
 export function createEvidenceService(repository) {
   return {
-    async lookup(input) {
+    async lookup(input,{signal}={}) {
       const request = lookupRequestSchema.parse(input);
       const results = [];
       for (const mutation of request.mutations) {
@@ -21,7 +21,7 @@ export function createEvidenceService(repository) {
           continue;
         }
         try {
-          const resolved = await repository.resolve(mutation);
+          const resolved = await repository.resolve(mutation,{signal});
           if (resolved.kind !== 'resolved') {
             result.status = resolved.kind;
             result.candidates = resolved.candidates.map(({ id, name, link, url }) => ({
@@ -47,6 +47,7 @@ export function createEvidenceService(repository) {
             result.warnings.push('Evidence associations are not patient-response probabilities or treatment recommendations.');
           }
         } catch (error) {
+          signal?.throwIfAborted();
           if (!(error instanceof CivicError)) throw error;
           result.status = 'provider_unavailable';
           result.errorCode = error.code;

@@ -1,3 +1,4 @@
+import { reportRoutes } from '../reports/report.routes.js';
 import {Router} from 'express';
 import {setTimeout as delay} from 'node:timers/promises';
 import {once} from 'node:events';
@@ -9,8 +10,9 @@ import {terminal} from './config.js';
 export function analysisRoutes(options={}){
  const router=Router(),service=options.service??analysisService(options.persistence??persistenceModels(),options);
  const endpoint=(fn,status=200)=>async(req,res)=>sendSuccess(req,res,await fn(req),status);
+ router.get('/capabilities',endpoint(()=>({schemaVersion:'capabilities-1',researchOnly:true,modules:service.registry.list(),unavailable:{prediction:'No approved cohort-trained artifact',explainability:'No compatible trained artifact',cohortComparison:'No indexed compatible cohort',indelSignatures:'No implemented indel decomposition engine',similarTumours:'No compatible indexed cohort',literature:'No integrated discovery service',clinicalTrials:'No integrated trial discovery service',counterfactuals:'Derived-profile lifecycle not implemented',pdf:'JSON research reports only'},signatureGate:'SIGNATURE_ML_ENABLED requires verified matching FASTA/index and COSMIC matrix; service readiness is checked at execution'})));
  router.get('/analysis/modules',endpoint(()=>service.registry.list()));
- router.get('/analysis/worker-health',endpoint(async()=>{const active=await service.models.AnalysisRun.find({status:'RUNNING'}).select({analysisId:1,lease:1,requiresRecovery:1,_id:0}).limit(100).lean();return {queued:await service.models.AnalysisRun.countDocuments({status:'QUEUED'}),running:active.map(r=>({analysisId:r.analysisId,workerId:r.lease?.workerId,heartbeatAt:r.lease?.heartbeatAt,expiresAt:r.lease?.expiresAt,requiresRecovery:r.requiresRecovery})),scope:'Active leases only; idle worker liveness is unknown'};}));
+ router.get('/analysis/worker-health',endpoint(async(req)=>{const ownedCases=await (options.persistence??persistenceModels()).Case.find({ownerId:req.user.userId}).select({caseId:1}).lean();const filter={caseId:{$in:ownedCases.map(c=>c.caseId)}};const active=await service.models.AnalysisRun.find({...filter,status:'RUNNING'}).select({analysisId:1,lease:1,requiresRecovery:1,_id:0}).limit(100).lean();return {queued:await service.models.AnalysisRun.countDocuments({...filter,status:'QUEUED'}),running:active.map(r=>({analysisId:r.analysisId,workerId:r.lease?.workerId,heartbeatAt:r.lease?.heartbeatAt,expiresAt:r.lease?.expiresAt,requiresRecovery:r.requiresRecovery})),scope:'Active leases only; idle worker liveness is unknown'};}));
  router.post('/profiles/:profileId/analyses',endpoint(req=>service.create(req.params.profileId,req.body,req.headers['idempotency-key']),202));
  router.get('/profiles/:profileId/analyses',endpoint(req=>service.list(req.params.profileId,req.query)));
  for(const suffix of ['', '/status'])router.get(`/analyses/:analysisId${suffix}`,endpoint(async req=>publicRun(await service.get(req.params.analysisId))));
@@ -34,5 +36,6 @@ export function analysisRoutes(options={}){
   }catch(error){if(!res.headersSent)next(error);else if(!closed)res.end();}
   finally{res.off('close',close);controller.abort();}
  });
+ router.use(reportRoutes(service));
  return router;
 }

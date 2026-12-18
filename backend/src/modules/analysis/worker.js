@@ -1,3 +1,4 @@
+import { projectArtifact } from '../reports/report.service.js';
 import {randomUUID} from 'node:crypto';
 import {setInterval,clearInterval} from 'node:timers';
 import {setTimeout as delay} from 'node:timers/promises';
@@ -50,7 +51,7 @@ export class AnalysisWorker{
    await s.models.AnalysisModuleRun.create({analysisId:id,moduleId,attemptId,moduleVersion:entry.moduleVersion,dependencies:slot.dependencies,attempt,status:'RUNNING',startedAt,retryEligible:false});
    const reportProgress=({percentage=null,stage='executing'}={})=>{if(closed)return Promise.resolve();if(percentage!==null&&(!Number.isFinite(percentage)||percentage<lastProgress||percentage<0||percentage>99))return Promise.resolve();if(stage!=='executing'&&stage!=='validating'&&stage!=='waiting')stage='executing';if(Date.now()-lastProgressTime<250&&(percentage===null||percentage-lastProgress<5))return Promise.resolve();lastProgressTime=Date.now();if(percentage!==null)lastProgress=percentage;progressChain=progressChain.then(async()=>{if(closed)return;await this.patchSlot(id,token,moduleId,m=>m.attemptId===attemptId?{...m,progress:percentage??m.progress,stage}:m,'module.progress');});progressChain.catch(()=>{});return progressChain;};
    try{
-    const dependencies={};for(const dep of [...slot.dependencies,...slot.optionalDependencies]){const current=await s.get(id);const upstream=current.slots.find(m=>m.moduleId===dep);if(upstream?.artifactId)dependencies[dep]=await s.readArtifact(upstream.artifactId);}
+    const dependencies={};for(const dep of [...slot.dependencies,...slot.optionalDependencies]){const current=await s.get(id);const upstream=current.slots.find(m=>m.moduleId===dep);if(upstream?.artifactId)dependencies[dep]=projectArtifact(await s.readArtifact(upstream.artifactId),id);}
     const timeout=entry.timeoutMs??s.settings.ANALYSIS_MODULE_TIMEOUT_MS;
     const abortPromise=new Promise((_,reject)=>{controller.signal.addEventListener('abort',()=>reject(new ExecutionFailure('CANCELLED',false)),{once:true});});
     const timed=new Promise((_,reject)=>{timer=setTimeout(()=>{reject(new ExecutionFailure('TIMEOUT',true));controller.abort();},timeout);});

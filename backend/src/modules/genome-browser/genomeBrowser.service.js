@@ -4,10 +4,10 @@ const BUILD_TO_ASSEMBLY = {
 };
 
 const IMPACT_SEVERITY = {
-  HIGH: { score: 0.95, color: '#dc2626' },
-  MODERATE: { score: 0.72, color: '#f59e0b' },
-  LOW: { score: 0.35, color: '#3b82f6' },
-  MODIFIER: { score: 0.2, color: '#64748b' },
+  HIGH: { color: '#dc2626' },
+  MODERATE: { color: '#f59e0b' },
+  LOW: { color: '#3b82f6' },
+  MODIFIER: { color: '#64748b' },
 };
 
 function toUcscChrom(chromosome) {
@@ -60,7 +60,7 @@ export function buildGenomeBrowserTracks({
       alternateAllele: mut.alternateAllele ?? null,
       consequence: mut.consequence ?? null,
       vaf: mut.vaf ?? null,
-      severityScore: sev ? sev.score : null,
+      severityScore: null,
       color: sev ? sev.color : '#64748b',
     };
   });

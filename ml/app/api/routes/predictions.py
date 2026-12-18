@@ -1,8 +1,8 @@
 from fastapi import APIRouter
 
 from app.core.exceptions import EnginePending
-from app.schemas.prediction import Features, Prediction
 from app.schemas.common import Error
+from app.schemas.prediction import Features, Prediction
 
 router = APIRouter(tags=["predictions"])
 

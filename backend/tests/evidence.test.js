@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
-import request from 'supertest';
-import { createApp } from '../src/app.js';
+import request from './helpers/authenticatedApp.js';
+import {createTestApp as createApp} from './helpers/authenticatedApp.js';
 import { CivicClient, CivicError } from '../src/integrations/civic/civic.client.js';
 import { mapBundle } from '../src/integrations/civic/civic.mapper.js';
 import { EvidenceRepository } from '../src/modules/evidence/evidence.repository.js';

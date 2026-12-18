@@ -4,6 +4,8 @@ from typing import Any
 import numpy as np
 from scipy.stats import t
 
+from app.core.exceptions import InputTypeError
+
 
 def summarize(assay: dict[str, Any]) -> dict[str, float | None]:
     """Mean paired log treated/control ratio, with conditional replicate CI.
@@ -14,7 +16,7 @@ def summarize(assay: dict[str, Any]) -> dict[str, float | None]:
     duration = assay.get("durationDays")
     control, treated = assay.get("controlPopulations"), assay.get("treatedPopulations")
     if isinstance(duration, bool) or not isinstance(duration, (int, float)):
-        raise ValueError("Assay duration must be numeric")
+        raise InputTypeError("Assay duration must be numeric")
     if not np.isfinite(duration) or duration <= 0:
         raise ValueError("Assay duration must be positive and finite")
     for values in (control, treated):
@@ -66,7 +68,7 @@ def forecast(request: dict[str, Any]) -> dict[str, Any]:
     samples = profile["sampleMetadata"]
     assays = samples[0]["metadata"].get("quantitativeResponseAssays", []) if len(samples) == 1 else []
     if not isinstance(assays, list):
-        raise ValueError("Assay configuration must be an array")
+        raise InputTypeError("Assay configuration must be an array")
     evidence = {entry["evidenceId"]: entry for entry in request["clinicalEvidence"]}
     if len(evidence) != len(request["clinicalEvidence"]):
         raise ValueError("Duplicate evidence IDs")
@@ -74,7 +76,7 @@ def forecast(request: dict[str, Any]) -> dict[str, Any]:
     drugs = list(dict.fromkeys(request["drugIds"]))
     for assay in assays:
         if not isinstance(assay, dict):
-            raise ValueError("Assay must be an object")
+            raise InputTypeError("Assay must be an object")
         pair = assay.get("cloneId"), assay.get("drugId")
         if (not all(isinstance(value, str) for value in pair)
                 or pair[0] not in clones or pair[1] not in drugs or pair in by_pair):
