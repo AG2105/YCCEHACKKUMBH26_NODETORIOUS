@@ -88,12 +88,16 @@ export default function AnalysisLayout() {
             Overview
           </NavLink>
           <NavLink to={`/app/analyses/${analysisId}/evidence`}>Clinical Evidence</NavLink>
+          <NavLink to={`/app/analyses/${analysisId}/cohorts`}>Cohort Comparison</NavLink>
           <NavLink to={`/app/analyses/${analysisId}/signatures`}>Signatures</NavLink>
           <NavLink to={`/app/analyses/${analysisId}/pathways`}>Pathways</NavLink>
           <NavLink to={`/app/analyses/${analysisId}/evolution`}>Evolution</NavLink>
           <NavLink to={`/app/analyses/${analysisId}/resistance`}>Resistance</NavLink>
           <NavLink to={`/app/analyses/${analysisId}/simulator`}>Simulator</NavLink>
+          <NavLink to={`/app/analyses/${analysisId}/digital-twin`}>Digital Twin</NavLink>
           <NavLink to={`/app/analyses/${analysisId}/knowledge-graph`}>Knowledge Graph</NavLink>
+          <NavLink to={`/app/analyses/${analysisId}/predictions`}>Predictions</NavLink>
+          <NavLink to={`/app/analyses/${analysisId}/counterfactuals`}>Counterfactuals</NavLink>
           <NavLink to={`/app/analyses/${analysisId}/report`}>Report</NavLink>
         </nav>
       </div>

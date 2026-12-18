@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+from functools import lru_cache
 from math import fsum
 from pathlib import Path
 
@@ -22,14 +23,23 @@ DOMAIN = {
 }
 
 
-def load_model():
-    model = json.loads(MODEL.read_text(encoding="utf8"))
+@lru_cache(maxsize=1)
+def _cached(raw, expected):
+    """Cache only verified immutable bytes. A changed artifact or pin misses."""
+    if hashlib.sha256(raw).hexdigest() == expected:
+        return raw
+    # Preserve acceptance of equivalent pretty-printing and Windows line endings.
+    model = json.loads(raw)
     encoded = (
         json.dumps(model, sort_keys=True, indent=2, allow_nan=False) + "\n"
     ).encode()
-    if hashlib.sha256(encoded).hexdigest() != DIGEST:
+    if hashlib.sha256(encoded).hexdigest() != expected:
         raise ValueError("Frozen panel artifact failed integrity check")
-    return model
+    return raw
+
+
+def load_model():
+    return json.loads(_cached(MODEL.read_bytes(), DIGEST))
 
 
 def inspect_coefficients():

@@ -6,8 +6,8 @@ This milestone adds analysis run management, a MongoDB-backed worker queue, a de
 
 ```sh
 cd backend
-npm start              # Express API, existing MongoDB configuration
-npm run worker         # separate process, same database and approved registry bootstrap
+npm start              # Express API and analysis worker, same MongoDB configuration
+npm run worker         # optional: start only the worker when managing processes separately
 npm test
 npm run smoke:analysis
 npm run benchmark:orchestration  # disposable DB and explicit synthetic handlers only
@@ -122,7 +122,7 @@ In Postman, create analysis using POST/raw JSON and save data.analysisId. Status
 
 ## Phase 6/7 production adapters
 
-Both API and worker call the same productionRegistry factory. Real registered handlers cover annotations, bounded pathways, clonality+phylogeny, resistance (unknown without matched assays), explicit hypothetical simulation, clinical evidence and merged graph. Signature registration additionally requires explicit `SIGNATURE_ML_ENABLED=true`, then checks live service/reference/input readiness. Prediction, explainability and cohort comparison remain unregistered.
+Both API and worker call the same productionRegistry factory. Real registered handlers cover annotations, bounded pathways, clonality+phylogeny, resistance (unknown without matched assays), explicit hypothetical simulation, clinical evidence, merged graph, and research-only profile-to-cohort comparison. Cohort comparison requires imported public cohort data and usable gene symbols; prediction and explainability remain unregistered. Signature registration additionally requires explicit `SIGNATURE_ML_ENABLED=true`, then checks live service/reference/input readiness.
 
 Resource authorization occurs at the HTTP boundary and follows immutable case ownership; internal workers retain trusted direct services. Retry dependency artifacts are projected to the current analysis identity before strict ML requests, while original published artifacts remain immutable. Progress callbacks, deadlines, heartbeats, cancellation, bounded artifact storage and durable SSE remain authoritative. New adapters do not add automatic retries to computational POSTs.
 

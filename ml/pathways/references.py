@@ -2,11 +2,13 @@
 
 import csv
 import hashlib
+import io
 import json
 import re
 import zipfile
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from functools import lru_cache
 from pathlib import Path
 from shutil import copyfileobj
 from tempfile import TemporaryDirectory
@@ -76,13 +78,36 @@ def load(directory=DATA):
         if not datetime.fromisoformat(source.get("retrievedAt", "")).tzinfo:
             raise ValueError("Missing retrieval timezone")
         verify(directory / name, spec)
-    with (directory / "hgnc.tsv").open(encoding="utf-8-sig", newline="") as stream:
+    pins = tuple(
+        (name, spec["datasetVersion"], spec["sha256"]) for name, spec in PINS.items()
+    )
+    approved, pathways, excluded = _cached(directory, pins)
+    # Preserve mutable return types without sharing callers' state.
+    return Reference(
+        set(approved),
+        {key: (name, set(genes)) for key, name, genes in pathways},
+        sources,
+        list(excluded),
+    )
+
+
+@lru_cache(maxsize=1)
+def _cached(directory, pins):
+    """Retain only parsed annotations. Recheck the actual parse buffer on a miss."""
+    contents = {}
+    for name, _, digest in pins:
+        raw = (directory / name).read_bytes()
+        if hashlib.sha256(raw).hexdigest() != digest:
+            raise ValueError(f"Checksum mismatch for {name}")
+        contents[name] = raw
+    hgnc, reactome = contents["hgnc.tsv"], contents["reactome.zip"]
+    with io.TextIOWrapper(io.BytesIO(hgnc), encoding="utf-8-sig", newline="") as stream:
         approved = {
             r["symbol"]
             for r in csv.DictReader(stream, delimiter="\t")
             if r["status"] == "Approved"
         }
-    with zipfile.ZipFile(directory / "reactome.zip") as archive:
+    with zipfile.ZipFile(io.BytesIO(reactome)) as archive:
         rows = archive.read("ReactomePathways.gmt").decode("utf8").splitlines()
     pathways = {}
     excluded = set()
@@ -98,4 +123,8 @@ def load(directory=DATA):
         pathways[identifier] = name, set(genes) & approved
     if not approved or not any(members for _, members in pathways.values()):
         raise ValueError("Empty approved human annotation set")
-    return Reference(approved, pathways, sources, sorted(excluded))
+    return (
+        frozenset(approved),
+        tuple((key, name, frozenset(genes)) for key, (name, genes) in pathways.items()),
+        tuple(sorted(excluded)),
+    )

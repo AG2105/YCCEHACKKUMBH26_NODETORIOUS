@@ -27,10 +27,15 @@ const AnalysisSignaturesPage = lazy(() => import('./pages/app/AnalysisSignatures
 const AnalysisPathwaysPage = lazy(() => import('./pages/app/AnalysisPathwaysPage'));
 const AnalysisEvolutionPage = lazy(() => import('./pages/app/AnalysisEvolutionPage'));
 const AnalysisResistancePage = lazy(() => import('./pages/app/AnalysisResistancePage'));
+const Twin = lazy(() => import('./components/twin/Twin'));
 const AnalysisSimulatorPage = lazy(() => import('./pages/app/AnalysisSimulatorPage'));
 const AnalysisKnowledgeGraphPage = lazy(() => import('./pages/app/AnalysisKnowledgeGraphPage'));
 const AnalysisReportPage = lazy(() => import('./pages/app/AnalysisReportPage'));
+const AnalysisPredictionsPage = lazy(() => import('./pages/app/AnalysisPredictionsPage'));
+const AnalysisCounterfactualsPage = lazy(() => import('./pages/app/AnalysisCounterfactualsPage'));
 const ModulePlaceholderPage = lazy(() => import('./pages/app/ModulePlaceholderPage'));
+const AnalysisCohortsPage = lazy(() => import('./pages/app/AnalysisCohortsPage'));
+const ReferenceLibraryPage = lazy(() => import('./pages/app/ReferenceLibraryPage'));
 const SettingsPage = lazy(() => import('./pages/app/SettingsPage'));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
 
@@ -47,6 +52,7 @@ export default function App() {
   return (
     <Suspense fallback={<PageLoading message="Loading workspace view…" />}>
       <Routes>
+        <Route path="/twin-demo" element={<Twin demo />} />
         <Route element={<PublicLayout />}>
           <Route path="/" element={<Landing />} />
           <Route path="/login" element={<Auth />} />
@@ -72,6 +78,8 @@ export default function App() {
         >
           <Route index element={<DashboardPage />} />
           <Route path="cases" element={<CasesPage />} />
+          <Route path="cohorts" element={<ReferenceLibraryPage kind="cohorts" />} />
+          <Route path="drugs" element={<ReferenceLibraryPage kind="drugs" />} />
           <Route path="cases/new" element={<CasesPage openCreate />} />
           <Route path="cases/:caseId" element={<CaseDetailPage />} />
           <Route path="cases/:caseId/upload" element={<CaseUploadPage />} />
@@ -93,15 +101,13 @@ export default function App() {
             <Route path="pathways" element={<AnalysisPathwaysPage />} />
             <Route path="evolution" element={<AnalysisEvolutionPage />} />
             <Route path="resistance" element={<AnalysisResistancePage />} />
+            <Route path="digital-twin" element={<Twin />} />
             <Route path="simulator" element={<AnalysisSimulatorPage />} />
             <Route path="knowledge-graph" element={<AnalysisKnowledgeGraphPage />} />
             <Route path="report" element={<AnalysisReportPage />} />
-            <Route path="predictions" element={<ModulePlaceholderPage scope="analysis" routeKey="predictions" />} />
-            <Route path="cohorts" element={<ModulePlaceholderPage scope="analysis" routeKey="cohorts" />} />
-            <Route
-              path="counterfactuals"
-              element={<ModulePlaceholderPage scope="analysis" routeKey="counterfactuals" />}
-            />
+            <Route path="predictions" element={<AnalysisPredictionsPage />} />
+            <Route path="cohorts" element={<AnalysisCohortsPage />} />
+            <Route path="counterfactuals" element={<AnalysisCounterfactualsPage />} />
             <Route path="trials" element={<ModulePlaceholderPage scope="analysis" routeKey="trials" />} />
             <Route path="literature" element={<ModulePlaceholderPage scope="analysis" routeKey="literature" />} />
           </Route>

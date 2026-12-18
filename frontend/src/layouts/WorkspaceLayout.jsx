@@ -7,6 +7,7 @@ import {
   ChevronRight,
   CircleHelp,
   Dna,
+  Database,
   FileBarChart2,
   FileCheck2,
   FlaskConical,
@@ -72,6 +73,8 @@ function buildBreadcrumbs(pathname, params) {
       literature: 'Literature',
     };
     if (map[leaf]) crumbs.push({ label: map[leaf] });
+  } else if (pathname === '/app/cohorts' || pathname === '/app/drugs') {
+    crumbs.push({label: pathname.endsWith('cohorts') ? 'Cancer cohorts' : 'Drug intelligence'});
   } else if (pathname.startsWith('/app/settings')) {
     crumbs.push({ label: 'Settings' });
   } else {
@@ -177,6 +180,12 @@ export default function WorkspaceLayout() {
             </NavLink>
           </nav>
 
+          <span className="sidebar-caption">REFERENCE LIBRARIES</span>
+          <nav aria-label="Reference libraries">
+            <NavLink to="/app/cohorts" onClick={closeMobile}><Database size={17}/><span className="nav-label">Cancer cohorts</span></NavLink>
+            <NavLink to="/app/drugs" onClick={closeMobile}><FlaskConical size={17}/><span className="nav-label">Drug intelligence</span></NavLink>
+          </nav>
+
           <span className="sidebar-caption">GENOMIC EXPLORATION</span>
           <nav aria-label="Genomic exploration navigation">
             {renderProfileLink('', 'Profile Overview', Dna)}
@@ -200,6 +209,7 @@ export default function WorkspaceLayout() {
             {renderAnalysisLink('simulator', 'Simulation Laboratory', FlaskConical)}
             {renderAnalysisLink('knowledge-graph', 'Knowledge Graph', Network)}
             {renderAnalysisLink('evidence', 'Clinical Evidence', BookOpen)}
+            {renderAnalysisLink('cohorts', 'Cohort Comparison', Database)}
             {renderAnalysisLink('report', 'Research Report', FileBarChart2, { checkCapability: false })}
           </nav>
 

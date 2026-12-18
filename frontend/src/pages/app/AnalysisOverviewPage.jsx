@@ -7,12 +7,14 @@ import { useCancelAnalysisMutation, useRetryAnalysisMutation } from '../../lib/q
 
 const MODULE_TO_ROUTE = {
   clinicalEvidence: 'evidence',
+  cohortComparison: 'cohorts',
   signatures: 'signatures',
   pathways: 'pathways',
   clonalEvolution: 'evolution',
   resistanceForecast: 'resistance',
   simulation: 'simulator',
   knowledgeGraph: 'knowledge-graph',
+  prediction: 'predictions',
 };
 
 function toneForStatus(status) {

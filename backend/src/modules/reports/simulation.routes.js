@@ -9,7 +9,7 @@ export function simulationRoutes(service) {
  router.post('/analyses/:analysisId/simulations',async(req,res)=>{
   const parent=await service.get(req.params.analysisId),body=schema.parse(req.body);
   assertInput(parent.slots.some(s=>s.moduleId==='clonalEvolution'&&s.status==='COMPLETED'),'Completed clonal result required',409,'VALIDATION_ERROR');
-  const configuration={modules:['simulation'],parameters:{resistanceForecast:parent.configuration.parameters.resistanceForecast??{drugIds:[...new Set((body.configuration.hypotheticalTherapySchedule??[]).map(p=>p.drugId))]},simulation:body.configuration},independentRerun:true};
+  const configuration={modules:['simulation'],parameters:{clonalEvolution:parent.configuration.parameters.clonalEvolution??{},resistanceForecast:{drugIds:[...new Set([...(parent.configuration.parameters.resistanceForecast?.drugIds??[]),...(body.configuration.hypotheticalTherapySchedule??[]).map(p=>p.drugId)])]},simulation:body.configuration},independentRerun:true};
   const run=await service.create(parent.profileId,configuration,null,null,{},parent.analysisId);
   sendSuccess(req,res,{simulationId:run.analysisId,parentAnalysisId:parent.analysisId,run},202);
  });

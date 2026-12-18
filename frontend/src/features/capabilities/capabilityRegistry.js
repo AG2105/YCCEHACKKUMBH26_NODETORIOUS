@@ -2,37 +2,37 @@ export const MODULE_ROUTE_META = {
   signatures: {
     moduleId: 'signatures',
     label: 'Mutational Signatures',
-    implementedInFrontend: false,
+    implementedInFrontend: true,
     phase: 'FE-05',
   },
   pathways: {
     moduleId: 'pathways',
     label: 'Pathway Intelligence',
-    implementedInFrontend: false,
+    implementedInFrontend: true,
     phase: 'FE-05',
   },
   evolution: {
     moduleId: 'clonalEvolution',
     label: 'Tumour Evolution',
-    implementedInFrontend: false,
+    implementedInFrontend: true,
     phase: 'FE-05',
   },
   resistance: {
     moduleId: 'resistanceForecast',
     label: 'Resistance Radar',
-    implementedInFrontend: false,
+    implementedInFrontend: true,
     phase: 'FE-05',
   },
   simulator: {
     moduleId: 'simulation',
     label: 'Simulation Laboratory',
-    implementedInFrontend: false,
+    implementedInFrontend: true,
     phase: 'FE-06',
   },
   'knowledge-graph': {
     moduleId: 'knowledgeGraph',
     label: 'Knowledge Graph',
-    implementedInFrontend: false,
+    implementedInFrontend: true,
     phase: 'FE-06',
   },
   evidence: {
@@ -44,26 +44,26 @@ export const MODULE_ROUTE_META = {
   report: {
     moduleId: null,
     label: 'Research Report',
-    implementedInFrontend: false,
+    implementedInFrontend: true,
     phase: 'FE-06',
   },
   predictions: {
     moduleId: 'prediction',
     label: 'Predictive ML',
-    implementedInFrontend: false,
-    phase: 'Deferred',
+    implementedInFrontend: true,
+    phase: 'Integrated',
   },
   cohorts: {
     moduleId: 'cohortComparison',
     label: 'Cohort Comparison',
-    implementedInFrontend: false,
-    phase: 'Deferred',
+    implementedInFrontend: true,
+    phase: 'Integrated',
   },
   counterfactuals: {
     moduleId: 'counterfactuals',
     label: 'Counterfactual Analysis',
-    implementedInFrontend: false,
-    phase: 'Deferred',
+    implementedInFrontend: true,
+    phase: 'Integrated',
   },
   trials: {
     moduleId: 'clinicalTrials',
@@ -101,6 +101,19 @@ export function resolveModuleCapability(moduleOrRouteKey, { capabilities, isErro
   if (!moduleId) {
     // Consolidated report is a core backend endpoint, not a registry module.
     return { state: 'available', reason: 'Consolidated JSON report supported.', module: null };
+  }
+
+  if (moduleId === 'counterfactuals') {
+    if (unavailableReason) {
+      return { state: 'unavailable', reason: unavailableReason, module: null };
+    }
+    return {
+      state: 'available',
+      reason:
+        capabilities.availableWithPrerequisites?.counterfactuals ||
+        'Interactive minimum-cardinality counterfactual sandbox available.',
+      module: null,
+    };
   }
 
   const descriptor = capabilities.modules?.find(m => m.id === moduleId) || null;

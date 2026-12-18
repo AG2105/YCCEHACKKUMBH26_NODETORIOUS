@@ -1,5 +1,6 @@
 import { reportRoutes } from '../reports/report.routes.js';
 import {Router} from 'express';
+import {z} from 'zod';
 import {clinicalReportStore} from '../evidence/evidence.reports.js';
 import {setTimeout as delay} from 'node:timers/promises';
 import {once} from 'node:events';
@@ -7,12 +8,14 @@ import {persistenceModels} from '../../models/persistence.js';
 import {analysisService,publicRun} from './analysis.service.js';
 import {sendSuccess} from '../../utils/responses.js';
 import {assertInput} from '../profiles/persistence.errors.js';
+import {requestJson} from '../../clients/http.js';
 import {terminal} from './config.js';
+const counterfactualBodySchema=z.object({maxEdits:z.number().int().min(0).max(10).default(3),candidates:z.array(z.string().min(1)).nullable().optional(),immutable:z.array(z.string().min(1)).default([]),featureOverrides:z.record(z.string(),z.union([z.literal(0),z.literal(1)])).optional()}).strict();
 export function analysisRoutes(options={}){
  const router=Router(),service=options.service??analysisService(options.persistence??persistenceModels(),options);
  const endpoint=(fn,status=200)=>async(req,res)=>sendSuccess(req,res,await fn(req),status);
  router.get('/analyses/:analysisId/clinical-evidence',endpoint(async req=>{const run=await service.get(req.params.analysisId);const slot=run.slots.find(s=>s.moduleId==='clinicalEvidence');assertInput(slot&&['COMPLETED','FAILED'].includes(slot.status),'Clinical report is still pending',409,'SERVICE_UNAVAILABLE');return clinicalReportStore(service.models.AnalysisRun.db).read(req.params.analysisId);}));
- router.get('/capabilities',endpoint(()=>({schemaVersion:'capabilities-1',researchOnly:true,modules:service.registry.list(),unavailable:{prediction:'No integrated compatible signature/pathway prediction adapter',explainability:'No integrated explanation adapter for the canonical prediction task',cohortComparison:'No indexed compatible cohort',indelSignatures:'No implemented indel decomposition engine',similarTumours:'No compatible indexed cohort',literature:'No integrated discovery service',clinicalTrials:'No integrated trial discovery service',counterfactuals:'Derived-profile lifecycle not implemented',pdf:'JSON research reports only'},signatureGate:'SIGNATURE_ML_ENABLED requires verified matching FASTA/index and COSMIC matrix; service readiness is checked at execution'})));
+ router.get('/capabilities',endpoint(()=>({schemaVersion:'capabilities-1',researchOnly:true,modules:service.registry.list(),unavailable:{indelSignatures:'No implemented indel decomposition engine',literature:'No integrated discovery service',clinicalTrials:'No integrated trial discovery service'},availableWithPrerequisites:{prediction:'METABRIC 168-gene Basal research classifier (requires scientific ML service on port 8001)',counterfactuals:'Minimum-cardinality threshold-crossing counterfactual sandbox (requires scientific ML service on port 8001)',cohortComparison:'Descriptive comparison of observed gene symbols against imported cBioPortal cohorts; no cancer diagnosis or clinical prediction',similarTumours:'Gene-overlap reference lookup against imported cohorts; not clinically validated'},signatureGate:'SIGNATURE_ML_ENABLED requires verified matching FASTA/index and COSMIC matrix; service readiness is checked at execution'})));
  router.get('/analysis/modules',endpoint(()=>service.registry.list()));
  router.get('/analysis/history',endpoint(async req=>{
   const rawLimit=Number(req.query.limit??20),limit=Number.isFinite(rawLimit)?Math.min(Math.max(Math.trunc(rawLimit),1),100):20;
@@ -33,6 +36,14 @@ export function analysisRoutes(options={}){
  router.get('/analyses/:analysisId/results/:moduleId',endpoint(req=>service.results(req.params.analysisId,req.params.moduleId,req.query)));
  router.post('/analyses/:analysisId/cancel',endpoint(req=>service.cancel(req.params.analysisId),202));
  router.post('/analyses/:analysisId/retry',endpoint(req=>service.retry(req.params.analysisId,req.headers['idempotency-key']),202));
+ router.post('/analyses/:analysisId/counterfactual',endpoint(async req=>{
+  const parsed=counterfactualBodySchema.safeParse(req.body??{});
+  assertInput(parsed.success,'Invalid counterfactual request payload',400,'VALIDATION_ERROR');
+  const run=await service.get(req.params.analysisId);
+  const profile=await service.profiles.getCanonicalMutationProfile(run.profileId,{maxRecords:service.settings?.ANALYSIS_PROFILE_MAX_RECORDS??50000,maxBytes:service.settings?.ANALYSIS_PROFILE_MAX_BYTES??67108864});
+  const baseUrl=process.env.SIGNATURE_ML_SERVICE_URL??'http://localhost:8001';
+  return requestJson(new URL('/api/v1/counterfactual/analyze',baseUrl),{provider:'ML',method:'POST',timeoutMs:service.settings?.ML_REQUEST_TIMEOUT_MS??120000,maxBytes:16777216,headers:{'Content-Type':'application/json','X-Request-ID':req.id},body:JSON.stringify({analysisId:run.analysisId,profile,...parsed.data})});
+ }));
  router.get('/analyses/:analysisId/events',async(req,res,next)=>{
   let closed=false;const controller=new globalThis.AbortController();
   const close=()=>{closed=true;controller.abort();};

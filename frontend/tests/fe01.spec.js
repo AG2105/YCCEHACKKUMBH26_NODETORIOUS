@@ -411,3 +411,43 @@ test('redirects to login on expired 401 session', async ({ page }) => {
   await page.goto('/app/cases', { waitUntil: 'domcontentloaded' });
   await expect(page).toHaveURL(/\/login/);
 });
+
+test('live twin loads real contract shapes and submits a scenario without demo fallback',async({page})=>{
+  test.setTimeout(90000)
+  await setupMockBackend(page)
+  await loginAs(page,userA.email)
+  const root='/app/analyses/'+analysisA.analysisId+'/digital-twin'
+  await page.route('**/api/v1/**',route=>{
+    const req=route.request()
+    const path=decodeURIComponent(new URL(req.url()).pathname)
+    const send=data=>route.fulfill({json:{success:true,data}})
+    if(path.endsWith('/results'))return send({items:[{moduleId:'clonalEvolution'}]})
+    if(path.endsWith('/results/clonalEvolution'))return send({result:{data:{clones:[
+      {cloneId:'lineage',exclusivePopulationFraction:.8,cellularPrevalence:.8,mutationIds:['m1']}
+    ]}}})
+    if(path.endsWith('/mutations'))return send({items:[{mutationId:'m1',gene:'BRAF',vaf:.2}],pagination:{total:1}})
+    if(path.endsWith('/simulations')){
+      expect(req.postDataJSON().configuration.scenarioConfiguration.netGrowthRatesPerDay.lineage).toBe(.02)
+      return send({simulationId:'child'})
+    }
+    if(path.endsWith('/child/status'))return send({status:'COMPLETED'})
+    if(path.endsWith('/child/results/simulation'))return send({result:{data:{analysisId:'child',timePoints:[0,30],timeUnit:'days',
+      populationUnit:'relative_burden',totalTumourBurden:[.8,.5],populationTrajectories:[{cloneId:'lineage',values:[.8,.5]}]}}})
+    return route.fallback()
+  })
+  await page.goto(root)
+  await expect(page.getByText(/LIVE ANALYSIS/)).toBeVisible({timeout:20000})
+  await page.locator('.tt-clone button').first().click()
+  await expect(page.locator('.tt-table')).toContainText('BRAF')
+  await page.getByText('Configure hypothetical treatment').click()
+  await page.locator('.tt-plan input[name=name]').fill('Switch')
+  await page.getByLabel('drug',{exact:true}).fill('A')
+  await page.locator('input[name=g0]').fill('0.02')
+  await page.locator('input[name=d0-0]').fill('0.05')
+  await page.getByText('Run simulation',{exact:true}).click()
+  await expect(page.locator('.tt-caption')).toContainText('Switch',{timeout:15000})
+  await page.route('**/results?limit=50',route=>route.fulfill({json:{success:true,data:{items:[]}}}))
+  await page.reload()
+  await expect(page.getByText(/no completed clonal/)).toBeVisible({timeout:20000})
+  await expect(page.locator('.tt-view')).toHaveCount(0)
+})
