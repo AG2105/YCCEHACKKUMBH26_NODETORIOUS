@@ -1,27 +1,49 @@
-import { useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, ArrowUpRight, Fingerprint, GitBranch, Layers3, ScanLine, ShieldCheck, Sparkles, Microscope, BookOpen, Check } from 'lucide-react';
+import './Landing.css';
 import BlurText from '../components/reactbits/BlurText';
 import SpotlightCard from '../components/reactbits/SpotlightCard';
-import { Brand, HelixArt } from '../components/ui';
-const features = [
-  { icon: Fingerprint, n: '01', title: 'Start with the mutation.', text: 'Bring your MAF or VCF file. Keep every variant, sample, and source connected from the very beginning.' },
-  { icon: Layers3, n: '02', title: 'Add biological context.', text: 'Resolve missing gene and protein annotations with Ensembl, while keeping uncertainty visible.' },
-  { icon: BookOpen, n: '03', title: 'Follow the evidence.', text: 'Explore CIViC findings, disease context, and original publications in a readable evidence board.' },
+import LandingDetails from '../components/landing/LandingDetails';
+import useScrollVideo from '../hooks/useScrollVideo';
+
+const sections = [
+  { name: 'Intro', label: 'PURPOSE OF HELIX', title: <>A clearer understanding<br/>of cancer genomics</>, description: <>Every mutation has a story. Explore the biology<br/> behind it, and the evidence that connects it.</>, cta: 'OPEN YOUR WORKSPACE', number: '01', category: 'GENOMIC RESEARCH', headline: <>One workspace for<br/>connected cancer research</>, detail: 'Helix connects genomic profiles, biological annotations and published evidence. Bring your MAF or VCF data, explore the alterations, and follow every finding back to its source.' },
+  { name: 'Expertise', label: 'FOLLOW THE EVIDENCE', title: <>Research grounded<br/>in biological context</>, description: <>Connect each alteration to genes, pathways,<br/> protein interactions and published findings.</>, cta: 'EXPLORE THE PLATFORM', number: '02', category: 'BIOLOGICAL CONTEXT', headline: <>From individual variants<br/>to a connected picture</>, detail: 'Explore gene and protein annotations with Ensembl, review CIViC evidence, and investigate pathway and interaction context. Keep original sources and uncertainty visible as you work.' },
+  { name: 'Technology', label: 'INSIDE THE WORKSPACE', title: <>Complex genomic data.<br/>Considered interpretation.</>, description: <>Keep your samples, analyses and evidence<br/> connected from the very first file.</>, cta: 'START YOUR FIRST CASE', number: '03', category: 'A TRACEABLE WORKFLOW', headline: <>Your data, organized.<br/>Your evidence, connected.</>, detail: 'Import MAF, VCF or compressed VCF files, review data quality and run available analysis modules. Inspect mutations alongside their biological context and export your findings in a research report.' },
+  { name: 'Workflow', label: 'FROM FILE TO FINDING', title: <>Bring your data.<br/>Follow the science.</>, description: <>Create a case, upload a genomic profile,<br/> and explore the questions that matter.</>, cta: 'CREATE A RESEARCH CASE', number: '04', category: 'START WITH A PROFILE', headline: <>An open question.<br/>A clear place to begin.</>, detail: 'Create a case for your research, upload a supported genomic file and inspect its contents. Choose available analyses, review their results and keep a record of the evidence behind your interpretation.' },
+  { name: 'Access', label: 'YOUR NEXT QUESTION', title: <>A place for your<br/>next discovery</>, description: <>Return to your research or start a new case.<br/> The next connection starts with your data.</>, cta: 'ENTER THE WORKSPACE', number: '05', category: 'RESEARCH EXPLORATION', headline: <>Genomic complexity.<br/>Human clarity.</>, detail: 'Create an account to organize your cases and genomic profiles, or sign in to continue your research. Helix supports research exploration and is not intended for autonomous treatment decisions.' },
 ];
 export default function Landing() {
+  const [active, setActive] = useState(0);
+  const [reducedMotion, setReducedMotion] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const video = useRef(null);
+  const hero = useRef(null);
+  const motion = useRef(null);
+  useScrollVideo({ videoRef: video, heroRef: hero, motionRef: motion, reducedMotion });
+  const section = sections[active];
+  useEffect(() => { document.title = 'Helix — Connected cancer genomics'; }, []);
   useEffect(() => {
-    document.title = 'Helix — Genomic complexity. Human clarity.';
+    const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const update = event => setReducedMotion(event.matches);
+    preference.addEventListener('change', update);
+    return () => preference.removeEventListener('change', update);
   }, []);
-  return <div className="landing"><nav className="landing-nav"><Brand/><div className="nav-links"><a href="#platform">Platform</a><a href="#workflow">How it works</a><a href="#evidence">Built on evidence</a></div><div className="nav-actions"><Link to="/login" className="login-link">Log in <ArrowUpRight size={14}/></Link><Link to="/register" className="button button-small">Open workspace <ArrowRight size={15}/></Link></div></nav>
-    <main><section className="hero-section"><div className="hero-copy"><div className="eyebrow"><span className="live-dot"/> COMPUTATIONAL ONCOLOGY, CONNECTED</div><h1 aria-label="Every mutation. A clearer picture."><BlurText text="Every mutation." delay={70} distance={15}/><span className="hero-italic"><BlurText text="A clearer picture." delay={90} distance={15}/></span></h1><p className="hero-description">Turn complex genomic data into a traceable story.<br className="desktop-only"/> One workspace for mutations, biological context,<br className="desktop-only"/> and the evidence that connects them.</p><div className="hero-actions"><Link to="/register" className="button">Start exploring <ArrowRight size={17}/></Link><a href="#workflow" className="text-button">See the workflow <span>↗</span></a></div><div className="hero-assurance"><ShieldCheck size={15}/> Source-linked findings <span/> Research-first interpretation</div></div>
-      <div className="hero-visual"><div className="visual-top"><span><span className="live-dot"/> THE BIOLOGY BEHIND THE SIGNAL</span><ScanLine size={18}/></div><HelixArt/><div className="floating-note note-left"><div className="note-icon"><DnaMini/></div><div><span>GENOMIC INPUT</span><strong>A sequence of possibilities.</strong></div></div><div className="floating-note note-right"><span className="note-check"><Check size={15}/></span><div><span>CONNECTED EVIDENCE</span><strong>Every claim. A source.</strong></div></div><div className="visual-bottom"><span>VARIANT → CONTEXT → EVIDENCE</span><span>ILLUSTRATIVE WORKFLOW</span></div></div>
-    </section>
-    <section className="source-strip" id="evidence"><span>CONNECTED TO THE SCIENCE</span><div><strong>CIViC<span>Clinical evidence</span></strong><strong>Ensembl<span>Variant annotation</span></strong><strong>Reactome<span>Pathway reference APIs</span></strong><strong>STRING<span>Interaction reference APIs</span></strong></div></section>
-    <section className="feature-section" id="platform"><div className="section-heading"><div><div className="eyebrow">LESS FRICTION. MORE CONTEXT.</div><h2>From a file to a finding.</h2></div><p>A thoughtful workflow for exploring cancer biology.<br/>Built around the questions researchers actually ask.</p></div><div className="feature-grid">{features.map(f=><SpotlightCard theme="light" spotlightColor="#b7d69b" className="feature-card" key={f.n}><div className="feature-top"><f.icon size={26} strokeWidth={1.4}/><span>{f.n}</span></div><h3>{f.title}</h3><p>{f.text}</p><div className="feature-bottom"><span>EXPLORE WITH CONTEXT</span><ArrowUpRight size={18}/></div></SpotlightCard>)}</div></section>
-    <section className="workflow-section" id="workflow"><div className="workflow-copy"><div className="eyebrow">YOUR RESEARCH, IN FOCUS</div><h2>Complex biology.<br/><em>Considered clarity.</em></h2><p>Keep the original data close and the interpretation transparent. Follow a finding back to the mutation, the database, and the publication.</p><Link to="/register" className="button">Build your first case <ArrowRight size={16}/></Link></div><div className="workflow-diagram">{[{icon:ScanLine,title:'Import your profile',sub:'MAF · VCF · VCF.GZ'},{icon:Microscope,title:'Annotate the alterations',sub:'Gene · transcript · protein change'},{icon:GitBranch,title:'Connect the clinical evidence',sub:'Finding · context · original source'}].map((s,i)=><div className="workflow-row" key={s.title}><span className="workflow-number">0{i+1}</span><div className="workflow-icon"><s.icon size={21}/></div><div><strong>{s.title}</strong><span>{s.sub}</span></div><Check size={16}/></div>)}<div className="workflow-foot"><Sparkles size={15}/> Clear provenance. Visible uncertainty.</div></div></section>
-    <section className="landing-cta"><div className="eyebrow">A BETTER PLACE TO ASK WHAT’S NEXT</div><h2>Give your data a little more meaning.</h2><Link to="/register" className="button">Enter the workspace <ArrowRight size={17}/></Link><p>For research exploration. Not autonomous treatment decisions.</p></section></main>
-    <footer className="landing-footer"><Brand/><span>Genomic complexity. Human clarity.</span><span>MED-03 · HackKumbh 2026</span><a href="https://civicdb.org" target="_blank" rel="noreferrer">Explore CIViC <ArrowUpRight size={13}/></a></footer>
-  </div>;
+  return <main className="mv-page"><div className="mv-site">
+    <div ref={hero} className="mv-frame" id="intro">
+      <div className="mv-visual" aria-hidden="true"><div ref={motion} className="mv-motion"><video ref={video} src="/media/helix-dna-scroll.mp4" poster="/media/helix-dna-poster-hd.jpg" muted playsInline preload="auto"/></div></div>
+      <header className="mv-header">
+        <Link className="mv-brand" to="/" aria-label="Helix home">HELIX<span className="mv-brand-caption">COMPUTATIONAL ONCOLOGY</span></Link>
+        <nav className="mv-auth" aria-label="Account navigation">
+          <Link className="mv-auth-login" to="/login">Log in</Link>
+          <Link className="mv-auth-register" to="/register">Register</Link>
+        </nav>
+      </header>
+      <nav className="mv-index" aria-label="Page sections"><span className="mv-index-track"/><span className="mv-index-point" style={{ top: `${active * 22 + 3}px` }}/>{sections.map((item, index) => <button key={item.name} className={active === index ? 'mv-index-active' : ''} aria-current={active === index ? 'true' : undefined} onClick={() => setActive(index)}>{item.name}</button>)}</nav>
+      <section className="mv-copy" key={section.name} aria-live="polite"><p className="mv-eyebrow">{section.label}</p><h1>{section.title}</h1><p className="mv-description">{section.description}</p><Link className="mv-outline" to="/register">{section.cta}</Link></section>
+
+    </div>
+      <article className="mv-news" aria-live="polite"><span className="mv-news-number">{section.number}</span><div className="mv-news-title"><span>{section.category}</span><h2>{section.headline}</h2></div><p>{section.detail}</p></article>
+    <LandingDetails BlurText={BlurText} SpotlightCard={SpotlightCard}/>
+    </div>
+  </main>;
 }
-function DnaMini() { return <Fingerprint size={21}/>; }

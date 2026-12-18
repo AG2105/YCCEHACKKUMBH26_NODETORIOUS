@@ -173,6 +173,7 @@ const startPhase = trigger =>
 
 const BlurText = ({
   text = '',
+  as: Tag = 'p',
   delay = 200,
   className = '',
   animateBy = 'words',
@@ -371,7 +372,7 @@ const BlurText = ({
 
   return (
     <MotionConfig reducedMotion="user">
-      <p
+      <Tag
         ref={ref}
         className={className}
         style={{ display: 'flex', flexWrap: 'wrap', color, cursor: trigger === 'click' ? 'pointer' : undefined }}
@@ -389,7 +390,7 @@ const BlurText = ({
             {indices.map(renderPiece)}
           </span>
         ))}
-      </p>
+      </Tag>
     </MotionConfig>
   );
 };
