@@ -37,3 +37,15 @@ Other analytical modules are not registered by this integration. Existing COSMIC
 ## Verification
 
 `npm test` runs all Vitest suites. Persistence tests invoke Python; install `contracts/python/requirements.txt` in your Python environment. Tests use disposable MongoDB instances and mocked external providers, never the configured application database. New tests exercise real case creation, MAF upload, storage reconstruction, the actual annotation mapper, clinical matching and durable worker artifacts, plus provider/annotation failures and profiles above the lookup batch limit.
+
+## Frontend background evaluations
+
+The main frontend action creates a clinicalEvidence analysis and polls status, avoiding long browser/proxy requests during external lookups. Restart backend and worker after updating. Handler version: clinical-pipeline-2. The worker saves a compressed, chunked detailed report in clinical_evidence_reports alongside its canonical evidence artifact. Detailed JSON is capped at 32 MiB and verified with SHA-256.
+
+GET /api/v1/analyses/:analysisId/clinical-evidence returns that report after the clinical module completes or fails. Failed modules can expose diagnostic partial/unavailable reports; failure before report generation returns 404. Older completed runs may have only canonical evidence artifacts. Data routes now require Authorization: Bearer <JWT> outside tests. The workspace is shared across authenticated researchers. The synchronous endpoint remains available for debugging; use the worker-backed frontend for long runs.
+
+## Shared-database worker isolation
+
+Set ANALYSIS_QUEUE_NAMESPACE to the same value in an API server and its matching worker. The local clinical workspace uses nisarg_clinical. The namespace prefixes analysis run, attempt, event and artifact collections; cases and mutation profiles remain shared. Workers on the default/other queues cannot claim namespaced jobs. Old analysis history remains in its original collections and is not deleted or migrated. New frontend runs create fresh analyses.
+
+GET /api/v1/health exposes analysisQueueNamespace; authenticated GET /api/v1/analysis/worker-health includes queueCollection. Worker startup logs the namespace and registered module versions. If any value differs between API and worker, restart both from the same configured checkout. Use a unique namespace for incompatible development registries.

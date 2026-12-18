@@ -1,0 +1,1 @@
+SpotlightCard and BlurText source from https://reactbits.dev/r/SpotlightCard-JS-CSS.json and https://reactbits.dev/r/BlurText-JS-CSS.json, retrieved 2026-12-18. Copyright David Haz; MIT + Commons Clause (see LICENSE.md). Used in the Helix application.
