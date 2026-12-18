@@ -1,6 +1,6 @@
 # Oncology backend — Phase 0
 
-Node.js 22.13+, 24.x, or 26+ (matching the installed tooling), Express ES Modules, Mongoose. Only backend foundation and shared contracts are implemented; Python services are optional and no analysis endpoints exist.
+Node.js 22.13+, 24.x, or 26+ (matching the installed tooling), Express ES Modules, Mongoose. Includes ingestion, persistence, queued analysis orchestration, biological integrations, and a registered clinical evidence pipeline. Python analytical services remain separate.
 
 ```sh
 cd backend
@@ -34,3 +34,20 @@ See [architecture](../docs/ARCHITECTURE.md), [ownership](../docs/TEAM_OWNERSHIP.
 ## Clinical evidence (Nisarg)
 
 CIViC lookup is available at `POST /api/v1/evidence/lookup`; schemas at `GET /api/v1/evidence/contracts`. Run `npm run evidence:lookup -- examples/evidence-request.json` without MongoDB. See [module documentation](src/modules/evidence/README.md) for matching semantics, snapshots, and integration contracts.
+## Phase 1 ingestion
+
+Stateless inspect and normalize endpoints now support MAF/VCF/VCF.GZ plus supplementary CN CSV/TSV. See [ingestion guide](../docs/INGESTION.md). Run `npm run benchmark:ingestion` for synthetic performance checks. The test command runs all backend suites with Vitest, including the biological contract suite converted by its owner.
+
+## Phase 2 persistence
+
+Case management and persistent profile uploads are available under `/api/v1/cases` and `/api/v1/profiles`. See [persistence, Postman and recovery guide](../docs/PERSISTENCE.md). This unauthenticated phase is restricted to controlled local development with synthetic/public research data, not real patient data. `.env` remains local; the example lists new batch/reconstruction limits.
+
+`npm test` now starts an isolated real MongoDB for persistence tests (first use may download a binary); existing stateless tests remain DB-free. Run `npm run smoke:persistence` and `npm run benchmark:persistence` against disposable local instances; neither loads your application database credentials. No case/profile persistence is added to the stateless ingestion service.
+
+## Phases 3–5 analyses
+
+Create queued runs from READY profiles using `POST /api/v1/profiles/:profileId/analyses`. Start `npm run worker` separately. See [orchestration/API and recovery](../docs/ANALYSIS_ORCHESTRATION.md), [registry handoff](../docs/ANALYSIS_MODULE_REGISTRY.md) and [SSE reconnect](../docs/ANALYSIS_EVENTS.md). The production registry now registers the clinicalEvidence pipeline adapter; other modules without compatible handlers report explicit skips. `npm run smoke:analysis` runs isolated API/worker/SSE tests; `npm run benchmark:orchestration` uses only an explicit synthetic disposable harness. No authentication was added; controlled synthetic/public research data only.
+
+## Integrated profile clinical evidence pipeline
+
+Stored READY profiles can now run through missing-field Ensembl annotation and CIViC lookup automatically. See [pipeline and Postman guide](../docs/CLINICAL_PIPELINE.md). The production worker registers the `clinicalEvidence` module using this adapter; the remaining analytics modules still require their own contract-compatible handlers. Vedansh's annotation, pathway, protein, biological graph and genome-browser routers are mounted in the app.

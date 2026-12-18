@@ -1,4 +1,14 @@
 import express from 'express';
+import { createPathwaysRouter } from './modules/pathways/pathways.routes.js';
+import { createProteinsRouter } from './modules/proteins/proteins.routes.js';
+import { createGenomicsRouter } from './modules/genomics/genomics.routes.js';
+import { createGenomeBrowserRouter } from './modules/genome-browser/genomeBrowser.routes.js';
+import { createClinicalPipeline } from './modules/evidence/evidence.pipeline.js';
+import { persistenceModels } from './models/persistence.js';
+import { createAnnotationsRouter } from './modules/annotations/annotations.routes.js';
+import { analysisRoutes } from './modules/analysis/analysis.routes.js';
+import { persistenceRoutes } from './modules/profiles/persistence.routes.js';
+import { ingestionRoutes } from './modules/ingestion/ingestion.routes.js';
 import cors from 'cors';
 import helmet from 'helmet';
 import mongoose from 'mongoose';
@@ -7,7 +17,7 @@ import { createEvidenceRouter } from './modules/evidence/evidence.routes.js';
 import { requestContext } from './middleware/requestContext.js';
 import { sendSuccess } from './utils/responses.js';
 
-export function createApp({ databaseState = () => mongoose.connection.readyState, evidenceService } = {}) {
+export function createApp({ databaseState = () => mongoose.connection.readyState, evidenceService, clinicalPipeline, annotations = {}, ingestion = {}, persistence = {}, analysis = {} } = {}) {
   const app = express();
   app.disable('x-powered-by');
   app.use(requestContext);
@@ -34,6 +44,20 @@ export function createApp({ databaseState = () => mongoose.connection.readyState
   app.get('/api/v1/health', health);
   app.use('/api/v1/evidence', createEvidenceRouter({ service: evidenceService }));
 
+  app.use('/api/v1/annotations', createAnnotationsRouter(annotations));
+  app.use('/api/v1/pathways', createPathwaysRouter());
+  app.use('/api/v1/proteins', createProteinsRouter());
+  app.use('/api/v1/genomics', createGenomicsRouter());
+  app.use('/api/v1/genome-browser', createGenomeBrowserRouter());
+  let profilePipeline;
+  app.post('/api/v1/profiles/:profileId/clinical-evidence', async (req, res) => {
+    profilePipeline ??= clinicalPipeline ?? createClinicalPipeline(persistence.models ?? persistenceModels(), { evidenceService });
+    const result = await profilePipeline.lookupProfile(req.params.profileId);
+    sendSuccess(req, res, result, result.status === 'unavailable' ? 503 : 200);
+  });
+  app.use('/api/v1/ingestion', ingestionRoutes(ingestion));
+  app.use('/api/v1', persistenceRoutes(persistence));
+  app.use('/api/v1', analysisRoutes({...analysis,persistence:persistence.models}));
   app.use((req, res, next) => {
     const error = new Error('Route not found');
     error.status = 404;

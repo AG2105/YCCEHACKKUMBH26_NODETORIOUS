@@ -1,0 +1,28 @@
+{
+  "contractVersion": "1.0.0",
+  "datasetVersion": "string-v12.0_reactome-current",
+  "speciesTaxonId": 9606,
+  "minCombinedScore": 700,
+  "status": "not_built_yet",
+  "buildCommand": "node reference/networks/scripts/build-reference-networks.mjs --min-score=700",
+  "outputFile": "generated/string-reactome-human.v1.json",
+  "sources": {
+    "string": {
+      "version": "v12.0",
+      "taxonId": 9606,
+      "files": [
+        "9606.protein.info.v12.0.txt.gz",
+        "9606.protein.links.detailed.v12.0.txt.gz"
+      ]
+    },
+    "reactome": {
+      "version": "current",
+      "species": "Homo sapiens",
+      "files": [
+        "ReactomePathways.txt",
+        "ReactomePathwaysRelation.txt",
+        "ReactomePathways.gmt.zip"
+      ]
+    }
+  }
+}

@@ -1,4 +1,4 @@
-# Biological Data Contracts (`contracts/biological/`)
+<!-- 4 --># Biological Data Contracts (`contracts/biological/`)
 
 Versioned JSON schemas and synthetic test fixtures for the biological annotation, network, protein structure, and genome-browser modules.
 

@@ -1,0 +1,10 @@
+# Ignore raw downloaded biological dumps and large generated snapshots
+networks/raw/
+networks/generated/
+proteins/raw/
+proteins/generated/
+*.gz
+*.zip
+*.tsv
+*.txt
+!README.md

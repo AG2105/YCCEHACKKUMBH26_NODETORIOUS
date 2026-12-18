@@ -1,0 +1,19 @@
+import {z} from 'zod';
+import {assertInput} from '../profiles/persistence.errors.js';
+const definitions={annotations:['Vedansh',[],[]],signatures:['Anuj',[],[]],pathways:['Anuj',['annotations'],[]],prediction:['Anuj',['signatures','pathways'],[]],explainability:['Anuj',['prediction'],[]],clonalEvolution:['Param',[],[]],resistanceForecast:['Param',['clonalEvolution'],['clinicalEvidence']],simulation:['Param',['clonalEvolution','resistanceForecast'],[]],clinicalEvidence:['Nisarg',[],['annotations']],knowledgeGraph:['Vedansh',[],['annotations','pathways','clinicalEvidence']],cohortComparison:['Nisarg',['signatures'],[]]};
+export class ModuleRegistry{
+ constructor(){this.entries=new Map(Object.entries(definitions).map(([id,[owner,hard,optional]])=>[id,{id,owner,moduleVersion:'unregistered',description:`${id} contract module`,mandatory:!['knowledgeGraph','cohortComparison','simulation'].includes(id),hardDependencies:hard,optionalDependencies:optional,inputContract:'MutationProfile',outputContract:'ModuleResult',timeoutMs:null,maxAttempts:1,idempotent:false,weight:1,parameters:z.object({}).strict(),handler:null,readiness:null}]));}
+ register(id,implementation){assertInput(this.entries.has(id),'Unknown module');assertInput(typeof implementation.handler==='function'&&typeof implementation.moduleVersion==='string','Handler and explicit module version required');assertInput(implementation.moduleVersion.length<=120,'Module version too long');const entry={...this.entries.get(id),...implementation,id};assertInput(entry.weight>0&&entry.weight<=100&&entry.maxAttempts>=1&&entry.maxAttempts<=5,'Invalid registry execution policy');this.entries.set(id,entry);return this;}
+ get(id){return this.entries.get(id);}
+ list(){return [...this.entries.values()].map(({handler,parameters,readiness,...e})=>({...e,available:Boolean(handler),parameterSchemaDefined:Boolean(parameters),readinessDefined:Boolean(readiness)}));}
+}
+export function resolvePlan(registry,selected,{includeOptional=false,hasGenes=false}={}){
+ const result=new Map(),visiting=new Set();
+ function visit(id){assertInput(registry.get(id),'Unknown module or missing dependency');assertInput(!visiting.has(id),'Dependency graph contains a cycle');if(result.has(id))return;visiting.add(id);const entry=registry.get(id);const hard=id==='pathways'&&hasGenes?[]:entry.hardDependencies;for(const dep of [...hard,...(includeOptional?entry.optionalDependencies:[])].sort())visit(dep);visiting.delete(id);result.set(id,{moduleId:id,moduleVersion:entry.moduleVersion,dependencies:[...hard].sort(),optionalDependencies:[...entry.optionalDependencies].sort(),mandatory:entry.mandatory,weight:entry.weight});}
+ [...new Set(selected)].sort().forEach(visit);
+ // Optional dependencies impose order only when included; detect optional cycles as well.
+ const pending=new Map(result),done=new Set(),groups=[];
+ while(pending.size){const group=[...pending.values()].filter(e=>[...e.dependencies,...e.optionalDependencies.filter(id=>result.has(id))].every(id=>done.has(id))).map(e=>e.moduleId).sort();assertInput(group.length,'Dependency graph contains a cycle');groups.push(group);for(const id of group){pending.delete(id);done.add(id);}}
+ return {modules:groups.flat().map(id=>result.get(id)),groups};
+}
+export function defaultReadiness(id,profile,ingestionReadiness){const source={annotations:'genomicEnrichment',signatures:'signatures',pathways:'pathways',clonalEvolution:'clonalEvolution',clinicalEvidence:'clinicalEvidence',resistanceForecast:'resistanceForecast'}[id];if(source&&ingestionReadiness[source]?.status==='BLOCKED')return {ready:false,reason:ingestionReadiness[source].missingPrerequisites.some(s=>/reference|network|model|context/.test(s))?'MISSING_REFERENCE_RESOURCE':'MISSING_INPUT_FIELDS'};if(id==='signatures')return {ready:false,reason:'MISSING_REFERENCE_RESOURCE'};return {ready:profile.mutations.length>0,reason:'INSUFFICIENT_DATA_QUALITY'};}

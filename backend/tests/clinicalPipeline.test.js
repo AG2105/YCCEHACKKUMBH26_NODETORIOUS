@@ -1,0 +1,83 @@
+import { Buffer } from 'node:buffer';
+import { beforeAll, afterAll, describe, it, expect, vi } from 'vitest';
+import request from 'supertest';
+import { isolatedMongo } from './helpers/isolatedMongo.js';
+import { createApp } from '../src/app.js';
+import { createClinicalPipeline } from '../src/modules/evidence/evidence.pipeline.js';
+import { createEvidenceService } from '../src/modules/evidence/evidence.service.js';
+import { EvidenceRepository } from '../src/modules/evidence/evidence.repository.js';
+import { annotateMutationProfile } from '../src/modules/annotations/annotations.service.js';
+import { analysisService } from '../src/modules/analysis/analysis.service.js';
+import { AnalysisWorker } from '../src/modules/analysis/worker.js';
+import { createProductionRegistry } from '../src/modules/analysis/productionRegistry.js';
+import { analysisModels, initializeAnalyses } from '../src/models/analysis.js';
+import { profileService } from '../src/modules/profiles/profiles.service.js';
+import { CivicError } from '../src/integrations/civic/civic.client.js';
+import { record, variant } from './fixtures/evidence.js';
+let db;
+beforeAll(async () => { db = await isolatedMongo(); }, 120000);
+afterAll(async () => { await db?.close(); });
+function services({ unavailable = false, missing = false } = {}) {
+  const vepClient = { annotateMutations: vi.fn(async mutations => new Map(mutations.map(m => [m.mutationId, {
+    source: missing ? 'unavailable' : 'ensembl_vep',
+    vepRecord: missing ? null : { transcript_consequences: [{ canonical: 1, gene_symbol: 'BRAF', transcript_id: 'ENST_TEST', consequence_terms: ['missense_variant'], amino_acids: 'V/E', protein_start: 600 }] },
+  }]))) };
+  const client = { findVariants: vi.fn(async () => { if (unavailable) throw new CivicError('PROVIDER_UNAVAILABLE', 'Unavailable'); return [variant]; }), getRecords: vi.fn(async () => ({ evidence: [record], assertions: [] })) };
+  const evidenceService = createEvidenceService(new EvidenceRepository({ client }));
+  const pipeline = createClinicalPipeline(db.models, { evidenceService, annotate: p => annotateMutationProfile(p, { vepClient }) });
+  return { pipeline, client, vepClient };
+}
+async function upload(pipeline) {
+  const app = createApp({ persistence: { models: db.models }, clinicalPipeline: pipeline });
+  const c = await request(app).post('/api/v1/cases').send({ displayLabel: 'SYNTHETIC pipeline', cancerType: 'melanoma' });
+  expect(c.status).toBe(201);
+  const file = Buffer.from('Hugo_Symbol\tNCBI_Build\tChromosome\tStart_Position\tEnd_Position\tReference_Allele\tTumor_Seq_Allele2\tTumor_Sample_Barcode\nBRAF\tGRCh38\t7\t140753336\t140753336\tA\tT\tSYNTHETIC\n');
+  const p = await request(app).post(`/api/v1/cases/${c.body.data.caseId}/profiles`).attach('file', file, 'synthetic.maf');
+  expect(p.status, JSON.stringify(p.body)).toBe(201);
+  return { app, profileId: p.body.data.profile.profileId, caseId: c.body.data.caseId };
+}
+describe('stored mutation → annotation → clinical evidence pipeline', () => {
+  it('runs case creation and MAF upload through the profile endpoint without changing stored mutations', async () => {
+    const s = services(), h = await upload(s.pipeline);
+    const r = await request(h.app).post(`/api/v1/profiles/${h.profileId}/clinical-evidence`).send({});
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    expect(r.body.data.caseId).toBe(h.caseId);
+    expect(r.body.data.results[0].status).toBe('matched');
+    expect(r.body.data.clinicalEvidence).toHaveLength(1);
+    expect(s.vepClient.annotateMutations).toHaveBeenCalledTimes(1);
+    expect((await profileService(db.models).getCanonicalMutationProfile(h.profileId)).mutations[0].proteinChange).toBeNull();
+  });
+  it('persists a contract-valid evidence artifact through the production worker adapter', async () => {
+    const s = services(), h = await upload(s.pipeline);
+    const models = analysisModels(db.connection); await initializeAnalyses(models);
+    const service = analysisService(db.models, { models, registry: createProductionRegistry(db.models, { pipeline: s.pipeline }) });
+    const run = await service.create(h.profileId, { modules: ['clinicalEvidence'] });
+    await new AnalysisWorker(service).drain();
+    expect((await service.get(run.analysisId)).status).toBe('COMPLETED');
+    const artifact = await service.results(run.analysisId, 'clinicalEvidence');
+    expect(artifact.result.data[0].sourceDatabase).toBe('CIViC');
+  });
+  it('reports annotation failure without inventing a protein change', async () => {
+    const s = services({ missing: true }), h = await upload(s.pipeline);
+    const result = await s.pipeline.lookupProfile(h.profileId);
+    expect(result.status).toBe('unavailable');
+    expect(result.results[0].status).toBe('insufficient_annotation');
+    expect(s.client.findVariants).not.toHaveBeenCalled();
+  });
+  it('never publishes provider failures as completed empty evidence', async () => {
+    const s = services({ unavailable: true }), h = await upload(s.pipeline);
+    const result = await s.pipeline.lookupProfile(h.profileId);
+    expect(result.status).toBe('unavailable');
+    const registry = createProductionRegistry(db.models, { pipeline: s.pipeline });
+    await expect(registry.get('clinicalEvidence').handler({ analysisId: 'test', profile: await profileService(db.models).getCanonicalMutationProfile(h.profileId) })).rejects.toMatchObject({ code: 'SERVICE_UNAVAILABLE' });
+  });
+  it('chunks profiles over 50 mutations and bypasses annotation when fields already exist', async () => {
+    const s = services(), h = await upload(s.pipeline);
+    const profile = await profileService(db.models).getCanonicalMutationProfile(h.profileId);
+    profile.mutations = Array.from({ length: 51 }, (_, i) => ({ ...profile.mutations[0], mutationId: `m${i}`, proteinChange: 'p.V600E' }));
+    const result = await s.pipeline.evaluate(profile);
+    expect(result.results).toHaveLength(51);
+    expect(result.clinicalEvidence[0].molecularProfile.mutationIds).toHaveLength(51);
+    expect(s.vepClient.annotateMutations).not.toHaveBeenCalled();
+  });
+});

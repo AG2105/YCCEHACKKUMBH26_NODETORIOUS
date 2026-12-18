@@ -1,0 +1,3 @@
+# SYNTHETIC DEVELOPMENT DATA
+Hugo_Symbol	NCBI_Build	Chromosome	Start_Position	End_Position	Reference_Allele	Tumor_Seq_Allele2	Tumor_Sample_Barcode	t_ref_count	t_alt_count	t_depth
+SYNTHETIC	hg38	chr1	10	10	C	T	SYNTHETIC_T	8	2	10

@@ -11,13 +11,12 @@ import uvicorn
 from app.main import app
 
 
-@pytest.fixture(scope="session")
-def client():
+def serve(application):
     """Run the real ASGI service on an ephemeral loopback port."""
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         base = f"http://127.0.0.1:{sock.getsockname()[1]}"
-        config = uvicorn.Config(app, log_config=None, access_log=False, ws="none")
+        config = uvicorn.Config(application, log_config=None, access_log=False, ws="none")
         server = uvicorn.Server(config)
         worker = threading.Thread(
             target=server.run, kwargs={"sockets": [sock]}, daemon=True
@@ -47,3 +46,14 @@ def client():
         finally:
             server.should_exit = True
             worker.join(timeout=5)
+
+
+@pytest.fixture(scope="session")
+def client():
+    yield from serve(app)
+
+
+@pytest.fixture(scope="session")
+def clonal_client():
+    from app.clonal_main import app as clonal_app
+    yield from serve(clonal_app)

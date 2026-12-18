@@ -1,0 +1,8 @@
+{
+  "version": "COSMIC_v3.6",
+  "base": "https://cog.sanger.ac.uk/cosmic-signatures-production/documents/",
+  "sha256": {
+    "GRCh38": "a93e33d45fdace6e08778f80ca87c6d784da71a6eb4fa9cf7775380f6daffec7",
+    "GRCh37": "282126c3ba21a2eab89b43f249865461df516891149a85e699188622f2111623"
+  }
+}
