@@ -9,6 +9,7 @@ const registerSchema = z.object({
   email: z.string().email(),
   password: z.string().min(8).max(256),
   name: z.string().min(1).max(120),
+  role: z.enum(['patient', 'doctor']).optional(),
 });
 
 const loginSchema = z.object({
@@ -18,6 +19,7 @@ const loginSchema = z.object({
 
 const googleSchema = z.object({
   idToken: z.string().min(1).max(16384),
+  role: z.enum(['patient', 'doctor']).optional(),
 });
 
 function validationError(issues) {
