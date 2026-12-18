@@ -1,0 +1,17 @@
+{
+  "datasetVersion": "v1",
+  "metric": "CANCER_PROBABILITY",
+  "comparisons": [
+    {
+      "cohortId": "synthetic-cohort@v1:Lung"
+    }
+  ],
+  "profileSummary": {
+    "variantRecordCount": 2,
+    "mappedVariantCount": 2,
+    "unmappedVariantCount": 0,
+    "uniqueObservedGeneCount": 2
+  },
+  "datasets": [],
+  "warnings": []
+}

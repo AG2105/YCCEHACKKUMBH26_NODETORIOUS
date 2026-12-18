@@ -45,6 +45,7 @@ JSON Schema validates structure and formats. Standard JSON Schema cannot express
 - Clone parent references exist and are acyclic; alternative trees obey the same constraints and each child has at most one parent. Exclusive fractions sum to <=1 (1e-6 tolerance). Cellular prevalence overlaps and must never be constrained to sum to one.
 - Unsupported/unknown resistance rows have null scores and no fabricated supporting evidence. Supported rows have a score whose metric is explicit; a model estimate need not have clinical evidence.
 - Simulation time points strictly increase; therapy intervals cannot reverse; all trajectory and burden lengths match the time axis. Units are explicit. Outputs are research-only.
+- Cohort comparisons use recorded gene symbols only, exclude held-out reference patients, and report denominators with descriptive prevalence intervals. Similarity or prevalence is not a cancer diagnosis, mutation callability result, or clinical prediction.
 - Nonempty classification probability vectors have unique classes and sum to one (1e-6 tolerance).
 - Completed modules contain no errors; failed modules have errors; all terminal module statuses have completedAt. Non-completed module data is null. Module data matches its declared module type.
 - Analysis modules must match their slot and analysis ID. COMPLETED requires all slots completed; PARTIALLY_COMPLETED requires at least one completed and one failed/skipped/cancelled slot. Terminal analyses have completedAt. Null means unavailable; never fabricate successful modules.
