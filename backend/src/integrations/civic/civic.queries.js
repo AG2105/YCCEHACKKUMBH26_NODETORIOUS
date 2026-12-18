@@ -44,3 +44,25 @@ export const GET_ASSERTIONS = `query ClinicalAssertions($id: Int!, $after: Strin
     ${pageInfo}
   }
 }`;
+
+export const GET_RECORDS = `query ClinicalRecords($id: Int!) {
+  evidenceItems(variantId: $id, status: ACCEPTED, first: 100) {
+    nodes {
+      ${contextFields}
+      evidenceType evidenceLevel evidenceDirection evidenceRating description
+      source {
+        id title sourceType citationId sourceUrl link pmcId ascoAbstractId
+        publicationYear retracted
+      }
+    }
+    ${pageInfo}
+  }
+  assertions(variantId: $id, status: ACCEPTED, first: 100) {
+    nodes {
+      ${contextFields}
+      assertionType assertionDirection ampLevel summary description
+      evidenceItems { id link }
+    }
+    ${pageInfo}
+  }
+}`;
