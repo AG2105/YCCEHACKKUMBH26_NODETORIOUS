@@ -34,6 +34,8 @@ Open [Swagger](http://localhost:8001/docs), [health](http://localhost:8001/healt
 
 For a lightweight API-only environment, install requirements-api.txt with pytest. This supports the health, contract, parser validation and pipeline tests without any scientific packages.
 
+requirements-api.txt includes approved jsonschema and referencing for canonical validation.
+
 requirements.txt includes the API and CPU science libraries. requirements-dev.txt includes those and pytest. For optional packages use the same installer with a different requirements file. Keep the default environment lean.
 
 - requirements-bio.txt contains pysam and both SigProfiler packages. Prefer a separate Linux environment with the core requirements if Windows wheels are unavailable. Check the selected release against the core constraints before use.
@@ -66,4 +68,4 @@ For future analysis, POST JSON using the documented schemas. Handle non-success 
 - training and evaluation separate development folds from held-out scoring. Run `python run_eval.py --help` with the environment interpreter. Pending runs exit nonzero. Record verified results in ../EVAL_REPORT.md.
 - tests uses a loopback Uvicorn server and synthetic data. notebooks is for exploration. Keep exports and private data out of version control.
 
-See [architecture](docs/ARCHITECTURE.md), [tree](docs/TREE.md) and [editable work plan](docs/WORK_DIVISION.md). Param owns API, normalization and signatures. Anuj owns pathways, predictions, clones and simulation. Start on separate branches, agree on shared schema changes first and add fixtures alongside each implementation. Replace each skipped specification with a deterministic test as its engine becomes available.
+See [architecture](docs/ARCHITECTURE.md), [tree](docs/TREE.md) and [editable work plan](docs/WORK_DIVISION.md). The merged team plan assigns Param clonality, resistance and simulation, and Anuj signature, pathway and prediction analysis. See [Param implementation](docs/PARAM_IMPLEMENTATION.md) for the separate canonical service on port 8002. Start on separate branches, agree on shared schema changes first and add fixtures alongside each implementation. Replace each skipped specification with a deterministic test as its engine becomes available.

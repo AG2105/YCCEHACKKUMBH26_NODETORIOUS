@@ -1,9 +1,9 @@
-# Initialized files
+# ML project files
 
-Local environments, caches and existing application files are omitted.
+Local environments and caches omitted.
 
 ```text
-EVAL_REPORT.md
+EVAL_REPORT.md (repository root)
 ml/
   .env.example
   .gitignore
@@ -23,6 +23,7 @@ ml/
         predictions.py
         signatures.py
         simulation.py
+    clonal_main.py
     core/
       __init__.py
       config.py
@@ -35,7 +36,10 @@ ml/
         __init__.py
         ccf.py
         clustering.py
+        membership.py
+        phylogeny.py
         tree_builder.py
+        uncertainty.py
       evidence/
         __init__.py
         civic.py
@@ -61,7 +65,9 @@ ml/
         vcf_parser.py
       resistance/
         __init__.py
+        assays.py
         drug_sensitivity.py
+        evolution.py
         population_model.py
         therapy_rotation.py
       signatures/
@@ -85,6 +91,11 @@ ml/
     services/
       __init__.py
       analysis_pipeline.py
+      assay_calibration.py
+      clonal_analysis.py
+      clonal_simulation.py
+      contract_validation.py
+      simulation_uncertainty.py
     utils/
       __init__.py
       file_utils.py
@@ -122,6 +133,8 @@ ml/
     API_CONTRACT.md
     ARCHITECTURE.md
     DATASETS.md
+    PARAM_IMPLEMENTATION.md
+    PARAM_VALIDATION.md
     TREE.md
     WORK_DIVISION.md
   evaluation/
@@ -130,6 +143,7 @@ ml/
     evaluate_clones.py
     evaluate_prediction.py
     evaluate_signatures.py
+    generate_clonal_cases.py
     generate_synthetic_tumors.py
     metrics.py
   models/
@@ -149,6 +163,7 @@ ml/
   run_eval.py
   scripts/
     check_environment.py
+    compare_schedules.py
     download_references.py
     setup.ps1
     setup.sh
@@ -157,9 +172,12 @@ ml/
     fixtures/
       .gitkeep
     test_api_contract.py
+    test_clonal_api.py
     test_clones.py
     test_evaluation.py
     test_health.py
+    test_param_advanced.py
+    test_param_evaluation.py
     test_parsers.py
     test_pathways.py
     test_pipeline.py
