@@ -1,11 +1,13 @@
 import { ModuleRegistry } from './registry.js';
 import { createClinicalPipeline } from '../evidence/evidence.pipeline.js';
 import { ExecutionFailure } from './state.js';
+import { clinicalReportStore } from '../evidence/evidence.reports.js';
 
 export function createProductionRegistry(models, { pipeline = createClinicalPipeline(models) } = {}) {
   const registry = new ModuleRegistry();
+  const reports = clinicalReportStore(models.Case.db);
   registry.register('clinicalEvidence', {
-    moduleVersion: 'clinical-pipeline-1',
+    moduleVersion: 'clinical-pipeline-2',
     description: 'Stored canonical profile → Ensembl annotation for missing fields → CIViC evidence',
     // Annotation is performed inside this adapter because Vedansh's rich result differs
     // from the frozen AnnotationResult envelope. Other modules remain explicitly unregistered.
@@ -16,6 +18,7 @@ export function createProductionRegistry(models, { pipeline = createClinicalPipe
       const started = Date.now();
       const result = await pipeline.evaluate(context.profile, { signal: context.signal });
       context.signal?.throwIfAborted();
+      await reports.save(context.analysisId, result, context.signal);
       // The worker cannot publish partially unavailable data as a complete artifact.
       if (result.status !== 'complete') {
         const providerFailure = result.results.some(r => ['provider_unavailable', 'snapshot_miss'].includes(r.status));
@@ -24,7 +27,7 @@ export function createProductionRegistry(models, { pipeline = createClinicalPipe
       const warnings = result.results.flatMap(r => r.warnings).map(message => ({ code: 'EVIDENCE_CONTEXT', message }));
       return {
         schemaVersion: '1.0.0', analysisId: context.analysisId, module: 'clinicalEvidence',
-        moduleVersion: 'clinical-pipeline-1', status: 'COMPLETED', data: result.clinicalEvidence,
+        moduleVersion: 'clinical-pipeline-2', status: 'COMPLETED', data: result.clinicalEvidence,
         warnings: [...new Map(warnings.map(w => [w.message, w])).values()], errors: [],
         startedAt: new Date(started).toISOString(), completedAt: new Date().toISOString(), durationMs: Date.now() - started,
         provenance: result.graph.metadata.provenance,

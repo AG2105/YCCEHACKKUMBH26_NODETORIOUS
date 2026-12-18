@@ -1,4 +1,5 @@
 import {Router} from 'express';
+import {clinicalReportStore} from '../evidence/evidence.reports.js';
 import {setTimeout as delay} from 'node:timers/promises';
 import {once} from 'node:events';
 import {persistenceModels} from '../../models/persistence.js';
@@ -9,8 +10,9 @@ import {terminal} from './config.js';
 export function analysisRoutes(options={}){
  const router=Router(),service=options.service??analysisService(options.persistence??persistenceModels(),options);
  const endpoint=(fn,status=200)=>async(req,res)=>sendSuccess(req,res,await fn(req),status);
+ router.get('/analyses/:analysisId/clinical-evidence',endpoint(async req=>{const run=await service.get(req.params.analysisId);const slot=run.slots.find(s=>s.moduleId==='clinicalEvidence');assertInput(slot&&['COMPLETED','FAILED'].includes(slot.status),'Clinical report is still pending',409,'SERVICE_UNAVAILABLE');return clinicalReportStore(service.models.AnalysisRun.db).read(req.params.analysisId);}));
  router.get('/analysis/modules',endpoint(()=>service.registry.list()));
- router.get('/analysis/worker-health',endpoint(async()=>{const active=await service.models.AnalysisRun.find({status:'RUNNING'}).select({analysisId:1,lease:1,requiresRecovery:1,_id:0}).limit(100).lean();return {queued:await service.models.AnalysisRun.countDocuments({status:'QUEUED'}),running:active.map(r=>({analysisId:r.analysisId,workerId:r.lease?.workerId,heartbeatAt:r.lease?.heartbeatAt,expiresAt:r.lease?.expiresAt,requiresRecovery:r.requiresRecovery})),scope:'Active leases only; idle worker liveness is unknown'};}));
+ router.get('/analysis/worker-health',endpoint(async()=>{const active=await service.models.AnalysisRun.find({status:'RUNNING'}).select({analysisId:1,lease:1,requiresRecovery:1,_id:0}).limit(100).lean();return {queueCollection:service.models.AnalysisRun.collection.name,queued:await service.models.AnalysisRun.countDocuments({status:'QUEUED'}),running:active.map(r=>({analysisId:r.analysisId,workerId:r.lease?.workerId,heartbeatAt:r.lease?.heartbeatAt,expiresAt:r.lease?.expiresAt,requiresRecovery:r.requiresRecovery})),scope:'Active leases only; idle worker liveness is unknown'};}));
  router.post('/profiles/:profileId/analyses',endpoint(req=>service.create(req.params.profileId,req.body,req.headers['idempotency-key']),202));
  router.get('/profiles/:profileId/analyses',endpoint(req=>service.list(req.params.profileId,req.query)));
  for(const suffix of ['', '/status'])router.get(`/analyses/:analysisId${suffix}`,endpoint(async req=>publicRun(await service.get(req.params.analysisId))));

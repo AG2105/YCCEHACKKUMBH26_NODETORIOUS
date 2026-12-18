@@ -14,11 +14,12 @@ import helmet from 'helmet';
 import mongoose from 'mongoose';
 import errorHandler from './middleware/errorHandler.js';
 import { createAuthRouter } from './modules/auth/auth.routes.js';
+import { requireAuth } from './modules/auth/auth.middleware.js';
 import { createEvidenceRouter } from './modules/evidence/evidence.routes.js';
 import { requestContext } from './middleware/requestContext.js';
 import { sendSuccess } from './utils/responses.js';
 
-export function createApp({ databaseState = () => mongoose.connection.readyState, evidenceService, clinicalPipeline, annotations = {}, ingestion = {}, persistence = {}, analysis = {} } = {}) {
+export function createApp({ auth = {}, authRequired = process.env.NODE_ENV !== 'test', databaseState = () => mongoose.connection.readyState, evidenceService, clinicalPipeline, annotations = {}, ingestion = {}, persistence = {}, analysis = {} } = {}) {
   const app = express();
   app.disable('x-powered-by');
   app.use(requestContext);
@@ -33,6 +34,7 @@ export function createApp({ databaseState = () => mongoose.connection.readyState
       status: state === 1 ? 'ok' : 'degraded',
       database: ['disconnected', 'connected', 'connecting', 'disconnecting'][state] ?? 'unknown',
       timestamp: new Date().toISOString(),
+      analysisQueueNamespace: process.env.ANALYSIS_QUEUE_NAMESPACE || 'default',
     };
     const status = state === 1 ? 200 : 503;
     // Legacy fields retained while adopting the shared envelope.
@@ -43,7 +45,8 @@ export function createApp({ databaseState = () => mongoose.connection.readyState
   }
   app.get('/api/health', health);
   app.get('/api/v1/health', health);
-  app.use('/api/v1/auth', createAuthRouter());
+  app.use('/api/v1/auth', createAuthRouter(auth));
+  if (authRequired) app.use('/api/v1', requireAuth({ secret: auth.jwtSecret ?? process.env.JWT_SECRET }));
   app.use('/api/v1/evidence', createEvidenceRouter({ service: evidenceService }));
 
   app.use('/api/v1/annotations', createAnnotationsRouter(annotations));

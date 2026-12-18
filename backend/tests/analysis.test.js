@@ -62,7 +62,7 @@ describe('ownership, recovery and API edge cases',()=>{
 describe('dedicated process worker smoke',()=>{
  it('executes through a separate production worker process without invented handlers',async()=>{
   const h=await analysisHarness(db,{registry:new ModuleRegistry()}),r=await h.service.create(h.profileId,{modules:['annotations']});
-  const child=spawn(process.execPath,['src/workers/analysis.worker.js'],{env:{...process.env,NODE_ENV:'test',MONGODB_URI:db.server.getUri(db.connection.name),ANALYSIS_WORKER_POLL_INTERVAL_MS:'20',ANALYSIS_WORKER_HEARTBEAT_MS:'100',ANALYSIS_WORKER_LEASE_MS:'1000'},stdio:['ignore','pipe','pipe']});let stderr='';child.stderr.on('data',data=>{stderr+=data;});
+  const child=spawn(process.execPath,['src/workers/analysis.worker.js'],{env:{...process.env,NODE_ENV:'test',ANALYSIS_QUEUE_NAMESPACE:process.env.ANALYSIS_QUEUE_NAMESPACE||'',MONGODB_URI:db.server.getUri(db.connection.name),ANALYSIS_WORKER_POLL_INTERVAL_MS:'20',ANALYSIS_WORKER_HEARTBEAT_MS:'100',ANALYSIS_WORKER_LEASE_MS:'1000'},stdio:['ignore','pipe','pipe']});let stderr='';child.stderr.on('data',data=>{stderr+=data;});
   try{let status='QUEUED';for(let i=0;i<200;i++){const current=await h.service.get(r.analysisId);status=current.status;if(status==='FAILED')break;await delay(25);}expect(status,stderr).toBe('FAILED');const events=await h.service.events(r.analysisId);expect(events.some(e=>e.type==='module.skipped')).toBe(true);expect((await h.service.get(r.analysisId)).slots[0].skipReason).toBe('MODULE_UNAVAILABLE');}
   finally{child.kill('SIGTERM');if(child.exitCode===null)await once(child,'exit');}
  },15000);

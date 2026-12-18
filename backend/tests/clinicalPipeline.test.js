@@ -12,6 +12,7 @@ import { AnalysisWorker } from '../src/modules/analysis/worker.js';
 import { createProductionRegistry } from '../src/modules/analysis/productionRegistry.js';
 import { analysisModels, initializeAnalyses } from '../src/models/analysis.js';
 import { profileService } from '../src/modules/profiles/profiles.service.js';
+import { clinicalReportStore } from '../src/modules/evidence/evidence.reports.js';
 import { CivicError } from '../src/integrations/civic/civic.client.js';
 import { record, variant } from './fixtures/evidence.js';
 let db;
@@ -56,6 +57,11 @@ describe('stored mutation → annotation → clinical evidence pipeline', () => 
     expect((await service.get(run.analysisId)).status).toBe('COMPLETED');
     const artifact = await service.results(run.analysisId, 'clinicalEvidence');
     expect(artifact.result.data[0].sourceDatabase).toBe('CIViC');
+    const detailed = await clinicalReportStore(db.connection).read(run.analysisId);
+    expect(detailed.results[0].status).toBe('matched');
+    const app = createApp({ persistence: { models: db.models }, analysis: { service } });
+    const response = await request(app).get(`/api/v1/analyses/${run.analysisId}/clinical-evidence`);
+    expect(response.status).toBe(200);expect(response.body.data.profileId).toBe(h.profileId);
   });
   it('reports annotation failure without inventing a protein change', async () => {
     const s = services({ missing: true }), h = await upload(s.pipeline);

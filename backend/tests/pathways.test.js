@@ -97,7 +97,7 @@ describe('PathwaysService live fallback', () => {
 describe('Pathways Express router', () => {
   function buildTestApp() {
     const store = new NetworkStore({ snapshot: loadHandoverFixture() });
-    const service = new PathwaysService({ networkStore: store });
+    const service = new PathwaysService({ networkStore: store, reactomeClient: { fetchPathwayById: vi.fn(async () => null) } });
     const app = express();
     app.use(express.json());
     app.use((req, _res, next) => {

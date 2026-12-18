@@ -56,7 +56,12 @@ export class AuthService {
     );
   }
 
+  _assertConfigured() {
+    if (!this.jwtSecret) { const error = new Error('Authentication is not configured.'); error.status = 503; throw error; }
+  }
+
   async registerLocal({ email, password, name }) {
+    this._assertConfigured();
     const cleanEmail = email.trim().toLowerCase();
     const existing = await this.userModel.findOne({ email: cleanEmail });
     if (existing) {
@@ -80,6 +85,7 @@ export class AuthService {
   }
 
   async loginLocal({ email, password }) {
+    this._assertConfigured();
     const cleanEmail = email.trim().toLowerCase();
     const user = await this.userModel.findOne({ email: cleanEmail });
     if (!user || !verifyPassword(password, user.passwordHash)) {
@@ -96,6 +102,7 @@ export class AuthService {
   }
 
   async loginWithGoogle({ idToken }) {
+    this._assertConfigured();
     const profile = await verifyGoogleIdToken(idToken, {
       clientId: this.googleClientId,
       fetchImpl: this.fetchImpl,

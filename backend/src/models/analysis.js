@@ -9,5 +9,18 @@ const artifact=new Schema({artifactId:String,analysisId:String,moduleId:String,a
 artifact.index({artifactId:1,ordinal:1},{unique:true});artifact.index({analysisId:1,moduleId:1,attemptId:1});
 const event=new Schema({analysisId:String,sequence:Number,type:String,moduleId:{type:String,default:null},payload:M,timestamp:Date},options);
 event.index({analysisId:1,sequence:1},{unique:true});
-export function analysisModels(connection=mongoose.connection){const model=(name,schema,collection)=>connection.models[name]??connection.model(name,schema,collection);return {AnalysisRun:model('AnalysisRun',run,'analysis_runs'),AnalysisModuleRun:model('AnalysisModuleRun',attempt,'analysis_module_runs'),AnalysisArtifact:model('AnalysisArtifact',artifact,'analysis_artifacts'),AnalysisEvent:model('AnalysisEvent',event,'analysis_events')};}
+export function analysisModels(connection=mongoose.connection,{namespace=process.env.ANALYSIS_QUEUE_NAMESPACE||''}={}){
+ if(!/^[a-zA-Z0-9_]{0,48}$/.test(namespace))throw new Error('Invalid ANALYSIS_QUEUE_NAMESPACE; use at most 48 letters, numbers or underscores.');
+ const prefix=namespace?`${namespace}_`:'';
+ const model=(name,schema,collection)=>{const scopedName=namespace?`${name}_${namespace}`:name;return connection.models[scopedName]??connection.model(scopedName,schema,`${prefix}${collection}`);};
+ return {AnalysisRun:model('AnalysisRun',run,'analysis_runs'),AnalysisModuleRun:model('AnalysisModuleRun',attempt,'analysis_module_runs'),AnalysisArtifact:model('AnalysisArtifact',artifact,'analysis_artifacts'),AnalysisEvent:model('AnalysisEvent',event,'analysis_events')};
+}
 export async function initializeAnalyses(models=analysisModels()){await Promise.all(Object.values(models).map(m=>m.init()));}
+
+// Cases remain shared even when execution queues are isolated. Archive guards must
+// therefore consider active runs in every compatible queue collection.
+export async function hasActiveCaseAnalyses(connection,caseId){
+ const collections=await connection.db.listCollections({name:/^([a-zA-Z0-9_]+_)?analysis_runs$/},{nameOnly:true}).toArray();
+ for(const {name} of collections){if(await connection.db.collection(name).findOne({caseId,status:{$in:['QUEUED','RUNNING']}},{projection:{_id:1}}))return true;}
+ return false;
+}
