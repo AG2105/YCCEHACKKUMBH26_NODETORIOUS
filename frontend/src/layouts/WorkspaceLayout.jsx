@@ -7,6 +7,7 @@ import {
   ChevronRight,
   CircleHelp,
   Dna,
+  Database,
   FileBarChart2,
   FileCheck2,
   FlaskConical,
@@ -72,6 +73,8 @@ function buildBreadcrumbs(pathname, params) {
       literature: 'Literature',
     };
     if (map[leaf]) crumbs.push({ label: map[leaf] });
+  } else if (pathname === '/app/cohorts' || pathname === '/app/drugs') {
+    crumbs.push({label: pathname.endsWith('cohorts') ? 'Cancer cohorts' : 'Drug intelligence'});
   } else if (pathname.startsWith('/app/settings')) {
     crumbs.push({ label: 'Settings' });
   } else {
@@ -109,7 +112,7 @@ export default function WorkspaceLayout() {
       );
     }
     return (
-      <NavLink to={`/app/profiles/${activeProfileId}/${pathSuffix}`} onClick={closeMobile}>
+      <NavLink to={`/app/profiles/${activeProfileId}${pathSuffix ? `/${pathSuffix}` : ''}`} end={!pathSuffix} onClick={closeMobile}>
         <Icon size={17} />
         <span className="nav-label">{label}</span>
       </NavLink>
@@ -135,7 +138,8 @@ export default function WorkspaceLayout() {
 
     return (
       <NavLink
-        to={`/app/analyses/${activeAnalysisId}/${pathSuffix}`}
+        to={`/app/analyses/${activeAnalysisId}${pathSuffix ? `/${pathSuffix}` : ''}`}
+        end={!pathSuffix}
         onClick={closeMobile}
         className={({ isActive }) => `${isActive ? 'active' : ''} ${isBlocked ? 'nav-muted' : ''}`.trim()}
         title={isBlocked ? cap.reason : label}
@@ -176,9 +180,15 @@ export default function WorkspaceLayout() {
             </NavLink>
           </nav>
 
+          <span className="sidebar-caption">REFERENCE LIBRARIES</span>
+          <nav aria-label="Reference libraries">
+            <NavLink to="/app/cohorts" onClick={closeMobile}><Database size={17}/><span className="nav-label">Cancer cohorts</span></NavLink>
+            <NavLink to="/app/drugs" onClick={closeMobile}><FlaskConical size={17}/><span className="nav-label">Drug intelligence</span></NavLink>
+          </nav>
+
           <span className="sidebar-caption">GENOMIC EXPLORATION</span>
           <nav aria-label="Genomic exploration navigation">
-            {renderProfileLink('analyses', 'Profile Overview', Dna)}
+            {renderProfileLink('', 'Profile Overview', Dna)}
             {renderProfileLink('mutations', 'Mutation Explorer', Microscope)}
             {renderProfileLink('quality', 'Data Quality', FileCheck2)}
             {renderProfileLink('genome', 'Genome Browser', Activity)}
@@ -187,7 +197,7 @@ export default function WorkspaceLayout() {
 
           <span className="sidebar-caption">ANALYTICS</span>
           <nav aria-label="Analytics navigation">
-            {renderAnalysisLink('evidence', 'Analysis Overview', BarChart3, { checkCapability: false })}
+            {renderAnalysisLink('', 'Analysis Overview', BarChart3, { checkCapability: false })}
             {renderAnalysisLink('signatures', 'Mutational Signatures', Activity)}
             {renderAnalysisLink('pathways', 'Pathway Intelligence', Network)}
             {renderAnalysisLink('evolution', 'Tumour Evolution', GitBranch)}
@@ -199,6 +209,7 @@ export default function WorkspaceLayout() {
             {renderAnalysisLink('simulator', 'Simulation Laboratory', FlaskConical)}
             {renderAnalysisLink('knowledge-graph', 'Knowledge Graph', Network)}
             {renderAnalysisLink('evidence', 'Clinical Evidence', BookOpen)}
+            {renderAnalysisLink('cohorts', 'Cohort Comparison', Database)}
             {renderAnalysisLink('report', 'Research Report', FileBarChart2, { checkCapability: false })}
           </nav>
 

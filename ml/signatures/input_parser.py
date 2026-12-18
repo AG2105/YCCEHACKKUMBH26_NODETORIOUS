@@ -2,7 +2,35 @@ import csv
 import json
 import re
 
-from .sbs96 import DNA
+from .sbs96 import BUILDS, DNA
+
+BUILD_ALIASES = {
+    "37": "GRCh37",
+    "b37": "GRCh37",
+    "g1k_v37": "GRCh37",
+    "grch37": "GRCh37",
+    "grch37-lite": "GRCh37",
+    "hg19": "GRCh37",
+    "hs37d5": "GRCh37",
+    "ncbi37": "GRCh37",
+    "38": "GRCh38",
+    "b38": "GRCh38",
+    "grch38": "GRCh38",
+    "grch38.d1.vd1": "GRCh38",
+    "hg38": "GRCh38",
+    "hs38": "GRCh38",
+    "hs38dh": "GRCh38",
+    "ncbi38": "GRCh38",
+}
+HEADER_BUILD_RE = re.compile(
+    r"(?<![A-Za-z0-9])(GRCh\d+(?:\.p\d+)?|hg\d+|hs37d5|hs38(?:dh)?|b37|b38|NCBI\d+|g1k_v37|GRCh37-lite|GRCh38\.d1\.vd1)(?![A-Za-z0-9])",
+    re.IGNORECASE,
+)
+
+
+def normalize_build(name):
+    cleaned = re.sub(r"\.p\d+$", "", str(name).strip(), flags=re.IGNORECASE)
+    return BUILD_ALIASES.get(cleaned.lower(), cleaned)
 
 
 def check_context(value, context):
@@ -40,8 +68,20 @@ def rows(file, fmt, build, context):
             if line.startswith("#CHROM\t") and len(line.rstrip().split("\t")) > 10:
                 raise ValueError("multiple samples: split the VCF first")
             if line.startswith(("##reference=", "##contig=", "##assembly=")):
-                for name in re.findall(r"GRCh\d+|hg\d+", line):
-                    if {"hg19": "GRCh37", "hg38": "GRCh38"}.get(name, name) != build:
+                for name in HEADER_BUILD_RE.findall(line):
+                    if normalize_build(name) != build:
+                        raise ValueError("VCF reference conflict")
+                if "PanCancer/genome.fa.gz" in line and build != "GRCh37":
+                    raise ValueError("VCF reference conflict")
+                if line.startswith("##contig=<"):
+                    contig = re.search(r"(?:^|[<,])ID=([^,>]+)", line)
+                    length = re.search(r",length=(\d+)(?:[,>]|$)", line)
+                    if (
+                        contig
+                        and length
+                        and contig.group(1) in ("1", "chr1")
+                        and int(length.group(1)) != BUILDS[build]
+                    ):
                         raise ValueError("VCF reference conflict")
             if line.startswith("#") or not line.strip():
                 continue
@@ -59,11 +99,17 @@ def rows(file, fmt, build, context):
             alt = row.get("Tumor_Seq_Allele2")
             first = row.get("Tumor_Seq_Allele1")
             if first and first not in (ref, alt, "."):
-                alt = [first, alt] if alt and alt != ref else first
-            yield {"chromosome": row.get("Chromosome"), "position": row.get("Start_Position"),
-                       "referenceAllele": ref, "alternateAllele": alt, "gene": row.get("Hugo_Symbol"),
-                       "mutationId": row.get("mutationId") or row.get("Mutation_ID") or row.get("dbSNP_RS"),
-                       "genomeBuild": row.get("NCBI_Build", build), "sampleId": row.get("Tumor_Sample_Barcode")}
+                alt = [first, alt] if alt and alt not in (ref, ".") else first
+            yield {
+                "chromosome": row.get("Chromosome"),
+                "position": row.get("Start_Position") or row.get("Start_position"),
+                "referenceAllele": ref,
+                "alternateAllele": alt,
+                "gene": row.get("Hugo_Symbol"),
+                "mutationId": row.get("mutationId") or row.get("Mutation_ID") or row.get("dbSNP_RS"),
+                "genomeBuild": row.get("NCBI_Build", build),
+                "sampleId": row.get("Tumor_Sample_Barcode"),
+            }
     else:
         raise ValueError("expected .json, .vcf or .maf")
 
@@ -99,7 +145,7 @@ def records(path, build, context=None):
                     record["error"] = row["error"]
                 elif missing:
                     record["error"] = "missing " + ", ".join(missing)
-                elif {"37": "GRCh37", "38": "GRCh38", "hg19": "GRCh37", "hg38": "GRCh38"}.get(name, name) != build:
+                elif (normalize_build(name) if path.suffix.lower() != ".json" else {"37": "GRCh37", "38": "GRCh38", "hg19": "GRCh37", "hg38": "GRCh38"}.get(name, name)) != build:
                     record["error"] = "unsupported or conflicting genomeBuild"
                 elif not chrom or not re.fullmatch(r"[0-9]{1,10}", pos) or int(pos) < 1:
                     record["error"] = "invalid chromosome or position"

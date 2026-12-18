@@ -180,6 +180,18 @@
     "synthetic": true
   },
   {
+    "file": "CohortComparisonResult.valid.json",
+    "schema": "CohortComparisonResult",
+    "valid": true,
+    "synthetic": true
+  },
+  {
+    "file": "CohortComparisonResult.invalid.json",
+    "schema": "CohortComparisonResult",
+    "valid": false,
+    "synthetic": true
+  },
+  {
     "file": "AnalysisResult.valid.json",
     "schema": "AnalysisResult",
     "valid": true,

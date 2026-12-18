@@ -1,6 +1,6 @@
 import {useEffect,useRef,useState} from 'react'
 import {sample} from './model'
-import Plotly from 'plotly.js-basic-dist-min'
+import Plotly from 'plotly.js-cartesian-dist-min'
 
 export default function Chart({model,day,selected,choose,seek}){
   const el=useRef(null)

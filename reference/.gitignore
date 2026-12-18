@@ -8,3 +8,7 @@ proteins/generated/
 *.tsv
 *.txt
 !README.md
+
+# Versioned imported research datasets are rebuilt from download/import manifests.
+drugs/generated/
+cohorts/generated/

@@ -6,8 +6,14 @@ import { ModuleRegistry } from './registry.js';
 import { createClinicalPipeline } from '../evidence/evidence.pipeline.js';
 import { ExecutionFailure } from './state.js';
 import { clinicalReportStore } from '../evidence/evidence.reports.js';
+import { ReferenceStore } from '../reference-data/store.js';
+import { registerCohortAdapter } from '../cohorts/cohortAdapter.js';
 
-export function createProductionRegistry(models, { pipeline = createClinicalPipeline(models), clonalClient } = {}) {
+export function createProductionRegistry(models, {
+  pipeline = createClinicalPipeline(models),
+  cohortStore = new ReferenceStore(),
+  clonalClient,
+} = {}) {
   const registry = new ModuleRegistry();
   const reports = clinicalReportStore(models.Case.db);
   registry.register('clinicalEvidence', {
@@ -38,6 +44,7 @@ export function createProductionRegistry(models, { pipeline = createClinicalPipe
       };
     },
   });
+  registerCohortAdapter(registry, { store: cohortStore });
   registerScientificAdapters(registry, { includeParam: false });
   registerClonalAdapters(registry, clonalClient ? { client: clonalClient } : {});
   return registerGraphAdapter(registerPathwayAdapter(registry));

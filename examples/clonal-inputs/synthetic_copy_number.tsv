@@ -1,0 +1,6 @@
+sample_id	chromosome	start_position	end_position	total_copy_number	minor_copy_number	major_copy_number	genome_build
+SYNTHETIC_TUMOR	1	99000	110000	2	1	1	GRCh38
+SYNTHETIC_TUMOR	2	199000	210000	2	1	1	GRCh38
+SYNTHETIC_TUMOR	3	299000	310000	2	1	1	GRCh38
+SYNTHETIC_TUMOR	4	399000	410000	2	1	1	GRCh38
+SYNTHETIC_TUMOR	5	499000	510000	2	1	1	GRCh38

@@ -1,6 +1,6 @@
 # Helix research frontend
 
-Responsive React/Vite application for the MED-03 clinical evidence pipeline. The landing page uses React Bits BlurText and SpotlightCard; source attribution and license are included in `src/components/reactbits/`.
+Responsive React/Vite application for the MED-03 research pipeline. The landing page uses React Bits BlurText and SpotlightCard; source attribution and license are included in `src/components/reactbits/`.
 
 ## Run
 
@@ -18,14 +18,14 @@ Start the backend separately with MongoDB configured and a nonempty random JWT_S
 
 1. Register/sign in through the real JWT auth endpoints. The JWT is kept in sessionStorage, attached to requests, restored with /auth/me, and cleared on sign out or a 401.
 2. Create or open a case in the shared research workspace.
-3. Upload a permitted MAF/VCF/VCF.GZ (up to 32 MiB in the UI), choosing the genome build and sample if needed.
-4. Run the clinical pipeline against the saved profile through the background worker. Annotation, evidence matches, empty/unavailable results and source links come from the backend; there are no hardcoded live results.
-5. Filter evidence, expand English findings, follow publications, review mutation outcomes, inspect provenance paths, or export the full result as JSON.
-6. Start `npm run worker` in backend/ to execute queued evaluations. The UI polls short status requests and loads a persisted detailed report when finished; no long browser request waits on external providers.
+3. Upload a permitted MAF/VCF/VCF.GZ (up to 32 MiB in the UI), choosing the genome build and sample if needed. For clonal analysis, optionally add a matching copy-number CSV/TSV and sample metadata JSON containing tumour purity and mutation multiplicities. A synthetic example bundle is in [`../examples/clonal-inputs`](../examples/clonal-inputs).
+4. Run the research pipeline against the saved profile through the background worker. Annotation and source-linked evidence are combined with descriptive comparison against imported public cohorts when available; there are no hardcoded live results.
+5. Filter evidence, expand English findings, follow publications, review mutation outcomes, inspect provenance paths, review cohort overlap/prevalence metrics, or export available reports as JSON.
+6. Backend `npm run dev` or `npm start` launches the analysis worker automatically with the API. The UI polls short status requests and loads a persisted detailed report when finished; no long browser request waits on external providers.
 
 Displayed results are cleared when switching profiles. Queued evidence artifacts and compressed detailed report sidecars are persisted by the backend. The original synchronous profile endpoint remains available for API debugging. Reference source screens distinguish CIViC/Ensembl pipeline integration from standalone Reactome/STRING APIs. No COSMIC scores or other unregistered model outputs are invented.
 
-The merged backend enforces case ownership, including profile, analysis and report descendants. Cases created before ownership support may require an explicit owner migration by the backend maintainer; they are not automatically exposed to all accounts. Team invitations, patient-data compliance, password reset, token revocation and refresh sessions are not implemented. Sign out clears the browser token; issued JWTs remain valid until expiry. Google auth has a backend endpoint but isn't presented as a nonfunctional UI button.
+The merged backend enforces case ownership, including profile, analysis and report descendants. Cohort comparisons are research-only and cannot determine whether a specimen is cancerous or benign; assay callability and panel differences are not resolved. Cases created before ownership support may require an explicit owner migration by the backend maintainer; they are not automatically exposed to all accounts. Team invitations, patient-data compliance, password reset, token revocation and refresh sessions are not implemented. Sign out clears the browser token; issued JWTs remain valid until expiry. Google auth has a backend endpoint but isn't presented as a nonfunctional UI button.
 
 ## Verification
 
@@ -41,3 +41,7 @@ If Chrome is installed locally, `PLAYWRIGHT_CHANNEL=chrome npm run test:e2e` use
 React Bits has scoped lint exceptions for upstream animation/ref patterns; application code keeps the full hooks rules. Google Fonts have system font fallbacks. Motion is reduced for users requesting reduced motion.
 
 When sharing MongoDB with teammates, set ANALYSIS_QUEUE_NAMESPACE identically in your backend and worker; use a unique namespace for incompatible workers. The frontend Run action requests independentRerun so a previous failed run is not returned through deduplication. Skipped modules display their skipReason and an actionable explanation.
+
+## Cancer cohort integration in the current workspace
+
+Open `/app/cohorts` for imported public reference datasets, or `/app/drugs` for drug measurements. On a profile's **Configure & launch analysis** screen, select `cohortComparison` alongside the other desired modules. Open the finished run's **Cohort Comparison** tab (`/app/analyses/:analysisId/cohorts`) to review descriptive gene overlap and prevalence. Missing reference data, failed workers and unrequested modules remain visible. The legacy `/workspace` flow also retains the cohort pipeline. The removed 3D tumour twin is not part of either flow.

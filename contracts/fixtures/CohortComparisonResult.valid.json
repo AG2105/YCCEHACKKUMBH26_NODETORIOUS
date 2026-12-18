@@ -1,0 +1,58 @@
+{
+  "datasetVersion": "v1",
+  "metric": "MEAN_JACCARD_OVER_RECORDED_MUTATED_GENES",
+  "comparisons": [
+    {
+      "cohortId": "synthetic-cohort@v1:Lung",
+      "value": 0.5
+    }
+  ],
+  "profileSummary": {
+    "variantRecordCount": 2,
+    "mappedVariantCount": 2,
+    "unmappedVariantCount": 0,
+    "uniqueObservedGeneCount": 2
+  },
+  "datasets": [
+    {
+      "datasetId": "synthetic-cohort",
+      "version": "v1",
+      "sourceVersion": "SYNTHETIC",
+      "sourceUrl": "https://example.org/study",
+      "coverageScope": "complete_input",
+      "eligibleSampleCount": 2,
+      "eligiblePatientCount": 2,
+      "excludedHeldOutPatientCount": 1,
+      "cancerGroups": [
+        {
+          "cancerType": "Lung",
+          "patientCount": 2,
+          "meanJaccard": 0.5,
+          "medianJaccard": 0.5,
+          "maximumJaccard": 0.75,
+          "meanSharedGeneCount": 1,
+          "meanRecordedGeneCount": 3,
+          "medianRecordedGeneCount": 3,
+          "genePrevalence": [
+            {
+              "gene": "TP53",
+              "carrierCount": 1,
+              "denominator": 2,
+              "prevalence": 0.5,
+              "confidenceInterval95": {
+                "lower": 0.09453120573423074,
+                "upper": 0.9054687942657693
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "warnings": [
+    {
+      "code": "NOT_DIAGNOSTIC",
+      "message": "Synthetic comparison only; not a diagnosis."
+    }
+  ]
+}

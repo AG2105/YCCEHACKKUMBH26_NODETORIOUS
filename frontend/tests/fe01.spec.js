@@ -184,6 +184,63 @@ async function setupMockBackend(page, { failCases = false, expireNext = false } 
       return;
     }
 
+    if (path === '/ingestion/inspect' && req.method() === 'POST') {
+      await route.fulfill({
+        status: 200,
+        json: {
+          success: true,
+          data: {
+            format: 'MAF',
+            sha256: 'abc123',
+            sampleIds: ['SAMPLE_A'],
+            availableFields: ['Hugo_Symbol', 'Chromosome', 'Start_Position', 'Reference_Allele'],
+            genomeBuildDeclarations: ['GRCh38'],
+            sourceRows: 1,
+            diagnostics: [],
+          },
+          requestId: 'req-inspect',
+        },
+      });
+      return;
+    }
+
+    if (path === '/ingestion/normalize' && req.method() === 'POST') {
+      await route.fulfill({
+        status: 200,
+        json: {
+          success: true,
+          data: {
+            profile: {
+              ...profileA,
+              sampleMetadata: [{ sampleId: 'SAMPLE_A', genomeBuild: 'GRCh38' }],
+              mutations: [
+                {
+                  mutationId: 'mut_braf',
+                  gene: 'BRAF',
+                  chromosome: '7',
+                  position: 140753336,
+                  referenceAllele: 'A',
+                  alternateAllele: 'T',
+                  variantType: 'SBS',
+                  proteinChange: 'p.V600E',
+                  vaf: 0.42,
+                  totalCopyNumber: null,
+                },
+              ],
+              copyNumberSegments: [],
+            },
+            quality: { counts: { totalInputRows: 1, selectedRows: 1, acceptedRows: 1, rejectedRows: 0, duplicateRecords: 0 } },
+            readiness: { clinicalEvidence: { status: 'READY', missingPrerequisites: [] } },
+            provenance: [],
+            missingColumns: [],
+            warnings: [],
+          },
+          requestId: 'req-normalize',
+        },
+      });
+      return;
+    }
+
     if (path === `/cases/${caseA.caseId}/profiles` && req.method() === 'POST') {
       await route.fulfill({
         status: 201,
@@ -283,10 +340,14 @@ test('navigates end-to-end through /app cases, upload, profile, and clinical evi
   await page.locator('input[type=file]').setInputFiles({
     name: 'sample.maf',
     mimeType: 'text/plain',
-    buffer: Buffer.from('Hugo_Symbol\nBRAF\n'),
+    buffer: Buffer.from('Hugo_Symbol\tChromosome\tStart_Position\tReference_Allele\nBRAF\t7\t140753336\tA\n'),
   });
-  await page.getByRole('button', { name: 'Import profile' }).click();
-  await expect(page).toHaveURL(new RegExp(`/app/profiles/${profileA.profileId}/analyses$`));
+  await page.getByRole('button', { name: 'Inspect file' }).click();
+  await page.getByRole('button', { name: 'Configure metadata' }).click();
+  await page.getByRole('button', { name: 'Preview normalized records' }).click();
+  await page.getByRole('button', { name: 'Review & confirm' }).click();
+  await page.getByRole('button', { name: 'Persist genomic profile' }).click();
+  await expect(page).toHaveURL(new RegExp(`/app/profiles/${profileA.profileId}$`));
 
   await page.getByRole('button', { name: 'Run clinical pipeline' }).click();
   await expect(page).toHaveURL(new RegExp(`/app/analyses/${analysisA.analysisId}/evidence$`));
@@ -301,10 +362,9 @@ test('enforces capability-driven states for gated, pending, and unavailable modu
   await page.goto(`/app/analyses/${analysisA.analysisId}/signatures`, { waitUntil: 'domcontentloaded' });
   await expect(page.getByText('Gated / Disabled')).toBeVisible();
 
-  // Pending frontend module with active backend: pathways
+  // Implemented FE-05 module with NOT_REQUESTED slot in analysisA: pathways
   await page.goto(`/app/analyses/${analysisA.analysisId}/pathways`, { waitUntil: 'domcontentloaded' });
-  await expect(page.getByText('Backend endpoint available')).toBeVisible();
-  await expect(page.getByText('Frontend: FE-05')).toBeVisible();
+  await expect(page.getByText(/was not requested in this analysis run/i)).toBeVisible();
 
   // Unregistered/deferred capability: predictions
   await page.goto(`/app/analyses/${analysisA.analysisId}/predictions`, { waitUntil: 'domcontentloaded' });
@@ -356,7 +416,7 @@ test('live twin loads real contract shapes and submits a scenario without demo f
   test.setTimeout(90000)
   await setupMockBackend(page)
   await loginAs(page,userA.email)
-  const root='/app/analyses/'+analysisA.analysisId+'/simulator'
+  const root='/app/analyses/'+analysisA.analysisId+'/digital-twin'
   await page.route('**/api/v1/**',route=>{
     const req=route.request()
     const path=decodeURIComponent(new URL(req.url()).pathname)

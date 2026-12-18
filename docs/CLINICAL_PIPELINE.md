@@ -16,7 +16,7 @@ Status is `complete` for fully processed lookups, `partial` if some annotations/
 
 ## Queued analysis and durable artifacts
 
-Start `npm run worker` in a second terminal using the same MongoDB configuration as the server. Both use the same production registry.
+Start the backend with `npm run dev` or `npm start`; each command launches the API and worker together using the same MongoDB configuration and production registry. `npm run worker` remains available for deployments that manage API and worker processes separately.
 
 Create a run:
 
@@ -40,7 +40,7 @@ Other analytical modules are not registered by this integration. Existing COSMIC
 
 ## Frontend background evaluations
 
-The main frontend action creates a clinicalEvidence analysis and polls status, avoiding long browser/proxy requests during external lookups. Restart backend and worker after updating. Handler version: clinical-pipeline-2. The worker saves a compressed, chunked detailed report in clinical_evidence_reports alongside its canonical evidence artifact. Detailed JSON is capped at 32 MiB and verified with SHA-256.
+The main frontend action creates a clinicalEvidence analysis and polls status, avoiding long browser/proxy requests during external lookups. Restart the backend launcher after updating. Handler version: clinical-pipeline-2. The worker saves a compressed, chunked detailed report in clinical_evidence_reports alongside its canonical evidence artifact. Detailed JSON is capped at 32 MiB and verified with SHA-256.
 
 GET /api/v1/analyses/:analysisId/clinical-evidence returns that report after the clinical module completes or fails. Failed modules can expose diagnostic partial/unavailable reports; failure before report generation returns 404. Older completed runs may have only canonical evidence artifacts. Data routes now require Authorization: Bearer <JWT> outside tests. The workspace is shared across authenticated researchers. The synchronous endpoint remains available for debugging; use the worker-backed frontend for long runs.
 

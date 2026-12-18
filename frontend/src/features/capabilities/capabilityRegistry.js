@@ -25,8 +25,8 @@ export const MODULE_ROUTE_META = {
   },
   simulator: {
     moduleId: 'simulation',
-    label: 'Tumor Digital Twin',
-    implementedInFrontend: true,
+    label: 'Simulation Laboratory',
+    implementedInFrontend: false,
     phase: 'FE-06',
   },
   'knowledge-graph': {
@@ -56,8 +56,8 @@ export const MODULE_ROUTE_META = {
   cohorts: {
     moduleId: 'cohortComparison',
     label: 'Cohort Comparison',
-    implementedInFrontend: false,
-    phase: 'Deferred',
+    implementedInFrontend: true,
+    phase: 'Integrated',
   },
   counterfactuals: {
     moduleId: 'counterfactuals',

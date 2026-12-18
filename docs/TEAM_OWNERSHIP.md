@@ -8,7 +8,8 @@
 | Vedansh | Backend modules genomics, annotations, proteins, genome-browser | Reference-aware annotations, biological network/structure integrations with source provenance |
 | Nisarg | Backend modules evidence, drugs, cohorts, literature, trials | Source-specific clinical evidence, drug/cohort/trial references and dataset versions |
 
-Pallav owns API route registration and cross-module integration. Owners may implement internals in their modules but should agree routes and schema changes before registering public endpoints. Param's backend adapters will live under clients/integrations when authorized; no inferred algorithms belong in Node foundation code.
+Pallav owns API route registration and cross-module integration. Owners may implement internals in their modules but should agree routes and schema changes before registering public endpoints. Param's backend adapters will 
+live under clients/integrations when authorized; no inferred algorithms belong in Node foundation code.
 
 ## Shared contract process
 

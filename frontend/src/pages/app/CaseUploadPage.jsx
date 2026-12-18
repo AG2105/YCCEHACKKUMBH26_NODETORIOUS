@@ -1,20 +1,22 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
-import { ErrorNotice } from '../../components/ui';
-import { ApiErrorState, PageLoading, ResourceNotFound } from '../../components/common/StateViews';
-import UploadProfilePanel from '../../features/ingestion/UploadProfilePanel';
-import { useCaseQuery, useUploadProfileMutation } from '../../lib/query/hooks';
+import {
+  ApiErrorState,
+  CapabilityUnavailableState,
+  PageLoading,
+  ResourceNotFound,
+} from '../../components/common/StateViews';
+import IngestionWizard from '../../features/ingestion/IngestionWizard';
+import { useCaseQuery } from '../../lib/query/hooks';
 
 export default function CaseUploadPage() {
   const { caseId } = useParams();
   const navigate = useNavigate();
   const caseQuery = useCaseQuery(caseId);
-  const uploadMutation = useUploadProfileMutation(caseId);
-  const [notice, setNotice] = useState('');
 
   useEffect(() => {
-    document.title = 'Upload Mutation Profile · Helix';
+    document.title = 'Genomic Ingestion · Helix';
   }, []);
 
   if (caseQuery.isLoading) return <PageLoading message="Loading case…" />;
@@ -25,45 +27,51 @@ export default function CaseUploadPage() {
     return <ApiErrorState error={caseQuery.error} onRetry={() => caseQuery.refetch()} />;
   }
 
-  async function handleUpload(file, genomeBuild, selectedSample) {
-    setNotice('');
-    try {
-      const data = await uploadMutation.mutateAsync({ file, genomeBuild, selectedSample });
-      setNotice(
-        data.duplicate
-          ? 'Existing matching profile selected. Redirecting…'
-          : 'Mutation profile imported. Redirecting…',
-      );
-      navigate(`/app/profiles/${data.profile.profileId}/analyses`);
-    } catch {
-      // Handled by uploadMutation.error
-    }
+  const researchCase = caseQuery.data;
+  if (!researchCase) return <ResourceNotFound title="Research case not found" />;
+
+  if (researchCase.status === 'ARCHIVED') {
+    return (
+      <div className="page-stack">
+        <div className="page-title">
+          <div>
+            <div className="eyebrow">GENOMIC INGESTION</div>
+            <h1>Imports locked</h1>
+            <p>Case: {researchCase.displayLabel}</p>
+          </div>
+          <Link to={`/app/cases/${caseId}`} className="button button-outline">
+            <ArrowLeft size={16} /> Back to case
+          </Link>
+        </div>
+        <CapabilityUnavailableState
+          title="Archived case cannot accept imports"
+          state="disabled"
+          reason="This research case is archived. The backend rejects new profile uploads with HTTP 409."
+        />
+      </div>
+    );
   }
 
   return (
     <div className="page-stack">
       <div className="page-title">
         <div>
-          <div className="eyebrow">GENOMIC INGESTION</div>
-          <h1>Upload mutation profile</h1>
-          <p>Case: {caseQuery.data?.displayLabel || caseId}</p>
+          <div className="eyebrow">GENOMIC INGESTION WIZARD</div>
+          <h1>Import mutation profile</h1>
+          <p>Case: {researchCase.displayLabel}</p>
         </div>
         <Link to={`/app/cases/${caseId}`} className="button button-outline">
           <ArrowLeft size={16} /> Back to case
         </Link>
       </div>
 
-      <ErrorNotice error={uploadMutation.error} />
-      {notice && (
-        <div className="info-notice" role="status">
-          <span>{notice}</span>
-        </div>
-      )}
-
-      <UploadProfilePanel
-        onUpload={handleUpload}
-        busy={uploadMutation.isPending}
-        uploading={uploadMutation.isPending}
+      <IngestionWizard
+        researchCase={researchCase}
+        onPersisted={res => {
+          navigate(`/app/profiles/${res.profile.profileId}`, {
+            state: { duplicate: Boolean(res.duplicate) },
+          });
+        }}
       />
     </div>
   );

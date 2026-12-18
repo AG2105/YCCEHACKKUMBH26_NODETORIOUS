@@ -46,7 +46,7 @@ Case management and persistent profile uploads are available under `/api/v1/case
 
 ## Phases 3–5 analyses
 
-Create queued runs from READY profiles using `POST /api/v1/profiles/:profileId/analyses`. Start `npm run worker` separately. See [orchestration/API and recovery](../docs/ANALYSIS_ORCHESTRATION.md), [registry handoff](../docs/ANALYSIS_MODULE_REGISTRY.md) and [SSE reconnect](../docs/ANALYSIS_EVENTS.md). The production registry now registers the clinicalEvidence pipeline adapter; other modules without compatible handlers report explicit skips. `npm run smoke:analysis` runs isolated API/worker/SSE tests; `npm run benchmark:orchestration` uses only an explicit synthetic disposable harness. No authentication was added; controlled synthetic/public research data only.
+Create queued runs from READY profiles using `POST /api/v1/profiles/:profileId/analyses`. `npm run dev` and `npm start` launch both the API and analysis worker; no second terminal is needed. Use `npm run worker` only when intentionally managing the worker separately. See [orchestration/API and recovery](../docs/ANALYSIS_ORCHESTRATION.md), [registry handoff](../docs/ANALYSIS_MODULE_REGISTRY.md) and [SSE reconnect](../docs/ANALYSIS_EVENTS.md). The production registry now registers the clinicalEvidence pipeline adapter; other modules without compatible handlers report explicit skips. `npm run smoke:analysis` runs isolated API/worker/SSE tests; `npm run benchmark:orchestration` uses only an explicit synthetic disposable harness. No authentication was added; controlled synthetic/public research data only.
 
 ## Integrated profile clinical evidence pipeline
 
@@ -54,7 +54,7 @@ Stored READY profiles can now run through missing-field Ensembl annotation and C
 
 ### Integrated scientific services and protected resources
 
-All versioned resource/reference routes require bearer authentication; health and sign-in remain public. Configure `JWT_SECRET` with >=32 unpredictable characters before startup. Existing ownerless synthetic cases are quarantined rather than automatically assigned. Start both `npm start` and `npm run worker`; the same production registry is used by each.
+All versioned resource/reference routes require bearer authentication; health and sign-in remain public. Configure `JWT_SECRET` with >=32 unpredictable characters before startup. Existing ownerless synthetic cases are quarantined rather than automatically assigned. `npm start` starts the API and worker together with the same production registry.
 
 See [frontend API handoff](../docs/FRONTEND_API_HANDOFF.md), [reference/Python setup](../docs/REFERENCE_DATA_SETUP.md), [security](../docs/SECURITY_AND_ACCESS_CONTROL.md) and [milestone limitations](../docs/PHASE_6_7_REPORT.md). JSON reports are available under `/api/v1/analyses/:analysisId/report`; simulations are independent child analyses. Runtime provider/readiness failures remain explicit.
 
