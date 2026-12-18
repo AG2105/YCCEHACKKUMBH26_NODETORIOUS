@@ -14,6 +14,7 @@ const CONFIGURABLE_MODULES = [
   'annotations',
   'signatures',
   'pathways',
+  'prediction',
   'clonalEvolution',
   'resistanceForecast',
   'clinicalEvidence',

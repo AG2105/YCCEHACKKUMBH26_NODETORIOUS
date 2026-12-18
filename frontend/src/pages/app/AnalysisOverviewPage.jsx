@@ -14,6 +14,7 @@ const MODULE_TO_ROUTE = {
   resistanceForecast: 'resistance',
   simulation: 'simulator',
   knowledgeGraph: 'knowledge-graph',
+  prediction: 'predictions',
 };
 
 function toneForStatus(status) {

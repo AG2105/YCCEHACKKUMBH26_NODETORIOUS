@@ -31,6 +31,8 @@ const Twin = lazy(() => import('./components/twin/Twin'));
 const AnalysisSimulatorPage = lazy(() => import('./pages/app/AnalysisSimulatorPage'));
 const AnalysisKnowledgeGraphPage = lazy(() => import('./pages/app/AnalysisKnowledgeGraphPage'));
 const AnalysisReportPage = lazy(() => import('./pages/app/AnalysisReportPage'));
+const AnalysisPredictionsPage = lazy(() => import('./pages/app/AnalysisPredictionsPage'));
+const AnalysisCounterfactualsPage = lazy(() => import('./pages/app/AnalysisCounterfactualsPage'));
 const ModulePlaceholderPage = lazy(() => import('./pages/app/ModulePlaceholderPage'));
 const AnalysisCohortsPage = lazy(() => import('./pages/app/AnalysisCohortsPage'));
 const ReferenceLibraryPage = lazy(() => import('./pages/app/ReferenceLibraryPage'));
@@ -103,12 +105,9 @@ export default function App() {
             <Route path="simulator" element={<AnalysisSimulatorPage />} />
             <Route path="knowledge-graph" element={<AnalysisKnowledgeGraphPage />} />
             <Route path="report" element={<AnalysisReportPage />} />
-            <Route path="predictions" element={<ModulePlaceholderPage scope="analysis" routeKey="predictions" />} />
+            <Route path="predictions" element={<AnalysisPredictionsPage />} />
             <Route path="cohorts" element={<AnalysisCohortsPage />} />
-            <Route
-              path="counterfactuals"
-              element={<ModulePlaceholderPage scope="analysis" routeKey="counterfactuals" />}
-            />
+            <Route path="counterfactuals" element={<AnalysisCounterfactualsPage />} />
             <Route path="trials" element={<ModulePlaceholderPage scope="analysis" routeKey="trials" />} />
             <Route path="literature" element={<ModulePlaceholderPage scope="analysis" routeKey="literature" />} />
           </Route>

@@ -35,7 +35,8 @@ def capabilities():
             continue
     return {"signatures": bool(builds), "referenceBuilds": builds,
             "indelSignatures": False, "pathways": True,
-            "prediction": False, "explainability": False}
+            "prediction": True, "explainability": True,
+            "counterfactuals": True}
 
 
 def analyze(request):
