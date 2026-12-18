@@ -30,3 +30,7 @@ Healthy response: HTTP 200, `success: true`, data with status `ok`, database `co
 The app has Helmet, CORS, 1 MiB JSON/form parsing, Pino safe request logging and standard JSON errors. CORS remains permissive for development. No bodies, URLs, headers, raw exception details or genomic records belong in logs. Morgan remains installed from the initial scaffold but Pino replaces its middleware.
 
 See [architecture](../docs/ARCHITECTURE.md), [ownership](../docs/TEAM_OWNERSHIP.md), [API contracts](../docs/API_CONTRACTS.md), and [shared schema guide](../contracts/README.md). Root contracts must be shipped with the backend; deployment packaging is outside Phase 0. No production database models, file ingestion, ML implementations, background workers or biological integrations are included.
+
+## Clinical evidence (Nisarg)
+
+CIViC lookup is available at `POST /api/v1/evidence/lookup`; schemas at `GET /api/v1/evidence/contracts`. Run `npm run evidence:lookup -- examples/evidence-request.json` without MongoDB. See [module documentation](src/modules/evidence/README.md) for matching semantics, snapshots, and integration contracts.

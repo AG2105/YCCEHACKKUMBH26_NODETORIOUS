@@ -3,10 +3,11 @@ import cors from 'cors';
 import helmet from 'helmet';
 import mongoose from 'mongoose';
 import errorHandler from './middleware/errorHandler.js';
+import { createEvidenceRouter } from './modules/evidence/evidence.routes.js';
 import { requestContext } from './middleware/requestContext.js';
 import { sendSuccess } from './utils/responses.js';
 
-export function createApp({ databaseState = () => mongoose.connection.readyState } = {}) {
+export function createApp({ databaseState = () => mongoose.connection.readyState, evidenceService } = {}) {
   const app = express();
   app.disable('x-powered-by');
   app.use(requestContext);
@@ -31,6 +32,8 @@ export function createApp({ databaseState = () => mongoose.connection.readyState
   }
   app.get('/api/health', health);
   app.get('/api/v1/health', health);
+  app.use('/api/v1/evidence', createEvidenceRouter({ service: evidenceService }));
+
   app.use((req, res, next) => {
     const error = new Error('Route not found');
     error.status = 404;

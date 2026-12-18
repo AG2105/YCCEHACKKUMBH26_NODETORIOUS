@@ -8,10 +8,11 @@
   "scripts": {
     "dev": "nodemon src/server.js",
     "start": "node src/server.js",
-    "test": "vitest run",
+    "test": "vitest run --exclude tests/biologicalContracts.test.js && node --test tests/biologicalContracts.test.js",
     "test:watch": "vitest",
     "lint": "eslint .",
-    "validate:contracts": "node scripts/validate-contracts.js"
+    "validate:contracts": "node scripts/validate-contracts.js",
+    "evidence:lookup": "node scripts/evidence-lookup.js"
   },
   "engines": {
     "node": "^22.13.0 || ^24.0.0 || >=26.0.0"

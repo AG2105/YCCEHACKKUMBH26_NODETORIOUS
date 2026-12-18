@@ -1,0 +1,7 @@
+{
+  "sampleId": "development-example",
+  "cancerType": { "name": "melanoma" },
+  "mutations": [
+    { "mutationId": "mut_001", "gene": "BRAF", "proteinChange": "p.V600E" }
+  ]
+}
