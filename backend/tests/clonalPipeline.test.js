@@ -93,6 +93,14 @@ describe('uploaded MAF ? MongoDB ? actual Python service ? validated worker arti
     expect(simulation.result.data.researchOnly).toBe(true);
     expect(simulation.result.data.totalTumourBurden.at(-1))
       .toBeCloseTo(.7*Math.exp(-.4)+.2*Math.exp(.4));
+    const replay=await request(h.app).post('/api/v1/analyses/'+state.analysisId+'/simulations')
+      .send({configuration:{...state.configuration.parameters.simulation,
+        hypotheticalTherapySchedule:[],scenarioConfiguration:{parameterProvenance:'hypothetical',
+          netGrowthRatesPerDay:{'clone-1':0,'clone-2':0},drugKillRatesPerDay:{}}}});
+    expect(replay.status,JSON.stringify(replay.body)).toBe(202);
+    await new AnalysisWorker(service).drain();
+    const child=await service.results(replay.body.data.simulationId,'simulation');
+    expect(child.result.data.totalTumourBurden.at(-1)).toBeCloseTo(.9);
     const stored=await service.profiles.getCanonicalMutationProfile(h.profileId);
     expect(stored.sampleMetadata[0].metadata.clonality).toBeUndefined();
   },120000);

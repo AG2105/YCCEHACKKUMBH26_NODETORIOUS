@@ -25,8 +25,8 @@ export const MODULE_ROUTE_META = {
   },
   simulator: {
     moduleId: 'simulation',
-    label: 'Simulation Laboratory',
-    implementedInFrontend: false,
+    label: 'Tumor Digital Twin',
+    implementedInFrontend: true,
     phase: 'FE-06',
   },
   'knowledge-graph': {

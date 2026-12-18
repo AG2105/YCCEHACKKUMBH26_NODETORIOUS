@@ -4,6 +4,7 @@ import { useAuth } from './features/auth/useAuth';
 import PublicLayout from './layouts/PublicLayout';
 import { PageLoading } from './components/common/StateViews';
 
+const Twin = lazy(() => import('./components/twin/Twin'));
 const Landing = lazy(() => import('./pages/Landing'));
 const Auth = lazy(() => import('./pages/Auth'));
 const Workspace = lazy(() => import('./pages/Workspace'));
@@ -33,6 +34,7 @@ export default function App() {
   return (
     <Suspense fallback={<PageLoading message="Loading workspace view…" />}>
       <Routes>
+        <Route path="/twin-demo" element={<Twin demo />} />
         <Route element={<PublicLayout />}>
           <Route path="/" element={<Landing />} />
           <Route path="/login" element={<Auth />} />
@@ -123,7 +125,7 @@ export default function App() {
             <Route path="pathways" element={<ModulePlaceholderPage scope="analysis" routeKey="pathways" />} />
             <Route path="evolution" element={<ModulePlaceholderPage scope="analysis" routeKey="evolution" />} />
             <Route path="resistance" element={<ModulePlaceholderPage scope="analysis" routeKey="resistance" />} />
-            <Route path="simulator" element={<ModulePlaceholderPage scope="analysis" routeKey="simulator" />} />
+            <Route path="simulator" element={<Twin />} />
             <Route
               path="knowledge-graph"
               element={<ModulePlaceholderPage scope="analysis" routeKey="knowledge-graph" />}
