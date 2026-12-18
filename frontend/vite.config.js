@@ -7,6 +7,8 @@ export default defineConfig({
   plugins: [react()],
   server: {
     proxy: {
+      '/twin-engine': {target:globalThis.process?.env?.VITE_CLONAL_PROXY_TARGET||'http://127.0.0.1:8002',
+        rewrite:path=>path.replace('/twin-engine','')},
       '/api': {
         target: proxyTarget,
         changeOrigin: true,

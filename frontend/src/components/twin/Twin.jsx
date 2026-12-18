@@ -5,6 +5,8 @@ import {Dna,Eye,EyeOff,Maximize,Pause,Play,RotateCcw,Scan,SkipBack,SkipForward,S
 import {normalize,sample} from './model'
 import {loadLive,submit} from './data'
 import Tumor3D from './Tumor3D'
+import Whiteboard from './Whiteboard'
+import {response} from './experiment'
 import Treatment from './Treatment'
 import './twin.css'
 
@@ -49,6 +51,9 @@ function Dashboard({data,demo,analysisId,status}){
   const [reset,restart]=useState(0)
   const [error,fail]=useState('')
   const [busy,wait]=useState(false)
+  const [mode,setMode]=useState('Treatment Response')
+  const [controls,saveControl]=useState({})
+  const [stale,setStale]=useState(false)
   const root=useRef(),sync=useRef(camera()),request=useRef()
   const model=useMemo(()=>normalize(data.clones,scenarios[name]),[data,name,scenarios])
   const before=useMemo(()=>compare&&compare!=='@initial'?normalize(data.clones,scenarios[compare]):model,[data,scenarios,compare,model])
@@ -73,18 +78,45 @@ function Dashboard({data,demo,analysisId,status}){
   },[playing,day,end])
   function change(n){setName(n);stopAt(0);setCompare('');fail('')}
   async function run(label,config){
-    if(!label||label in scenarios||label==='@initial')return fail('Choose a new scenario name.')
+    if(!label||label in scenarios||label==='@initial')throw Error('Choose a new scenario name.')
     wait(true);fail('');play(false)
     request.current=new AbortController()
+    const active=request.current
     try{
-      const result=await submit(analysisId,config,request.current.signal)
+      const execute=async configuration=>{
+        if(!demo)return submit(analysisId,configuration,active.signal)
+        const {exclusivePopulationFractions,...params}=configuration
+        const payload={schemaVersion:'1.0.0',analysisId:'synthetic',
+          clonalResult:{schemaVersion:'1.0.0',analysisId:'synthetic',
+            clones:data.clones.map(c=>({...c,confidence:null,classification:'UNRESOLVED'})),
+            reconstructionConfidence:null,alternativeTrees:[],assumptions:['SYNTHETIC'],warnings:[]},
+          resistanceResult:{schemaVersion:'1.0.0',analysisId:'synthetic',relationships:[],
+            modelVersion:'synthetic',assumptions:['SYNTHETIC'],warnings:[]},...params,researchOnly:true}
+        void exclusivePopulationFractions
+        const response=await fetch('/twin-engine/simulation/run',{method:'POST',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify(payload),signal:active.signal})
+        if(!response.ok)throw Error('Synthetic engine unavailable or rejected the request. Start the clonal service on port 8002.')
+        return response.json()
+      }
+      const result=await execute(config)
+      const control=await execute({...config,hypotheticalTherapySchedule:[],
+        scenarioConfiguration:{...config.scenarioConfiguration,drugKillRatesPerDay:{}}})
+      if(active.signal.aborted)throw Error('Experiment changed. Rerun the current graph.')
+      normalize(data.clones,control)
+      saveControl(s=>({...s,[label]:control}))
+      setStale(false)
       normalize(data.clones,result)
-      store(s=>({...s,[label]:result}));change(label);play(true)
-    }catch(e){fail(e.message)}finally{wait(false)}
+      store(s=>({...s,[label]:result,[label+' / untreated']:control}));change(label);play(true)
+    }catch(e){fail(e.message);throw e}finally{wait(false)}
   }
   function resetView(){sync.current=camera();restart(n=>n+1);angle(40);rotate(false)}
   const extent=Math.max(1,Math.cbrt(Math.max(...model.totals)/model.initial),
     compare ? Math.cbrt(Math.max(...before.totals)/before.initial) : 1)
+  const untreated=controls[name]||scenarios.Untreated
+  const controlModel=useMemo(()=>untreated?normalize(data.clones,untreated):null,[untreated,data])
+  const controlFrame=controlModel&&controlModel.end>=day?sample(controlModel,day):null
+  const responseRows=model.rows.map((c,i)=>({...c,...response(frame.amounts[i],controlFrame?.amounts[i],c.values[0],day)}))
+  const displayModel=mode==='Treatment Response'?{...model,rows:responseRows}:model
   const props={extent,reduce,sync,auto,fov,budget,selected,choose,hidden,slice}
   const index=model.rows.findIndex(c=>c.cloneId===selected)
   const clone=model.rows[index]
@@ -98,8 +130,15 @@ function Dashboard({data,demo,analysisId,status}){
       <button title="Compare" aria-pressed={!!compare} onClick={()=>{sync.current.leader='right';setCompare(compare?'':'@initial')}}><SplitSquareHorizontal size={16}/> Compare</button>
       <button title="Fullscreen" onClick={()=>document.fullscreenElement?document.exitFullscreen():root.current.requestFullscreen().catch(()=>fail('Fullscreen unavailable'))}><Maximize size={17}/></button>
     </header>
-    <p className="tt-notice">{disclosure}</p>
-    {!demo&&<Treatment {...{data,run,busy}}/>}
+    <p className="tt-notice">{disclosure} Green indicates modeled reduction relative to control. It does not indicate healthy cells.</p>
+    <Whiteboard {...{data,demo,run,busy}} onDirty={()=>{request.current?.abort();setStale(true);play(false)}}/>
+    {stale&&<p role="status">Experiment edited. The tumor still shows the last completed scenario.</p>}
+    <div className="tt-row"><label>Visualization mode<select value={mode} onChange={e=>setMode(e.target.value)}>
+      <option>Treatment Response</option><option>Clone Identity</option></select></label>
+      {mode==='Treatment Response'&&<small>Red = active / persistent | Green = at most 50% of untreated | Amber = at most 90% | Slate = unknown. Resistance unavailable.</small>}
+      <span>Current / initial {fmt(frame.total)} / {fmt(model.initial)} ? {((frame.total/model.initial-1)*100).toFixed(1)}%
+      {controlFrame&&' ? Untreated '+fmt(controlFrame.total)}</span></div>
+    {!demo&&<Treatment {...{data,run:(...args)=>run(...args).catch(()=>{}),busy}}/>}
     {busy&&<p role="status">Running the scenario in the analysis queue…</p>}
     {error&&<p role="alert">{error}</p>}
     {compare&&<div className="tt-row">Compare against <select aria-label="Reference scenario" value={compare} onChange={e=>{setCompare(e.target.value);stopAt(0)}}>
@@ -131,7 +170,7 @@ function Dashboard({data,demo,analysisId,status}){
       </div>
       <div className="tt-views" key={reset}>
         {compare&&<Tumor3D key="left" {...props} model={before} frame={prior} side="left" label={compare==='@initial'?'Initial':compare}/>}
-        <Tumor3D key="right" {...props} model={model} frame={frame} side="right" label={name}/>
+        <Tumor3D key="right" {...props} model={displayModel} frame={frame} side="right" label={name}/>
       </div>
       <small>Drag to rotate · Scroll or pinch to zoom · Right drag to pan · Representative cells</small></div>
       <aside><h2>Clone inspector</h2>
