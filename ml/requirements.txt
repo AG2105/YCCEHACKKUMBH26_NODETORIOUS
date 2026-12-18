@@ -1,0 +1,6 @@
+-r requirements-api.txt
+numpy>=1.26,<3
+pandas>=2.2,<3
+scipy>=1.13,<2
+scikit-learn>=1.5,<2
+networkx>=3.3,<4
