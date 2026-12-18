@@ -1,6 +1,7 @@
 import { Link, NavLink, Outlet, useParams } from 'react-router-dom';
 import { Activity, Dna } from 'lucide-react';
 import { Badge } from '../components/ui';
+import { useViewMode } from '../features/viewMode/useViewMode';
 import { ApiErrorState, PageLoading, ResourceNotFound } from '../components/common/StateViews';
 import ErrorBoundary from '../components/common/ErrorBoundary';
 import {
@@ -18,6 +19,7 @@ function toneForStatus(status) {
 
 export default function AnalysisLayout() {
   const { analysisId } = useParams();
+  const { isPatientMode } = useViewMode();
   const initialQuery = useAnalysisStatusQuery(analysisId, { poll: false });
   const statusValue = initialQuery.data?.status;
   const { connectionState } = useAnalysisEvents(analysisId, statusValue);
@@ -84,18 +86,32 @@ export default function AnalysisLayout() {
         </div>
 
         <nav className="subnav" aria-label="Analysis sections">
-          <NavLink to={`/app/analyses/${analysisId}`} end>
-            Overview
-          </NavLink>
-          <NavLink to={`/app/analyses/${analysisId}/evidence`}>Clinical Evidence</NavLink>
-          <NavLink to={`/app/analyses/${analysisId}/cohorts`}>Cohort Comparison</NavLink>
-          <NavLink to={`/app/analyses/${analysisId}/signatures`}>Signatures</NavLink>
-          <NavLink to={`/app/analyses/${analysisId}/pathways`}>Pathways</NavLink>
-          <NavLink to={`/app/analyses/${analysisId}/evolution`}>Evolution</NavLink>
-          <NavLink to={`/app/analyses/${analysisId}/resistance`}>Resistance</NavLink>
-          <NavLink to={`/app/analyses/${analysisId}/simulator`}>Simulator</NavLink>
-          <NavLink to={`/app/analyses/${analysisId}/knowledge-graph`}>Knowledge Graph</NavLink>
-          <NavLink to={`/app/analyses/${analysisId}/report`}>Report</NavLink>
+          {isPatientMode ? (
+            <>
+              <NavLink to={`/app/analyses/${analysisId}`} end>
+                Plain-Language Summary
+              </NavLink>
+              <NavLink to={`/app/analyses/${analysisId}/report`}>Printable Summary</NavLink>
+            </>
+          ) : (
+            <>
+              <NavLink to={`/app/analyses/${analysisId}`} end>
+                Overview
+              </NavLink>
+              <NavLink to={`/app/analyses/${analysisId}/evidence`}>Clinical Evidence</NavLink>
+              <NavLink to={`/app/analyses/${analysisId}/cohorts`}>Cohort Comparison</NavLink>
+              <NavLink to={`/app/analyses/${analysisId}/signatures`}>Signatures</NavLink>
+              <NavLink to={`/app/analyses/${analysisId}/pathways`}>Pathways</NavLink>
+              <NavLink to={`/app/analyses/${analysisId}/evolution`}>Evolution</NavLink>
+              <NavLink to={`/app/analyses/${analysisId}/resistance`}>Resistance</NavLink>
+              <NavLink to={`/app/analyses/${analysisId}/simulator`}>Simulator</NavLink>
+              <NavLink to={`/app/analyses/${analysisId}/digital-twin`}>Digital Twin</NavLink>
+              <NavLink to={`/app/analyses/${analysisId}/knowledge-graph`}>Knowledge Graph</NavLink>
+              <NavLink to={`/app/analyses/${analysisId}/predictions`}>Predictions</NavLink>
+              <NavLink to={`/app/analyses/${analysisId}/counterfactuals`}>Counterfactuals</NavLink>
+              <NavLink to={`/app/analyses/${analysisId}/report`}>Report</NavLink>
+            </>
+          )}
         </nav>
       </div>
 

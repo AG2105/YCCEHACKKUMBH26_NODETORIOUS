@@ -471,4 +471,14 @@ export function useCancelAnalysisMutation(analysisId) {
   });
 }
 
+export function useRunCounterfactualMutation(analysisId) {
+  return useMutation({
+    mutationFn: payload =>
+      api(`/analyses/${analysisId}/counterfactual`, {
+        method: 'POST',
+        body: payload || {},
+      }),
+  });
+}
+
 export { AuthMeSchema };

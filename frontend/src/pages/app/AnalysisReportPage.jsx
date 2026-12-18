@@ -3,12 +3,30 @@ import { Link, useParams } from 'react-router-dom';
 import { ArrowDownToLine, FileBarChart2, Printer } from 'lucide-react';
 import { Badge, Button, SourceLink } from '../../components/ui';
 import { ApiErrorState, ScientificLimitationNote, SkeletonBlock } from '../../components/common/StateViews';
-import { downloadJson } from '../../lib/api';
+import { downloadJson, session } from '../../lib/api';
+import { useViewMode } from '../../features/viewMode/useViewMode';
 import { useAnalysisReportQuery } from '../../lib/query/hooks';
 
 export default function AnalysisReportPage() {
   const { analysisId } = useParams();
+  const { isPatientMode } = useViewMode();
   const reportQuery = useAnalysisReportQuery(analysisId);
+
+  async function handleDownloadPdf() {
+    const base = import.meta.env.VITE_API_BASE_URL || '/api/v1';
+    const token = session.get();
+    const res = await fetch(`${base}/analyses/${analysisId}/report/pdf`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+    if (!res.ok) return;
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `oncology-board-report-${analysisId.replace(':', '-')}.pdf`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
 
   useEffect(() => {
     document.title = 'Research Report · Helix';
@@ -49,20 +67,27 @@ export default function AnalysisReportPage() {
           <Button className="button-outline button-small" onClick={() => window.print()}>
             <Printer size={15} /> Print view
           </Button>
-          <Button
-            className="button-small"
-            onClick={() => downloadJson(payload, `helix-report-${analysisId.replace(':', '-')}.json`)}
-          >
-            <ArrowDownToLine size={15} /> Export JSON
+          <Button className="button-outline button-small" onClick={handleDownloadPdf}>
+            <ArrowDownToLine size={15} /> Export PDF
           </Button>
+          {!isPatientMode && (
+            <Button
+              className="button-small"
+              onClick={() => downloadJson(payload, `helix-report-${analysisId.replace(':', '-')}.json`)}
+            >
+              <ArrowDownToLine size={15} /> Export JSON
+            </Button>
+          )}
         </div>
       </div>
 
       <div className="info-notice" role="status">
         <FileBarChart2 size={16} />
         <span>
-          <strong>Export scope:</strong> Backend provides authoritative JSON research reports (PDF export is not
-          supported). Use Print view for local browser printing.
+          <strong>Export scope:</strong>{' '}
+          {isPatientMode
+            ? 'Simplified educational summary view. Discuss all findings with your oncologist.'
+            : 'Backend provides consolidated JSON and PDF research reports. Use Print view for local browser printing.'}
         </span>
       </div>
 

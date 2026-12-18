@@ -1,6 +1,6 @@
 # Helix research frontend
 
-Responsive React/Vite application for the MED-03 research pipeline. The landing page uses React Bits BlurText and SpotlightCard; source attribution and license are included in `src/components/reactbits/`.
+Responsive React/Vite application for the MED-03 research pipeline. The landing page follows the supplied HELIXA reference, with locally generated DNA artwork and illustrative portraits. Asset notes and prompts are in [`public/images/helixa/ARTWORK.md`](public/images/helixa/ARTWORK.md). React Bits source attribution and license remain in `src/components/reactbits/`.
 
 ## Run
 
@@ -44,4 +44,4 @@ When sharing MongoDB with teammates, set ANALYSIS_QUEUE_NAMESPACE identically in
 
 ## Cancer cohort integration in the current workspace
 
-Open `/app/cohorts` for imported public reference datasets, or `/app/drugs` for drug measurements. On a profile's **Configure & launch analysis** screen, select `cohortComparison` alongside the other desired modules. Open the finished run's **Cohort Comparison** tab (`/app/analyses/:analysisId/cohorts`) to review descriptive gene overlap and prevalence. Missing reference data, failed workers and unrequested modules remain visible. The legacy `/workspace` flow also retains the cohort pipeline. The removed 3D tumour twin is not part of either flow.
+Open `/app/cohorts` for imported public reference datasets, or `/app/drugs` for drug measurements. On a profile's **Configure & launch analysis** screen, select `cohortComparison` alongside the other desired modules. Open the finished run's **Cohort Comparison** tab (`/app/analyses/:analysisId/cohorts`) to review descriptive gene overlap and prevalence. Missing reference data, failed workers and unrequested modules remain visible. The legacy `/workspace` flow also retains the cohort pipeline. The current committed 3D tumour twin remains available through its existing analysis route and demo.

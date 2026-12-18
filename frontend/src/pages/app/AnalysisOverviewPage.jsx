@@ -3,6 +3,8 @@ import { Link, useNavigate, useOutletContext, useParams } from 'react-router-dom
 import { Activity, ArrowRight, Check, RefreshCw, RotateCcw, XCircle } from 'lucide-react';
 import { Badge, Button, ErrorNotice } from '../../components/ui';
 import { ScientificLimitationNote } from '../../components/common/StateViews';
+import { useViewMode } from '../../features/viewMode/useViewMode';
+import PatientSummaryView from './PatientSummaryView';
 import { useCancelAnalysisMutation, useRetryAnalysisMutation } from '../../lib/query/hooks';
 
 const MODULE_TO_ROUTE = {
@@ -14,6 +16,7 @@ const MODULE_TO_ROUTE = {
   resistanceForecast: 'resistance',
   simulation: 'simulator',
   knowledgeGraph: 'knowledge-graph',
+  prediction: 'predictions',
 };
 
 function toneForStatus(status) {
@@ -25,6 +28,7 @@ function toneForStatus(status) {
 export default function AnalysisOverviewPage() {
   const { analysisId } = useParams();
   const navigate = useNavigate();
+  const { isPatientMode } = useViewMode();
   const { analysis, summary, profile, connectionState, refetchStatus } = useOutletContext() || {};
 
   const [confirmCancel, setConfirmCancel] = useState(false);
@@ -36,6 +40,9 @@ export default function AnalysisOverviewPage() {
   }, []);
 
   if (!analysis) return null;
+  if (isPatientMode) {
+    return <PatientSummaryView analysisId={analysisId} analysis={analysis} profile={profile} />;
+  }
 
   const slots = analysis.slots || analysis.modules || [];
   const isActive = analysis.status === 'QUEUED' || analysis.status === 'RUNNING';

@@ -1,6 +1,7 @@
 import { registerClonalAdapters } from './clonal.adapters.js';
 import { registerGraphAdapter } from './graphAdapter.js';
 import { registerPathwayAdapter } from './pathwayAdapter.js';
+import { registerPredictionAdapter } from './predictionAdapter.js';
 import { registerScientificAdapters } from './scientificAdapters.js';
 import { ModuleRegistry } from './registry.js';
 import { createClinicalPipeline } from '../evidence/evidence.pipeline.js';
@@ -47,5 +48,6 @@ export function createProductionRegistry(models, {
   registerCohortAdapter(registry, { store: cohortStore });
   registerScientificAdapters(registry, { includeParam: false });
   registerClonalAdapters(registry, clonalClient ? { client: clonalClient } : {});
+  registerPredictionAdapter(registry);
   return registerGraphAdapter(registerPathwayAdapter(registry));
 }

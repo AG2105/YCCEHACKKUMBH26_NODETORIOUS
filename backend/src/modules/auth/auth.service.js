@@ -20,6 +20,10 @@ async function verifyPassword(password, storedHash) {
   return derived.length === keyBuf.length && crypto.timingSafeEqual(derived, keyBuf);
 }
 
+function normalizeRole(role) {
+  return role === 'doctor' ? 'doctor' : 'patient';
+}
+
 function sanitizeUser(user) {
   return {
     id: String(user._id ?? user.id),
@@ -27,6 +31,7 @@ function sanitizeUser(user) {
     name: user.name,
     avatarUrl: user.avatarUrl ?? null,
     provider: user.provider,
+    role: normalizeRole(user.role),
   };
 }
 
@@ -54,13 +59,14 @@ export class AuthService {
         email: user.email,
         name: user.name,
         provider: user.provider,
+        role: normalizeRole(user.role),
       },
       this.jwtSecret,
       { expiresInSeconds: this.jwtExpiresInSeconds }
     );
   }
 
-  async registerLocal({ email, password, name }) {
+  async registerLocal({ email, password, name, role }) {
     this._checkConfig();
     const cleanEmail = email.trim().toLowerCase();
     const existing = await this.userModel.findOne({ email: cleanEmail });
@@ -76,6 +82,7 @@ export class AuthService {
       name: name.trim(),
       passwordHash: await hashPassword(password),
       provider: 'local',
+      role: normalizeRole(role),
     });
 
     return {
@@ -101,7 +108,7 @@ export class AuthService {
     };
   }
 
-  async loginWithGoogle({ idToken }) {
+  async loginWithGoogle({ idToken, role }) {
     this._checkConfig();
     const profile = await verifyGoogleIdToken(idToken, {
       clientId: this.googleClientId,
@@ -116,6 +123,7 @@ export class AuthService {
         avatarUrl: profile.avatarUrl,
         googleId: profile.googleId,
         provider: 'google',
+        role: normalizeRole(role),
       });
     } else if(user.googleId&&user.googleId!==profile.googleId){throw Object.assign(new Error('Google identity mismatch'),{status:401,code:'UNAUTHORIZED'});
     } else if (!user.googleId) {

@@ -7,6 +7,7 @@ export const UserSchema = z
     email: z.string().email(),
     name: z.string(),
     provider: z.string().optional(),
+    role: z.enum(['patient', 'doctor']).optional(),
     avatarUrl: z.string().nullable().optional(),
   })
   .passthrough();
