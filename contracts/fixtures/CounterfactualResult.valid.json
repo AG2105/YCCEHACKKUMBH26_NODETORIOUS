@@ -1,0 +1,11 @@
+{
+  "schemaVersion": "1.0.0",
+  "analysisId": "synthetic-a1",
+  "researchOnly": true,
+  "candidateChanges": [],
+  "modelVersion": "synthetic-1",
+  "assumptions": [
+    "SYNTHETIC"
+  ],
+  "warnings": []
+}

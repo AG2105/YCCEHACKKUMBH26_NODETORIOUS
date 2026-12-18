@@ -1,0 +1,90 @@
+{
+  "schemaVersion": "1.0.0",
+  "profileId": "synthetic-profile1",
+  "caseId": "synthetic-case1",
+  "sampleMetadata": [
+    {
+      "schemaVersion": "1.0.0",
+      "sampleId": "synthetic-s1",
+      "caseId": "synthetic-case1",
+      "cancerType": null,
+      "tumourPurity": null,
+      "ploidy": null,
+      "genomeBuild": "GRCh38",
+      "sequencingType": null,
+      "sampleType": null,
+      "collectionTimePoint": null,
+      "metadata": {
+        "synthetic": true
+      }
+    }
+  ],
+  "mutations": [
+    {
+      "schemaVersion": "1.0.0",
+      "mutationId": "synthetic-m1",
+      "sampleId": "synthetic-s1",
+      "chromosome": "7",
+      "position": 100,
+      "endPosition": 100,
+      "referenceAllele": "C",
+      "alternateAllele": "T",
+      "genomeBuild": "GRCh38",
+      "variantType": "SBS",
+      "gene": null,
+      "geneId": null,
+      "transcriptId": null,
+      "consequence": null,
+      "proteinChange": null,
+      "referenceReadCount": null,
+      "alternateReadCount": null,
+      "totalReadDepth": null,
+      "totalCopyNumber": null,
+      "minorCopyNumber": null,
+      "qualityScore": null,
+      "vaf": 0.25,
+      "filters": [],
+      "sourceRecordId": "synthetic-file1:record1:alt1"
+    }
+  ],
+  "copyNumberSegments": [
+    {
+      "schemaVersion": "1.0.0",
+      "sampleId": "synthetic-s1",
+      "chromosome": "7",
+      "startPosition": 1,
+      "endPosition": 1000,
+      "totalCopyNumber": 2,
+      "minorCopyNumber": 1,
+      "majorCopyNumber": 1,
+      "genomeBuild": "GRCh38",
+      "confidence": null,
+      "provenance": {
+        "schemaVersion": "1.0.0",
+        "sources": [],
+        "softwareVersion": "synthetic-dev-1",
+        "notes": [
+          "SYNTHETIC DEVELOPMENT DATA \u2014 no patient information"
+        ]
+      }
+    }
+  ],
+  "sourceFiles": [
+    {
+      "fileId": "synthetic-file1",
+      "format": "VCF",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "genomeBuild": "GRCh38",
+      "sourceVersion": null
+    }
+  ],
+  "dataQuality": {
+    "recordCount": 1,
+    "acceptedCount": 1,
+    "rejectedCount": 0,
+    "notes": [
+      "SYNTHETIC"
+    ]
+  },
+  "validationWarnings": []
+}

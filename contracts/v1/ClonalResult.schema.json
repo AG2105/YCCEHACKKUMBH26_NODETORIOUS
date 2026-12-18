@@ -1,0 +1,201 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ClonalResult.schema.json",
+  "title": "ClonalResult",
+  "description": "Cellular prevalence includes descendant cells and may overlap; never sum these to one. Exclusive fractions are distinct populations and may sum to <=1, allowing unobserved populations. Relationships must reference valid clone IDs and form an acyclic forest.",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0.0"
+    },
+    "analysisId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "clones": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "cloneId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "cellularPrevalence": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "exclusivePopulationFraction": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "mutationIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "parentCloneId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "classification": {
+            "type": "string",
+            "enum": [
+              "TRUNK",
+              "BRANCH",
+              "UNRESOLVED"
+            ]
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "cloneId",
+          "cellularPrevalence",
+          "exclusivePopulationFraction",
+          "mutationIds",
+          "parentCloneId",
+          "classification",
+          "confidence"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "reconstructionConfidence": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "alternativeTrees": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "treeId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "edges": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "parentCloneId": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "childCloneId": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "parentCloneId",
+                "childCloneId"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "treeId",
+          "edges",
+          "confidence"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "assumptions": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "minLength": 1
+          },
+          "message": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "analysisId",
+    "clones",
+    "reconstructionConfidence",
+    "alternativeTrees",
+    "assumptions",
+    "warnings"
+  ],
+  "additionalProperties": false
+}

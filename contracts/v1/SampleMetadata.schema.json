@@ -1,0 +1,145 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "SampleMetadata.schema.json",
+  "title": "SampleMetadata",
+  "description": "Purity is a fraction [0,1]; ploidy is chromosome sets per cell. Unknown biological fields must be explicit null. metadata must not contain direct identifiers.",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0.0"
+    },
+    "sampleId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "caseId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "cancerType": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "tumourPurity": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "ploidy": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "genomeBuild": {
+      "type": "string",
+      "enum": [
+        "GRCh37",
+        "GRCh38"
+      ]
+    },
+    "sequencingType": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "WGS",
+            "WES",
+            "PANEL",
+            "RNA_SEQ",
+            "OTHER"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "sampleType": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "PRIMARY",
+            "METASTATIC",
+            "RELAPSE",
+            "NORMAL",
+            "OTHER"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "collectionTimePoint": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "number"
+            },
+            "unit": {
+              "type": "string",
+              "enum": [
+                "days",
+                "weeks",
+                "months"
+              ]
+            },
+            "reference": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "value",
+            "unit",
+            "reference"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "metadata": {
+      "type": "object"
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "sampleId",
+    "caseId",
+    "cancerType",
+    "tumourPurity",
+    "ploidy",
+    "genomeBuild",
+    "sequencingType",
+    "sampleType",
+    "collectionTimePoint",
+    "metadata"
+  ],
+  "additionalProperties": false
+}

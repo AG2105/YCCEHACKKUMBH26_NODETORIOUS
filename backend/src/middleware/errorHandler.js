@@ -1,20 +1,15 @@
+import { ZodError } from 'zod';
+
 export default function errorHandler(error, req, res, next) {
-  if (res.headersSent) {
-    return next(error);
-  }
-
+  if (res.headersSent) return next(error);
   const candidate = error.statusCode ?? error.status;
-  const status = Number.isInteger(candidate) && candidate >= 400 && candidate <= 599
-    ? candidate
-    : 500;
-
-  if (status >= 500) {
-    console.error('Request failed:', error);
-  }
-
-  const message = status >= 500 && process.env.NODE_ENV === 'production'
-    ? 'Internal server error'
-    : error.message || 'Internal server error';
-
-  res.status(status).json({ error: { message } });
+  const validation = error instanceof ZodError || error.type === 'entity.parse.failed';
+  const status = validation ? 400 : Number.isInteger(candidate) && candidate >= 400 && candidate <= 599 ? candidate : 500;
+  const code = validation ? 'VALIDATION_ERROR' : status === 404 ? 'NOT_FOUND' : status === 413 ? 'UNSUPPORTED_INPUT' : 'INTERNAL_ERROR';
+  // No raw exception messages: parsers and validators can include input data.
+  const message = validation ? 'Invalid request' : status === 404 ? 'Route not found' : status === 413 ? 'Request body too large' : 'Internal server error';
+  const details = error instanceof ZodError
+    ? error.issues.map(issue => ({ path: issue.path.join('.'), message: 'Invalid value' })) : [];
+  if (status >= 500) req.log?.error({ code, requestId: req.id }, 'Request failed');
+  return res.status(status).json({ success: false, error: { code, message, details }, requestId: req.id });
 }

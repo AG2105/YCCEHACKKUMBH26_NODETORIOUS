@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://med03.local/contracts/biological/pathway-network-handover.schema.json",
+  "title": "PathwayNetworkHandover",
+  "description": "Reference network handover contract combining STRING protein interactions and Reactome pathway mappings for network-aware pathway disruption analysis.",
+  "type": "object",
+  "required": [
+    "contractVersion",
+    "datasetVersion",
+    "speciesTaxonId",
+    "minCombinedScore",
+    "nodes",
+    "edges",
+    "geneToPathways",
+    "pathways"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "contractVersion": { "type": "string", "const": "1.0.0" },
+    "datasetVersion": { "type": "string", "minLength": 1 },
+    "speciesTaxonId": { "type": "integer", "const": 9606 },
+    "minCombinedScore": { "type": "integer", "minimum": 0, "maximum": 1000 },
+    "generatedAt": { "type": "string", "format": "date-time" },
+    "nodes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["geneSymbol", "stringId", "uniprotId"],
+        "additionalProperties": false,
+        "properties": {
+          "geneSymbol": { "type": "string", "minLength": 1 },
+          "stringId": { "type": ["string", "null"] },
+          "uniprotId": { "type": ["string", "null"] },
+          "ensemblGeneId": { "type": ["string", "null"] }
+        }
+      }
+    },
+    "edges": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["sourceGene", "targetGene", "combinedScore"],
+        "additionalProperties": false,
+        "properties": {
+          "sourceGene": { "type": "string", "minLength": 1 },
+          "targetGene": { "type": "string", "minLength": 1 },
+          "combinedScore": { "type": "number", "minimum": 0, "maximum": 1000 },
+          "normalizedWeight": { "type": "number", "minimum": 0, "maximum": 1 },
+          "experimentalScore": { "type": ["number", "null"] },
+          "databaseScore": { "type": ["number", "null"] }
+        }
+      }
+    },
+    "geneToPathways": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "items": { "type": "string" }
+      }
+    },
+    "pathways": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["pathwayId", "name", "topLevelPathwayId", "topLevelPathwayName", "genes"],
+        "additionalProperties": false,
+        "properties": {
+          "pathwayId": { "type": "string", "minLength": 1 },
+          "name": { "type": "string", "minLength": 1 },
+          "topLevelPathwayId": { "type": ["string", "null"] },
+          "topLevelPathwayName": { "type": ["string", "null"] },
+          "parentPathwayIds": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "genes": {
+            "type": "array",
+            "items": { "type": "string" }
+          }
+        }
+      }
+    }
+  }
+}

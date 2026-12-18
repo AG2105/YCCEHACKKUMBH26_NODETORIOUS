@@ -1,0 +1,19 @@
+{
+  "schemaVersion": "1.0.0",
+  "analysisId": "synthetic-a1",
+  "predictionTask": "synthetic-classification",
+  "predictedClass": "synthetic-class",
+  "continuousResponse": null,
+  "classProbabilities": [
+    {
+      "classId": "synthetic-class",
+      "probability": 1
+    }
+  ],
+  "featureContributions": [],
+  "modelId": "synthetic-model",
+  "modelVersion": "1",
+  "uncertainty": null,
+  "featureSchemaVersion": "1.0.0",
+  "warnings": []
+}

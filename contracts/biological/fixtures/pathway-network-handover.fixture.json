@@ -1,0 +1,91 @@
+{
+  "contractVersion": "1.0.0",
+  "datasetVersion": "string-v12.0_reactome-v90_synth-fixture",
+  "speciesTaxonId": 9606,
+  "minCombinedScore": 700,
+  "generatedAt": "2026-12-18T05:35:00.000Z",
+  "nodes": [
+    {
+      "geneSymbol": "BRCA2",
+      "stringId": "9606.ENSP00000369497",
+      "uniprotId": "P51587",
+      "ensemblGeneId": "ENSG00000139618"
+    },
+    {
+      "geneSymbol": "RAD51C",
+      "stringId": "9606.ENSP00000336701",
+      "uniprotId": "O43502",
+      "ensemblGeneId": "ENSG00000108384"
+    },
+    {
+      "geneSymbol": "RAD51",
+      "stringId": "9606.ENSP00000267868",
+      "uniprotId": "Q06609",
+      "ensemblGeneId": "ENSG00000051180"
+    },
+    {
+      "geneSymbol": "ESR1",
+      "stringId": "9606.ENSP00000405330",
+      "uniprotId": "P03372",
+      "ensemblGeneId": "ENSG00000091831"
+    }
+  ],
+  "edges": [
+    {
+      "sourceGene": "BRCA2",
+      "targetGene": "RAD51",
+      "combinedScore": 999,
+      "normalizedWeight": 0.999,
+      "experimentalScore": 990,
+      "databaseScore": 900
+    },
+    {
+      "sourceGene": "RAD51C",
+      "targetGene": "RAD51",
+      "combinedScore": 998,
+      "normalizedWeight": 0.998,
+      "experimentalScore": 985,
+      "databaseScore": 900
+    },
+    {
+      "sourceGene": "BRCA2",
+      "targetGene": "RAD51C",
+      "combinedScore": 945,
+      "normalizedWeight": 0.945,
+      "experimentalScore": 820,
+      "databaseScore": 900
+    }
+  ],
+  "geneToPathways": {
+    "BRCA2": ["R-HSA-5693571", "R-HSA-73894"],
+    "RAD51C": ["R-HSA-5693571", "R-HSA-73894"],
+    "RAD51": ["R-HSA-5693571", "R-HSA-73894"],
+    "ESR1": ["R-HSA-8939211"]
+  },
+  "pathways": [
+    {
+      "pathwayId": "R-HSA-5693571",
+      "name": "Nonhomologous End-Joining / Homology Directed Repair",
+      "topLevelPathwayId": "R-HSA-73894",
+      "topLevelPathwayName": "DNA Repair",
+      "parentPathwayIds": ["R-HSA-73894"],
+      "genes": ["BRCA2", "RAD51C", "RAD51"]
+    },
+    {
+      "pathwayId": "R-HSA-73894",
+      "name": "DNA Repair",
+      "topLevelPathwayId": "R-HSA-73894",
+      "topLevelPathwayName": "DNA Repair",
+      "parentPathwayIds": [],
+      "genes": ["BRCA2", "RAD51C", "RAD51"]
+    },
+    {
+      "pathwayId": "R-HSA-8939211",
+      "name": "ESR-mediated signaling",
+      "topLevelPathwayId": "R-HSA-162582",
+      "topLevelPathwayName": "Signal Transduction",
+      "parentPathwayIds": ["R-HSA-162582"],
+      "genes": ["ESR1"]
+    }
+  ]
+}

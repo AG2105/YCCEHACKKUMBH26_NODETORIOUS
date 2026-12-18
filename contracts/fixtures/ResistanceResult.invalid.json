@@ -1,0 +1,20 @@
+{
+  "schemaVersion": "999.0.0",
+  "analysisId": "synthetic-a1",
+  "relationships": [
+    {
+      "cloneId": "synthetic-c1",
+      "drugId": "synthetic:drug1",
+      "status": "UNKNOWN",
+      "score": null,
+      "metricDefinition": "Not estimated",
+      "uncertainty": null,
+      "supportingEvidenceIds": []
+    }
+  ],
+  "modelVersion": "synthetic-model-1",
+  "assumptions": [
+    "SYNTHETIC"
+  ],
+  "warnings": []
+}

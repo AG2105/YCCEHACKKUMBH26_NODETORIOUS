@@ -1,0 +1,9 @@
+{
+  "schemaVersion": "999.0.0",
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "SYNTHETIC failure",
+    "details": []
+  },
+  "requestId": "synthetic-r1"
+}

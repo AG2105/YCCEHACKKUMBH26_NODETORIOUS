@@ -1,0 +1,106 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "SimulationRequest.schema.json",
+  "title": "SimulationRequest",
+  "description": "Hypothetical simulation input; no prescriptions.",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0.0"
+    },
+    "analysisId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "clonalResult": {
+      "$ref": "ClonalResult.schema.json"
+    },
+    "resistanceResult": {
+      "$ref": "ResistanceResult.schema.json"
+    },
+    "researchOnly": {
+      "const": true
+    },
+    "scenarioConfiguration": {
+      "type": "object"
+    },
+    "hypotheticalTherapySchedule": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "drugId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "startTime": {
+            "type": "number",
+            "minimum": 0
+          },
+          "endTime": {
+            "type": "number",
+            "minimum": 0
+          },
+          "exposure": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "exposureUnit": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "drugId",
+          "startTime",
+          "endTime",
+          "exposure",
+          "exposureUnit"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "timePoints": {
+      "type": "array",
+      "items": {
+        "type": "number",
+        "minimum": 0
+      }
+    },
+    "timeUnit": {
+      "type": "string",
+      "enum": [
+        "hours",
+        "days",
+        "weeks",
+        "months"
+      ]
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "analysisId",
+    "clonalResult",
+    "resistanceResult",
+    "researchOnly",
+    "scenarioConfiguration",
+    "hypotheticalTherapySchedule",
+    "timePoints",
+    "timeUnit"
+  ],
+  "additionalProperties": false
+}

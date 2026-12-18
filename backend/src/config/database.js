@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { logger } from './logger.js';
 
 export async function connectDatabase() {
   const uri = process.env.MONGODB_URI;
@@ -17,9 +18,9 @@ export async function connectDatabase() {
       : error.name === 'MongoParseError'
         ? 'MONGODB_URI is invalid. Check the connection string format.'
         : 'MongoDB connection failed after 30 seconds. Check network access, Atlas Network Access (your current IP), cluster availability and MONGODB_URI.';
-    throw new Error(message);
+    throw new Error(message, { cause: error });
   }
-  console.info('MongoDB connected successfully.');
+  logger.info('MongoDB connected successfully.');
 }
 
 export async function disconnectDatabase() {

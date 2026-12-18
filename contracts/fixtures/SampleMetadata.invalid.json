@@ -1,0 +1,15 @@
+{
+  "schemaVersion": "999.0.0",
+  "sampleId": "synthetic-s1",
+  "caseId": "synthetic-case1",
+  "cancerType": null,
+  "tumourPurity": null,
+  "ploidy": null,
+  "genomeBuild": "GRCh38",
+  "sequencingType": null,
+  "sampleType": null,
+  "collectionTimePoint": null,
+  "metadata": {
+    "synthetic": true
+  }
+}

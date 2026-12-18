@@ -1,0 +1,20 @@
+{
+  "schemaVersion": "999.0.0",
+  "sampleId": "synthetic-s1",
+  "chromosome": "7",
+  "startPosition": 1,
+  "endPosition": 1000,
+  "totalCopyNumber": 2,
+  "minorCopyNumber": 1,
+  "majorCopyNumber": 1,
+  "genomeBuild": "GRCh38",
+  "confidence": null,
+  "provenance": {
+    "schemaVersion": "1.0.0",
+    "sources": [],
+    "softwareVersion": "synthetic-dev-1",
+    "notes": [
+      "SYNTHETIC DEVELOPMENT DATA \u2014 no patient information"
+    ]
+  }
+}

@@ -1,0 +1,228 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "NormalizedMutation.schema.json",
+  "title": "NormalizedMutation",
+  "description": "1-based inclusive reference coordinates. VCF anchored, trimmed and left-aligned alleles against declared assembly. endPosition = position + referenceAllele.length - 1; insertion retains its anchor. One record per alternate allele; preserve sourceRecordId and allele-specific counts. No symbolic or breakend alleles in v1. Unknown metadata is null, never invented; assemblies are not implicitly converted.",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0.0"
+    },
+    "mutationId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "sampleId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "chromosome": {
+      "type": "string",
+      "pattern": "^(?:[1-9]|1[0-9]|2[0-2]|X|Y|MT)$"
+    },
+    "position": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "endPosition": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "referenceAllele": {
+      "type": "string",
+      "pattern": "^[ACGTN]+$"
+    },
+    "alternateAllele": {
+      "type": "string",
+      "pattern": "^[ACGTN]+$"
+    },
+    "genomeBuild": {
+      "type": "string",
+      "enum": [
+        "GRCh37",
+        "GRCh38"
+      ]
+    },
+    "variantType": {
+      "type": "string",
+      "enum": [
+        "SBS",
+        "MNV",
+        "INS",
+        "DEL",
+        "COMPLEX"
+      ]
+    },
+    "gene": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "geneId": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "transcriptId": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "consequence": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "proteinChange": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "referenceReadCount": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 0
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "alternateReadCount": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 0
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "totalReadDepth": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 0
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "vaf": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "totalCopyNumber": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "minorCopyNumber": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "qualityScore": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "filters": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "sourceRecordId": {
+      "type": "string",
+      "minLength": 1
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "mutationId",
+    "sampleId",
+    "chromosome",
+    "position",
+    "endPosition",
+    "referenceAllele",
+    "alternateAllele",
+    "genomeBuild",
+    "variantType",
+    "gene",
+    "geneId",
+    "transcriptId",
+    "consequence",
+    "proteinChange",
+    "referenceReadCount",
+    "alternateReadCount",
+    "totalReadDepth",
+    "vaf",
+    "totalCopyNumber",
+    "minorCopyNumber",
+    "qualityScore",
+    "filters",
+    "sourceRecordId"
+  ],
+  "additionalProperties": false
+}
