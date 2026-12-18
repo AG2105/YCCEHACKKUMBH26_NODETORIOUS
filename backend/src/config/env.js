@@ -2,6 +2,10 @@ import { z } from 'zod';
 
 const httpUrl = z.string().url().refine(value => /^https?:\/\//.test(value));
 const schema = z.object({
+  INGESTION_MAX_FILE_BYTES: z.coerce.number().int().positive().default(33554432),
+  INGESTION_MAX_DECOMPRESSED_BYTES: z.coerce.number().int().positive().default(134217728),
+  INGESTION_MAX_RECORDS: z.coerce.number().int().positive().default(100000),
+  INGESTION_MAX_OUTPUT_BYTES: z.coerce.number().int().positive().default(67108864),
   PORT: z.coerce.number().int().min(1).max(65535).default(5000),
   MONGODB_URI: z.string().trim().min(1).regex(/^mongodb(?:\+srv)?:\/\//),
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
