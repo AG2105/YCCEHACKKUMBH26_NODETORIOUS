@@ -1,0 +1,126 @@
+import { useEffect, useState } from 'react';
+import { useOutletContext, useParams } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { LoaderCircle } from 'lucide-react';
+import EvidenceBoard from '../../components/EvidenceBoard';
+import { ErrorNotice, SourceLink } from '../../components/ui';
+import { ModuleStatusNotice, ScientificLimitationNote } from '../../components/common/StateViews';
+import { api } from '../../lib/api';
+import { analysisFailure } from '../../lib/analysisStatus';
+import { queryKeys } from '../../lib/query/keys';
+import { useUserScope } from '../../lib/query/hooks';
+
+export default function AnalysisEvidencePage() {
+  const { analysisId } = useParams();
+  const { analysis } = useOutletContext() || {};
+  const scope = useUserScope();
+  const [saved, setSaved] = useState(null);
+  const [savedError, setSavedError] = useState(null);
+
+  useEffect(() => {
+    document.title = 'Clinical Evidence · Helix';
+  }, []);
+
+  const isRunning = analysis?.status === 'QUEUED' || analysis?.status === 'RUNNING';
+  const slots = analysis?.slots || analysis?.modules || [];
+  const clinicalSlot = slots.find(s => s.moduleId === 'clinicalEvidence');
+  const slotDone = !clinicalSlot || ['COMPLETED', 'FAILED'].includes(clinicalSlot.status);
+
+  const reportQuery = useQuery({
+    queryKey: queryKeys.analysisClinicalEvidence(scope, analysisId),
+    queryFn: ({ signal }) => api(`/analyses/${analysisId}/clinical-evidence`, { signal }),
+    enabled: Boolean(analysisId && analysis && !isRunning && slotDone),
+    retry: false,
+  });
+
+  async function loadSavedEvidence() {
+    setSavedError(null);
+    try {
+      const data = await api(`/analyses/${analysisId}/results/clinicalEvidence`);
+      setSaved(data);
+    } catch (err) {
+      setSavedError(err);
+    }
+  }
+
+  const report = reportQuery.data || null;
+  const isMissingReportError = reportQuery.isError && [404, 409].includes(reportQuery.error?.status);
+  const unexpectedError = savedError || (reportQuery.isError && !isMissingReportError ? reportQuery.error : null);
+
+  let infoNotice = '';
+  if (isMissingReportError && analysis) {
+    if (analysis.status === 'CANCELLED') {
+      infoNotice = 'Evaluation cancelled.';
+    } else if (analysis.status === 'COMPLETED') {
+      infoNotice =
+        'Analysis completed. The detailed clinical report is unavailable for this run; you can load saved evidence below.';
+    } else {
+      infoNotice = analysisFailure(analysis).message;
+    }
+  }
+
+  const failure = analysis ? analysisFailure(analysis) : null;
+  const savedRecords = Array.isArray(saved?.result?.data) ? saved.result.data : null;
+
+  return (
+    <div className="page-stack">
+      <ErrorNotice error={unexpectedError} onDismiss={() => setSavedError(null)} />
+
+      {isRunning && (
+        <div className="info-notice" role="status">
+          <LoaderCircle size={16} className="spin" />
+          <span>
+            {analysis.status === 'QUEUED'
+              ? 'Evaluation queued. Start the analysis worker if this status does not change.'
+              : 'Evaluation is running in the background. Retrieving annotations and source evidence…'}
+          </span>
+        </div>
+      )}
+
+      {!isRunning && analysis?.status === 'FAILED' && failure && (
+        <ModuleStatusNotice status="FAILED" code={failure.code} message={failure.message} />
+      )}
+
+      {infoNotice && !isRunning && analysis?.status !== 'FAILED' && (
+        <div className="info-notice" role="status">
+          <span>{infoNotice}</span>
+        </div>
+      )}
+
+      {!isRunning && analysis?.status === 'COMPLETED' && !report && (
+        <div className="panel compact-panel">
+          <button type="button" className="button button-outline button-small" onClick={loadSavedEvidence}>
+            Load saved evidence
+          </button>
+          {savedRecords && (
+            <p className="saved-summary">
+              {savedRecords.length} context-matched records saved.{' '}
+              {savedRecords[0]?.sourceUrl && <SourceLink href={savedRecords[0].sourceUrl}>First source</SourceLink>}
+            </p>
+          )}
+        </div>
+      )}
+
+      {reportQuery.isLoading && (
+        <div className="inline-loading">
+          <LoaderCircle size={18} className="spin" /> Loading clinical evidence report…
+        </div>
+      )}
+
+      {report?.status === 'unavailable' && (
+        <ModuleStatusNotice
+          status="UNAVAILABLE"
+          code="PROVIDER_UNAVAILABLE"
+          message="Some annotation or evidence providers were unavailable. Missing results are not zero-valued findings."
+        />
+      )}
+
+      <EvidenceBoard key={analysisId} result={report} />
+
+      <ScientificLimitationNote title="Scientific limitations">
+        Evidence associations are retrieved from curated CIViC records and Ensembl annotations. They do not represent
+        patient-response probabilities or clinical treatment recommendations.
+      </ScientificLimitationNote>
+    </div>
+  );
+}

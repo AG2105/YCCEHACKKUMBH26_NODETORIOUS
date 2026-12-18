@@ -1,26 +1,149 @@
-import { useState, useEffect } from 'react';
-import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
-import Landing from './pages/Landing';
-import Auth from './pages/Auth';
-import Workspace from './pages/Workspace';
-import { api, session } from './lib/api';
-import { Brand } from './components/ui';
-function Protected({ user, children }) {
+import { lazy, Suspense } from 'react';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { useAuth } from './features/auth/useAuth';
+import PublicLayout from './layouts/PublicLayout';
+import { PageLoading } from './components/common/StateViews';
+
+const Landing = lazy(() => import('./pages/Landing'));
+const Auth = lazy(() => import('./pages/Auth'));
+const Workspace = lazy(() => import('./pages/Workspace'));
+const WorkspaceLayout = lazy(() => import('./layouts/WorkspaceLayout'));
+const ProfileLayout = lazy(() => import('./layouts/ProfileLayout'));
+const AnalysisLayout = lazy(() => import('./layouts/AnalysisLayout'));
+const DashboardPage = lazy(() => import('./pages/app/DashboardPage'));
+const CasesPage = lazy(() => import('./pages/app/CasesPage'));
+const CaseDetailPage = lazy(() => import('./pages/app/CaseDetailPage'));
+const CaseUploadPage = lazy(() => import('./pages/app/CaseUploadPage'));
+const ProfileAnalysesPage = lazy(() => import('./pages/app/ProfileAnalysesPage'));
+const AnalysisEvidencePage = lazy(() => import('./pages/app/AnalysisEvidencePage'));
+const ModulePlaceholderPage = lazy(() => import('./pages/app/ModulePlaceholderPage'));
+const SettingsPage = lazy(() => import('./pages/app/SettingsPage'));
+const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
+
+function Protected({ children }) {
+  const { user } = useAuth();
   const location = useLocation();
-  return user ? children : <Navigate to="/login" replace state={{ from:location.pathname }}/>;
+  if (!user) {
+    return <Navigate to="/login" replace state={{ from: `${location.pathname}${location.search}` }} />;
+  }
+  return children;
 }
-function Application() {
-  const [user,setUser] = useState(null), [checking,setChecking] = useState(() => Boolean(session.get()));
-  useEffect(()=>{
-    const controller = new AbortController();
-    if (session.get()) api('/auth/me',{signal:controller.signal}).then(data=>setUser(data.user)).catch(error=>{if(error.name!=='AbortError')session.clear();}).finally(()=>{if(!controller.signal.aborted)setChecking(false);});
-    const expire = () => { session.clear(); setUser(null); };
-    window.addEventListener('helix:expired',expire);
-    return ()=>{controller.abort();window.removeEventListener('helix:expired',expire);};
-  },[]);
-  function authenticate({user,token}) { session.set(token);setUser(user); }
-  function logout() { session.clear();setUser(null); }
-  if(checking) return <div className="boot-screen"><Brand/><span className="loading-line"/><p>Opening your workspace…</p></div>;
-  return <Routes><Route path="/" element={<Landing/>}/><Route path="/login" element={<Auth user={user} onAuthenticate={authenticate}/>}/><Route path="/register" element={<Auth key="register" register user={user} onAuthenticate={authenticate}/>}/><Route path="/workspace/*" element={<Protected user={user}><Workspace user={user} onLogout={logout}/></Protected>}/><Route path="*" element={<Navigate to="/" replace/>}/></Routes>;
+
+export default function App() {
+  return (
+    <Suspense fallback={<PageLoading message="Loading workspace view…" />}>
+      <Routes>
+        <Route element={<PublicLayout />}>
+          <Route path="/" element={<Landing />} />
+          <Route path="/login" element={<Auth />} />
+          <Route path="/register" element={<Auth key="register" register />} />
+        </Route>
+
+        <Route
+          path="/workspace/*"
+          element={
+            <Protected>
+              <Workspace />
+            </Protected>
+          }
+        />
+
+        <Route
+          path="/app"
+          element={
+            <Protected>
+              <WorkspaceLayout />
+            </Protected>
+          }
+        >
+          <Route index element={<DashboardPage />} />
+          <Route path="cases" element={<CasesPage />} />
+          <Route path="cases/new" element={<CasesPage openCreate />} />
+          <Route path="cases/:caseId" element={<CaseDetailPage />} />
+          <Route path="cases/:caseId/upload" element={<CaseUploadPage />} />
+
+          <Route path="profiles/:profileId" element={<ProfileLayout />}>
+            <Route index element={<Navigate to="analyses" replace />} />
+            <Route
+              path="mutations"
+              element={
+                <ModulePlaceholderPage
+                  scope="profile"
+                  title="Mutation Explorer"
+                  phase="FE-03"
+                  backendAvailable
+                  description="Searchable, filterable, paginated mutation table backed by GET /api/v1/profiles/:profileId/mutations is scheduled for FE-03."
+                />
+              }
+            />
+            <Route
+              path="quality"
+              element={
+                <ModulePlaceholderPage
+                  scope="profile"
+                  title="Data Quality & Readiness"
+                  phase="FE-03"
+                  backendAvailable
+                  description="Validation diagnostics, readiness indicators, and copy-number segment inspection are scheduled for FE-03."
+                />
+              }
+            />
+            <Route
+              path="genome"
+              element={
+                <ModulePlaceholderPage
+                  scope="profile"
+                  title="Genome Browser"
+                  phase="FE-07"
+                  backendAvailable
+                  description="Lazy-loaded IGV.js genomic track viewer backed by GET /api/v1/profiles/:profileId/genome-browser is scheduled for FE-07."
+                />
+              }
+            />
+            <Route
+              path="proteins"
+              element={
+                <ModulePlaceholderPage
+                  scope="profile"
+                  title="Protein Explorer"
+                  phase="FE-07"
+                  backendAvailable
+                  description="Lazy-loaded Mol* 3D structure viewer backed by GET /api/v1/profiles/:profileId/proteins is scheduled for FE-07."
+                />
+              }
+            />
+            <Route path="analyses" element={<ProfileAnalysesPage mode="analyses" />} />
+            <Route path="analyze" element={<ProfileAnalysesPage mode="analyze" />} />
+          </Route>
+
+          <Route path="analyses/:analysisId" element={<AnalysisLayout />}>
+            <Route index element={<Navigate to="evidence" replace />} />
+            <Route path="evidence" element={<AnalysisEvidencePage />} />
+            <Route path="signatures" element={<ModulePlaceholderPage scope="analysis" routeKey="signatures" />} />
+            <Route path="pathways" element={<ModulePlaceholderPage scope="analysis" routeKey="pathways" />} />
+            <Route path="evolution" element={<ModulePlaceholderPage scope="analysis" routeKey="evolution" />} />
+            <Route path="resistance" element={<ModulePlaceholderPage scope="analysis" routeKey="resistance" />} />
+            <Route path="simulator" element={<ModulePlaceholderPage scope="analysis" routeKey="simulator" />} />
+            <Route
+              path="knowledge-graph"
+              element={<ModulePlaceholderPage scope="analysis" routeKey="knowledge-graph" />}
+            />
+            <Route path="report" element={<ModulePlaceholderPage scope="analysis" routeKey="report" />} />
+            <Route path="predictions" element={<ModulePlaceholderPage scope="analysis" routeKey="predictions" />} />
+            <Route path="cohorts" element={<ModulePlaceholderPage scope="analysis" routeKey="cohorts" />} />
+            <Route
+              path="counterfactuals"
+              element={<ModulePlaceholderPage scope="analysis" routeKey="counterfactuals" />}
+            />
+            <Route path="trials" element={<ModulePlaceholderPage scope="analysis" routeKey="trials" />} />
+            <Route path="literature" element={<ModulePlaceholderPage scope="analysis" routeKey="literature" />} />
+          </Route>
+
+          <Route path="settings" element={<SettingsPage />} />
+        </Route>
+
+        <Route path="*" element={<NotFoundPage />} />
+      </Routes>
+    </Suspense>
+  );
 }
-export default function App() { return <BrowserRouter><Application/></BrowserRouter>; }
