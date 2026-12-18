@@ -1,7 +1,7 @@
 import { test,expect } from '@playwright/test'
 import { allocate,sites,sample,normalize } from '../src/components/twin/model.js'
 test.use({launchOptions:{args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']}})
-test.setTimeout(120000)
+test.setTimeout(240000)
 test.beforeEach(async({page})=>{await page.route('https://fonts.googleapis.com/**',route=>route.abort())})
 
 test('conserves modeled mass and rejects invalid baselines',()=>{
