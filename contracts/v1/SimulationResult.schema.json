@@ -1,0 +1,261 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "SimulationResult.schema.json",
+  "title": "SimulationResult",
+  "description": "Hypothetical research simulation, never treatment prescriptions. All trajectory and burden arrays align with strictly increasing timePoints and share populationUnit.",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0.0"
+    },
+    "simulationId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "analysisId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "researchOnly": {
+      "const": true
+    },
+    "scenarioConfiguration": {
+      "type": "object"
+    },
+    "hypotheticalTherapySchedule": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "drugId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "startTime": {
+            "type": "number",
+            "minimum": 0
+          },
+          "endTime": {
+            "type": "number",
+            "minimum": 0
+          },
+          "exposure": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "exposureUnit": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "drugId",
+          "startTime",
+          "endTime",
+          "exposure",
+          "exposureUnit"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "timePoints": {
+      "type": "array",
+      "items": {
+        "type": "number",
+        "minimum": 0
+      }
+    },
+    "timeUnit": {
+      "type": "string",
+      "enum": [
+        "hours",
+        "days",
+        "weeks",
+        "months"
+      ]
+    },
+    "populationTrajectories": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "cloneId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "values": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "minimum": 0
+            }
+          }
+        },
+        "required": [
+          "cloneId",
+          "values"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "populationUnit": {
+      "type": "string",
+      "minLength": 1
+    },
+    "totalTumourBurden": {
+      "type": "array",
+      "items": {
+        "type": "number",
+        "minimum": 0
+      }
+    },
+    "modelParameters": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "value": {
+            "type": "number"
+          },
+          "unit": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "name",
+          "value",
+          "unit"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "uncertainty": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "method": {
+              "type": "string",
+              "minLength": 1
+            },
+            "lower": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "upper": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "confidenceLevel": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "notes": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          },
+          "required": [
+            "method",
+            "lower",
+            "upper",
+            "confidenceLevel",
+            "notes"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "assumptions": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "minLength": 1
+          },
+          "message": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "simulationId",
+    "analysisId",
+    "researchOnly",
+    "scenarioConfiguration",
+    "hypotheticalTherapySchedule",
+    "timePoints",
+    "timeUnit",
+    "populationTrajectories",
+    "populationUnit",
+    "totalTumourBurden",
+    "modelParameters",
+    "uncertainty",
+    "assumptions",
+    "warnings"
+  ],
+  "additionalProperties": false
+}

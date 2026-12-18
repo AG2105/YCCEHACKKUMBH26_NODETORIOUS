@@ -1,0 +1,137 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ClinicalEvidence.schema.json",
+  "title": "ClinicalEvidence",
+  "description": "Preserve source-specific evidence type, direction and original level verbatim. No universal evidence score or fabricated mappings.",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0.0"
+    },
+    "evidenceId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "sourceDatabase": {
+      "type": "string",
+      "minLength": 1
+    },
+    "sourceRecordId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "sourceUrl": {
+      "type": "string",
+      "format": "uri"
+    },
+    "molecularProfile": {
+      "type": "object",
+      "properties": {
+        "mutationIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "description": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "mutationIds",
+        "description"
+      ],
+      "additionalProperties": false
+    },
+    "cancerType": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "therapyIds": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "evidenceType": {
+      "type": "string",
+      "minLength": 1
+    },
+    "evidenceDirection": {
+      "type": "string",
+      "minLength": 1
+    },
+    "originalEvidenceLevel": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "publicationIds": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "summary": {
+      "type": "string",
+      "minLength": 1
+    },
+    "retrievedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "datasetVersion": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "evidenceId",
+    "sourceDatabase",
+    "sourceRecordId",
+    "sourceUrl",
+    "molecularProfile",
+    "cancerType",
+    "therapyIds",
+    "evidenceType",
+    "evidenceDirection",
+    "originalEvidenceLevel",
+    "publicationIds",
+    "summary",
+    "retrievedAt",
+    "datasetVersion"
+  ],
+  "additionalProperties": false
+}

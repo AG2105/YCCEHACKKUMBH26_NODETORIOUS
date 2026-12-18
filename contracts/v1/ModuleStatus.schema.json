@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ModuleStatus.schema.json",
+  "title": "ModuleStatus",
+  "description": "Canonical v1 enumeration.",
+  "type": "string",
+  "enum": [
+    "PENDING",
+    "RUNNING",
+    "COMPLETED",
+    "FAILED",
+    "SKIPPED",
+    "CANCELLED"
+  ]
+}

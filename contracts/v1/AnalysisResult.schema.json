@@ -1,0 +1,266 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "AnalysisResult.schema.json",
+  "title": "AnalysisResult",
+  "description": "Aggregate of typed ModuleResult envelopes; unavailable modules null or explicit non-completed envelopes. Clinical evidence separate from predictions. COMPLETED requires all declared modules completed; PARTIALLY_COMPLETED requires both completed and failed/skipped/cancelled modules. No MongoDB persistence assumptions.",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0.0"
+    },
+    "analysisId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "profileId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "status": {
+      "$ref": "AnalysisStatus.schema.json"
+    },
+    "mutationOverview": {
+      "type": "object",
+      "properties": {
+        "mutationCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sampleCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "genomeBuilds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "GRCh37",
+              "GRCh38"
+            ]
+          }
+        }
+      },
+      "required": [
+        "mutationCount",
+        "sampleCount",
+        "genomeBuilds"
+      ],
+      "additionalProperties": false
+    },
+    "dataQuality": {
+      "type": "object",
+      "properties": {
+        "recordCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "acceptedCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "rejectedCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "required": [
+        "recordCount",
+        "acceptedCount",
+        "rejectedCount",
+        "notes"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "anyOf": [
+        {
+          "$ref": "ModuleResult.schema.json"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "signatures": {
+      "anyOf": [
+        {
+          "$ref": "ModuleResult.schema.json"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "pathways": {
+      "anyOf": [
+        {
+          "$ref": "ModuleResult.schema.json"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "prediction": {
+      "anyOf": [
+        {
+          "$ref": "ModuleResult.schema.json"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "explainability": {
+      "anyOf": [
+        {
+          "$ref": "ModuleResult.schema.json"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "clonalEvolution": {
+      "anyOf": [
+        {
+          "$ref": "ModuleResult.schema.json"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "resistanceForecast": {
+      "anyOf": [
+        {
+          "$ref": "ModuleResult.schema.json"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "clinicalEvidence": {
+      "anyOf": [
+        {
+          "$ref": "ModuleResult.schema.json"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "knowledgeGraph": {
+      "anyOf": [
+        {
+          "$ref": "ModuleResult.schema.json"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "cohortComparison": {
+      "anyOf": [
+        {
+          "$ref": "ModuleResult.schema.json"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "minLength": 1
+          },
+          "message": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "provenance": {
+      "$ref": "Provenance.schema.json"
+    },
+    "timestamps": {
+      "type": "object",
+      "properties": {
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "startedAt": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "completedAt": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "createdAt",
+        "startedAt",
+        "completedAt"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "analysisId",
+    "profileId",
+    "status",
+    "mutationOverview",
+    "dataQuality",
+    "annotations",
+    "signatures",
+    "pathways",
+    "prediction",
+    "explainability",
+    "clonalEvolution",
+    "resistanceForecast",
+    "clinicalEvidence",
+    "knowledgeGraph",
+    "cohortComparison",
+    "warnings",
+    "provenance",
+    "timestamps"
+  ],
+  "additionalProperties": false
+}

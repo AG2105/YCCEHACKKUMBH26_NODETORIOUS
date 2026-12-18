@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ErrorCode.schema.json",
+  "title": "ErrorCode",
+  "description": "Canonical v1 enumeration.",
+  "type": "string",
+  "enum": [
+    "VALIDATION_ERROR",
+    "NOT_FOUND",
+    "INTERNAL_ERROR",
+    "DATABASE_UNAVAILABLE",
+    "SERVICE_UNAVAILABLE",
+    "TIMEOUT",
+    "UNSUPPORTED_INPUT",
+    "MODULE_FAILED",
+    "CANCELLED"
+  ]
+}

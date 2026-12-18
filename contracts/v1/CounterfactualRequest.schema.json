@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "CounterfactualRequest.schema.json",
+  "title": "CounterfactualRequest",
+  "description": "Research counterfactual request; no treatment recommendation.",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0.0"
+    },
+    "analysisId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "profile": {
+      "$ref": "MutationProfile.schema.json"
+    },
+    "targetClass": {
+      "type": "string",
+      "minLength": 1
+    },
+    "immutableFeatureIds": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "analysisId",
+    "profile",
+    "targetClass",
+    "immutableFeatureIds"
+  ],
+  "additionalProperties": false
+}

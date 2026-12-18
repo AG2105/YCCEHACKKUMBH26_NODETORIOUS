@@ -1,0 +1,398 @@
+[
+  {
+    "file": "Provenance.valid.json",
+    "schema": "Provenance",
+    "valid": true,
+    "synthetic": true
+  },
+  {
+    "file": "Provenance.invalid.json",
+    "schema": "Provenance",
+    "valid": false,
+    "synthetic": true
+  },
+  {
+    "file": "NormalizedMutation.valid.json",
+    "schema": "NormalizedMutation",
+    "valid": true,
+    "synthetic": true
+  },
+  {
+    "file": "NormalizedMutation.invalid.json",
+    "schema": "NormalizedMutation",
+    "valid": false,
+    "synthetic": true
+  },
+  {
+    "file": "SampleMetadata.valid.json",
+    "schema": "SampleMetadata",
+    "valid": true,
+    "synthetic": true
+  },
+  {
+    "file": "SampleMetadata.invalid.json",
+    "schema": "SampleMetadata",
+    "valid": false,
+    "synthetic": true
+  },
+  {
+    "file": "CopyNumberSegment.valid.json",
+    "schema": "CopyNumberSegment",
+    "valid": true,
+    "synthetic": true
+  },
+  {
+    "file": "CopyNumberSegment.invalid.json",
+    "schema": "CopyNumberSegment",
+    "valid": false,
+    "synthetic": true
+  },
+  {
+    "file": "MutationProfile.valid.json",
+    "schema": "MutationProfile",
+    "valid": true,
+    "synthetic": true
+  },
+  {
+    "file": "MutationProfile.invalid.json",
+    "schema": "MutationProfile",
+    "valid": false,
+    "synthetic": true
+  },
+  {
+    "file": "AnnotationResult.valid.json",
+    "schema": "AnnotationResult",
+    "valid": true,
+    "synthetic": true
+  },
+  {
+    "file": "AnnotationResult.invalid.json",
+    "schema": "AnnotationResult",
+    "valid": false,
+    "synthetic": true
+  },
+  {
+    "file": "SignatureResult.valid.json",
+    "schema": "SignatureResult",
+    "valid": true,
+    "synthetic": true
+  },
+  {
+    "file": "SignatureResult.invalid.json",
+    "schema": "SignatureResult",
+    "valid": false,
+    "synthetic": true
+  },
+  {
+    "file": "PathwayResult.valid.json",
+    "schema": "PathwayResult",
+    "valid": true,
+    "synthetic": true
+  },
+  {
+    "file": "PathwayResult.invalid.json",
+    "schema": "PathwayResult",
+    "valid": false,
+    "synthetic": true
+  },
+  {
+    "file": "PredictionResult.valid.json",
+    "schema": "PredictionResult",
+    "valid": true,
+    "synthetic": true
+  },
+  {
+    "file": "PredictionResult.invalid.json",
+    "schema": "PredictionResult",
+    "valid": false,
+    "synthetic": true
+  },
+  {
+    "file": "ClonalResult.valid.json",
+    "schema": "ClonalResult",
+    "valid": true,
+    "synthetic": true
+  },
+  {
+    "file": "ClonalResult.invalid.json",
+    "schema": "ClonalResult",
+    "valid": false,
+    "synthetic": true
+  },
+  {
+    "file": "ResistanceResult.valid.json",
+    "schema": "ResistanceResult",
+    "valid": true,
+    "synthetic": true
+  },
+  {
+    "file": "ResistanceResult.invalid.json",
+    "schema": "ResistanceResult",
+    "valid": false,
+    "synthetic": true
+  },
+  {
+    "file": "SimulationResult.valid.json",
+    "schema": "SimulationResult",
+    "valid": true,
+    "synthetic": true
+  },
+  {
+    "file": "SimulationResult.invalid.json",
+    "schema": "SimulationResult",
+    "valid": false,
+    "synthetic": true
+  },
+  {
+    "file": "ClinicalEvidence.valid.json",
+    "schema": "ClinicalEvidence",
+    "valid": true,
+    "synthetic": true
+  },
+  {
+    "file": "ClinicalEvidence.invalid.json",
+    "schema": "ClinicalEvidence",
+    "valid": false,
+    "synthetic": true
+  },
+  {
+    "file": "KnowledgeGraph.valid.json",
+    "schema": "KnowledgeGraph",
+    "valid": true,
+    "synthetic": true
+  },
+  {
+    "file": "KnowledgeGraph.invalid.json",
+    "schema": "KnowledgeGraph",
+    "valid": false,
+    "synthetic": true
+  },
+  {
+    "file": "ModuleResult.valid.json",
+    "schema": "ModuleResult",
+    "valid": true,
+    "synthetic": true
+  },
+  {
+    "file": "ModuleResult.invalid.json",
+    "schema": "ModuleResult",
+    "valid": false,
+    "synthetic": true
+  },
+  {
+    "file": "AnalysisResult.valid.json",
+    "schema": "AnalysisResult",
+    "valid": true,
+    "synthetic": true
+  },
+  {
+    "file": "AnalysisResult.invalid.json",
+    "schema": "AnalysisResult",
+    "valid": false,
+    "synthetic": true
+  },
+  {
+    "file": "AnalysisStatus.valid.json",
+    "schema": "AnalysisStatus",
+    "valid": true,
+    "synthetic": true
+  },
+  {
+    "file": "AnalysisStatus.invalid.json",
+    "schema": "AnalysisStatus",
+    "valid": false,
+    "synthetic": true
+  },
+  {
+    "file": "ModuleStatus.valid.json",
+    "schema": "ModuleStatus",
+    "valid": true,
+    "synthetic": true
+  },
+  {
+    "file": "ModuleStatus.invalid.json",
+    "schema": "ModuleStatus",
+    "valid": false,
+    "synthetic": true
+  },
+  {
+    "file": "ErrorCode.valid.json",
+    "schema": "ErrorCode",
+    "valid": true,
+    "synthetic": true
+  },
+  {
+    "file": "ErrorCode.invalid.json",
+    "schema": "ErrorCode",
+    "valid": false,
+    "synthetic": true
+  },
+  {
+    "file": "ProfileAnalysisRequest.valid.json",
+    "schema": "ProfileAnalysisRequest",
+    "valid": true,
+    "synthetic": true
+  },
+  {
+    "file": "ProfileAnalysisRequest.invalid.json",
+    "schema": "ProfileAnalysisRequest",
+    "valid": false,
+    "synthetic": true
+  },
+  {
+    "file": "ExplainRequest.valid.json",
+    "schema": "ExplainRequest",
+    "valid": true,
+    "synthetic": true
+  },
+  {
+    "file": "ExplainRequest.invalid.json",
+    "schema": "ExplainRequest",
+    "valid": false,
+    "synthetic": true
+  },
+  {
+    "file": "CounterfactualRequest.valid.json",
+    "schema": "CounterfactualRequest",
+    "valid": true,
+    "synthetic": true
+  },
+  {
+    "file": "CounterfactualRequest.invalid.json",
+    "schema": "CounterfactualRequest",
+    "valid": false,
+    "synthetic": true
+  },
+  {
+    "file": "CounterfactualResult.valid.json",
+    "schema": "CounterfactualResult",
+    "valid": true,
+    "synthetic": true
+  },
+  {
+    "file": "CounterfactualResult.invalid.json",
+    "schema": "CounterfactualResult",
+    "valid": false,
+    "synthetic": true
+  },
+  {
+    "file": "ClonalRequest.valid.json",
+    "schema": "ClonalRequest",
+    "valid": true,
+    "synthetic": true
+  },
+  {
+    "file": "ClonalRequest.invalid.json",
+    "schema": "ClonalRequest",
+    "valid": false,
+    "synthetic": true
+  },
+  {
+    "file": "ResistanceRequest.valid.json",
+    "schema": "ResistanceRequest",
+    "valid": true,
+    "synthetic": true
+  },
+  {
+    "file": "ResistanceRequest.invalid.json",
+    "schema": "ResistanceRequest",
+    "valid": false,
+    "synthetic": true
+  },
+  {
+    "file": "SimulationRequest.valid.json",
+    "schema": "SimulationRequest",
+    "valid": true,
+    "synthetic": true
+  },
+  {
+    "file": "SimulationRequest.invalid.json",
+    "schema": "SimulationRequest",
+    "valid": false,
+    "synthetic": true
+  },
+  {
+    "file": "ServiceHealth.valid.json",
+    "schema": "ServiceHealth",
+    "valid": true,
+    "synthetic": true
+  },
+  {
+    "file": "ServiceHealth.invalid.json",
+    "schema": "ServiceHealth",
+    "valid": false,
+    "synthetic": true
+  },
+  {
+    "file": "ServiceError.valid.json",
+    "schema": "ServiceError",
+    "valid": true,
+    "synthetic": true
+  },
+  {
+    "file": "ServiceError.invalid.json",
+    "schema": "ServiceError",
+    "valid": false,
+    "synthetic": true
+  },
+  {
+    "file": "insertion.valid.json",
+    "schema": "NormalizedMutation",
+    "valid": true,
+    "synthetic": true
+  },
+  {
+    "file": "deletion.valid.json",
+    "schema": "NormalizedMutation",
+    "valid": true,
+    "synthetic": true
+  },
+  {
+    "file": "unknown-metadata.valid.json",
+    "schema": "NormalizedMutation",
+    "valid": true,
+    "synthetic": true
+  },
+  {
+    "file": "vaf.invalid.json",
+    "schema": "NormalizedMutation",
+    "valid": false,
+    "synthetic": true
+  },
+  {
+    "file": "build.invalid.json",
+    "schema": "NormalizedMutation",
+    "valid": false,
+    "synthetic": true
+  },
+  {
+    "file": "missing.invalid.json",
+    "schema": "NormalizedMutation",
+    "valid": false,
+    "synthetic": true
+  },
+  {
+    "file": "interval.invalid.json",
+    "schema": "NormalizedMutation",
+    "valid": false,
+    "synthetic": true
+  },
+  {
+    "file": "graph-reference.invalid.json",
+    "schema": "KnowledgeGraph",
+    "valid": false,
+    "synthetic": true
+  },
+  {
+    "file": "partial-analysis.valid.json",
+    "schema": "AnalysisResult",
+    "valid": true,
+    "synthetic": true
+  },
+  {
+    "file": "false-completion.invalid.json",
+    "schema": "AnalysisResult",
+    "valid": false,
+    "synthetic": true
+  }
+]

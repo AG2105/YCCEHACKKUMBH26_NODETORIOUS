@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "AnalysisStatus.schema.json",
+  "title": "AnalysisStatus",
+  "description": "Canonical v1 enumeration.",
+  "type": "string",
+  "enum": [
+    "QUEUED",
+    "RUNNING",
+    "COMPLETED",
+    "PARTIALLY_COMPLETED",
+    "FAILED",
+    "CANCELLED"
+  ]
+}

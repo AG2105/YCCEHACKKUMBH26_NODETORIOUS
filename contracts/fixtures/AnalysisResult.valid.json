@@ -1,0 +1,620 @@
+{
+  "schemaVersion": "1.0.0",
+  "analysisId": "synthetic-a1",
+  "profileId": "synthetic-profile1",
+  "status": "COMPLETED",
+  "mutationOverview": {
+    "mutationCount": 1,
+    "sampleCount": 1,
+    "genomeBuilds": [
+      "GRCh38"
+    ]
+  },
+  "dataQuality": {
+    "recordCount": 1,
+    "acceptedCount": 1,
+    "rejectedCount": 0,
+    "notes": [
+      "SYNTHETIC"
+    ]
+  },
+  "annotations": {
+    "schemaVersion": "1.0.0",
+    "analysisId": "synthetic-a1",
+    "module": "annotations",
+    "moduleVersion": "synthetic-1",
+    "status": "COMPLETED",
+    "data": [
+      {
+        "schemaVersion": "1.0.0",
+        "mutationId": "synthetic-m1",
+        "geneIdentifiers": [],
+        "transcriptAnnotations": [],
+        "variantConsequences": [],
+        "proteinAnnotations": [],
+        "functionalAnnotations": [],
+        "sourceReferences": [],
+        "annotationWarnings": []
+      }
+    ],
+    "warnings": [],
+    "errors": [],
+    "startedAt": "2026-01-01T00:00:00Z",
+    "completedAt": "2026-01-01T00:00:00Z",
+    "durationMs": 0,
+    "provenance": {
+      "schemaVersion": "1.0.0",
+      "sources": [],
+      "softwareVersion": "synthetic-dev-1",
+      "notes": [
+        "SYNTHETIC DEVELOPMENT DATA \u2014 no patient information"
+      ]
+    }
+  },
+  "signatures": {
+    "schemaVersion": "1.0.0",
+    "analysisId": "synthetic-a1",
+    "module": "signatures",
+    "moduleVersion": "synthetic-1",
+    "status": "COMPLETED",
+    "data": {
+      "schemaVersion": "1.0.0",
+      "analysisId": "synthetic-a1",
+      "sbs96Spectrum": {
+        "A[C>A]A": 0,
+        "A[C>A]C": 0,
+        "A[C>A]G": 0,
+        "A[C>A]T": 0,
+        "C[C>A]A": 0,
+        "C[C>A]C": 0,
+        "C[C>A]G": 0,
+        "C[C>A]T": 0,
+        "G[C>A]A": 0,
+        "G[C>A]C": 0,
+        "G[C>A]G": 0,
+        "G[C>A]T": 0,
+        "T[C>A]A": 0,
+        "T[C>A]C": 0,
+        "T[C>A]G": 0,
+        "T[C>A]T": 0,
+        "A[C>G]A": 0,
+        "A[C>G]C": 0,
+        "A[C>G]G": 0,
+        "A[C>G]T": 0,
+        "C[C>G]A": 0,
+        "C[C>G]C": 0,
+        "C[C>G]G": 0,
+        "C[C>G]T": 0,
+        "G[C>G]A": 0,
+        "G[C>G]C": 0,
+        "G[C>G]G": 0,
+        "G[C>G]T": 0,
+        "T[C>G]A": 0,
+        "T[C>G]C": 0,
+        "T[C>G]G": 0,
+        "T[C>G]T": 0,
+        "A[C>T]A": 0,
+        "A[C>T]C": 0,
+        "A[C>T]G": 0,
+        "A[C>T]T": 0,
+        "C[C>T]A": 0,
+        "C[C>T]C": 0,
+        "C[C>T]G": 0,
+        "C[C>T]T": 0,
+        "G[C>T]A": 0,
+        "G[C>T]C": 0,
+        "G[C>T]G": 0,
+        "G[C>T]T": 0,
+        "T[C>T]A": 0,
+        "T[C>T]C": 0,
+        "T[C>T]G": 0,
+        "T[C>T]T": 0,
+        "A[T>A]A": 0,
+        "A[T>A]C": 0,
+        "A[T>A]G": 0,
+        "A[T>A]T": 0,
+        "C[T>A]A": 0,
+        "C[T>A]C": 0,
+        "C[T>A]G": 0,
+        "C[T>A]T": 0,
+        "G[T>A]A": 0,
+        "G[T>A]C": 0,
+        "G[T>A]G": 0,
+        "G[T>A]T": 0,
+        "T[T>A]A": 0,
+        "T[T>A]C": 0,
+        "T[T>A]G": 0,
+        "T[T>A]T": 0,
+        "A[T>C]A": 0,
+        "A[T>C]C": 0,
+        "A[T>C]G": 0,
+        "A[T>C]T": 0,
+        "C[T>C]A": 0,
+        "C[T>C]C": 0,
+        "C[T>C]G": 0,
+        "C[T>C]T": 0,
+        "G[T>C]A": 0,
+        "G[T>C]C": 0,
+        "G[T>C]G": 0,
+        "G[T>C]T": 0,
+        "T[T>C]A": 0,
+        "T[T>C]C": 0,
+        "T[T>C]G": 0,
+        "T[T>C]T": 0,
+        "A[T>G]A": 0,
+        "A[T>G]C": 0,
+        "A[T>G]G": 0,
+        "A[T>G]T": 0,
+        "C[T>G]A": 0,
+        "C[T>G]C": 0,
+        "C[T>G]G": 0,
+        "C[T>G]T": 0,
+        "G[T>G]A": 0,
+        "G[T>G]C": 0,
+        "G[T>G]G": 0,
+        "G[T>G]T": 0,
+        "T[T>G]A": 0,
+        "T[T>G]C": 0,
+        "T[T>G]G": 0,
+        "T[T>G]T": 0
+      },
+      "indelSpectrum": [],
+      "detectedSignatureIds": [],
+      "signatureWeights": [],
+      "reconstructedSpectrum": {
+        "A[C>A]A": 0,
+        "A[C>A]C": 0,
+        "A[C>A]G": 0,
+        "A[C>A]T": 0,
+        "C[C>A]A": 0,
+        "C[C>A]C": 0,
+        "C[C>A]G": 0,
+        "C[C>A]T": 0,
+        "G[C>A]A": 0,
+        "G[C>A]C": 0,
+        "G[C>A]G": 0,
+        "G[C>A]T": 0,
+        "T[C>A]A": 0,
+        "T[C>A]C": 0,
+        "T[C>A]G": 0,
+        "T[C>A]T": 0,
+        "A[C>G]A": 0,
+        "A[C>G]C": 0,
+        "A[C>G]G": 0,
+        "A[C>G]T": 0,
+        "C[C>G]A": 0,
+        "C[C>G]C": 0,
+        "C[C>G]G": 0,
+        "C[C>G]T": 0,
+        "G[C>G]A": 0,
+        "G[C>G]C": 0,
+        "G[C>G]G": 0,
+        "G[C>G]T": 0,
+        "T[C>G]A": 0,
+        "T[C>G]C": 0,
+        "T[C>G]G": 0,
+        "T[C>G]T": 0,
+        "A[C>T]A": 0,
+        "A[C>T]C": 0,
+        "A[C>T]G": 0,
+        "A[C>T]T": 0,
+        "C[C>T]A": 0,
+        "C[C>T]C": 0,
+        "C[C>T]G": 0,
+        "C[C>T]T": 0,
+        "G[C>T]A": 0,
+        "G[C>T]C": 0,
+        "G[C>T]G": 0,
+        "G[C>T]T": 0,
+        "T[C>T]A": 0,
+        "T[C>T]C": 0,
+        "T[C>T]G": 0,
+        "T[C>T]T": 0,
+        "A[T>A]A": 0,
+        "A[T>A]C": 0,
+        "A[T>A]G": 0,
+        "A[T>A]T": 0,
+        "C[T>A]A": 0,
+        "C[T>A]C": 0,
+        "C[T>A]G": 0,
+        "C[T>A]T": 0,
+        "G[T>A]A": 0,
+        "G[T>A]C": 0,
+        "G[T>A]G": 0,
+        "G[T>A]T": 0,
+        "T[T>A]A": 0,
+        "T[T>A]C": 0,
+        "T[T>A]G": 0,
+        "T[T>A]T": 0,
+        "A[T>C]A": 0,
+        "A[T>C]C": 0,
+        "A[T>C]G": 0,
+        "A[T>C]T": 0,
+        "C[T>C]A": 0,
+        "C[T>C]C": 0,
+        "C[T>C]G": 0,
+        "C[T>C]T": 0,
+        "G[T>C]A": 0,
+        "G[T>C]C": 0,
+        "G[T>C]G": 0,
+        "G[T>C]T": 0,
+        "T[T>C]A": 0,
+        "T[T>C]C": 0,
+        "T[T>C]G": 0,
+        "T[T>C]T": 0,
+        "A[T>G]A": 0,
+        "A[T>G]C": 0,
+        "A[T>G]G": 0,
+        "A[T>G]T": 0,
+        "C[T>G]A": 0,
+        "C[T>G]C": 0,
+        "C[T>G]G": 0,
+        "C[T>G]T": 0,
+        "G[T>G]A": 0,
+        "G[T>G]C": 0,
+        "G[T>G]G": 0,
+        "G[T>G]T": 0,
+        "T[T>G]A": 0,
+        "T[T>G]C": 0,
+        "T[T>G]G": 0,
+        "T[T>G]T": 0
+      },
+      "reconstructionError": {
+        "metric": "synthetic-l2",
+        "value": 0
+      },
+      "uncertainty": null,
+      "referenceSignatureVersion": "synthetic-catalog-1",
+      "modelVersion": "synthetic-model-1",
+      "warnings": []
+    },
+    "warnings": [],
+    "errors": [],
+    "startedAt": "2026-01-01T00:00:00Z",
+    "completedAt": "2026-01-01T00:00:00Z",
+    "durationMs": 0,
+    "provenance": {
+      "schemaVersion": "1.0.0",
+      "sources": [],
+      "softwareVersion": "synthetic-dev-1",
+      "notes": [
+        "SYNTHETIC DEVELOPMENT DATA \u2014 no patient information"
+      ]
+    }
+  },
+  "pathways": {
+    "schemaVersion": "1.0.0",
+    "analysisId": "synthetic-a1",
+    "module": "pathways",
+    "moduleVersion": "synthetic-1",
+    "status": "COMPLETED",
+    "data": {
+      "schemaVersion": "1.0.0",
+      "analysisId": "synthetic-a1",
+      "pathways": [],
+      "graphVersion": "synthetic-graph-1",
+      "sourceReferences": [],
+      "warnings": []
+    },
+    "warnings": [],
+    "errors": [],
+    "startedAt": "2026-01-01T00:00:00Z",
+    "completedAt": "2026-01-01T00:00:00Z",
+    "durationMs": 0,
+    "provenance": {
+      "schemaVersion": "1.0.0",
+      "sources": [],
+      "softwareVersion": "synthetic-dev-1",
+      "notes": [
+        "SYNTHETIC DEVELOPMENT DATA \u2014 no patient information"
+      ]
+    }
+  },
+  "prediction": {
+    "schemaVersion": "1.0.0",
+    "analysisId": "synthetic-a1",
+    "module": "prediction",
+    "moduleVersion": "synthetic-1",
+    "status": "COMPLETED",
+    "data": {
+      "schemaVersion": "1.0.0",
+      "analysisId": "synthetic-a1",
+      "predictionTask": "synthetic-classification",
+      "predictedClass": "synthetic-class",
+      "continuousResponse": null,
+      "classProbabilities": [
+        {
+          "classId": "synthetic-class",
+          "probability": 1
+        }
+      ],
+      "featureContributions": [],
+      "modelId": "synthetic-model",
+      "modelVersion": "1",
+      "uncertainty": null,
+      "featureSchemaVersion": "1.0.0",
+      "warnings": []
+    },
+    "warnings": [],
+    "errors": [],
+    "startedAt": "2026-01-01T00:00:00Z",
+    "completedAt": "2026-01-01T00:00:00Z",
+    "durationMs": 0,
+    "provenance": {
+      "schemaVersion": "1.0.0",
+      "sources": [],
+      "softwareVersion": "synthetic-dev-1",
+      "notes": [
+        "SYNTHETIC DEVELOPMENT DATA \u2014 no patient information"
+      ]
+    }
+  },
+  "explainability": {
+    "schemaVersion": "1.0.0",
+    "analysisId": "synthetic-a1",
+    "module": "explainability",
+    "moduleVersion": "synthetic-1",
+    "status": "COMPLETED",
+    "data": {
+      "method": "synthetic",
+      "featureContributions": [],
+      "warnings": []
+    },
+    "warnings": [],
+    "errors": [],
+    "startedAt": "2026-01-01T00:00:00Z",
+    "completedAt": "2026-01-01T00:00:00Z",
+    "durationMs": 0,
+    "provenance": {
+      "schemaVersion": "1.0.0",
+      "sources": [],
+      "softwareVersion": "synthetic-dev-1",
+      "notes": [
+        "SYNTHETIC DEVELOPMENT DATA \u2014 no patient information"
+      ]
+    }
+  },
+  "clonalEvolution": {
+    "schemaVersion": "1.0.0",
+    "analysisId": "synthetic-a1",
+    "module": "clonalEvolution",
+    "moduleVersion": "synthetic-1",
+    "status": "COMPLETED",
+    "data": {
+      "schemaVersion": "1.0.0",
+      "analysisId": "synthetic-a1",
+      "clones": [
+        {
+          "cloneId": "synthetic-c1",
+          "cellularPrevalence": 0.9,
+          "exclusivePopulationFraction": 0.6,
+          "mutationIds": [
+            "synthetic-m1"
+          ],
+          "parentCloneId": null,
+          "classification": "TRUNK",
+          "confidence": null
+        },
+        {
+          "cloneId": "synthetic-c2",
+          "cellularPrevalence": 0.3,
+          "exclusivePopulationFraction": 0.3,
+          "mutationIds": [],
+          "parentCloneId": "synthetic-c1",
+          "classification": "BRANCH",
+          "confidence": null
+        }
+      ],
+      "reconstructionConfidence": null,
+      "alternativeTrees": [],
+      "assumptions": [
+        "SYNTHETIC tree; prevalences overlap"
+      ],
+      "warnings": []
+    },
+    "warnings": [],
+    "errors": [],
+    "startedAt": "2026-01-01T00:00:00Z",
+    "completedAt": "2026-01-01T00:00:00Z",
+    "durationMs": 0,
+    "provenance": {
+      "schemaVersion": "1.0.0",
+      "sources": [],
+      "softwareVersion": "synthetic-dev-1",
+      "notes": [
+        "SYNTHETIC DEVELOPMENT DATA \u2014 no patient information"
+      ]
+    }
+  },
+  "resistanceForecast": {
+    "schemaVersion": "1.0.0",
+    "analysisId": "synthetic-a1",
+    "module": "resistanceForecast",
+    "moduleVersion": "synthetic-1",
+    "status": "COMPLETED",
+    "data": {
+      "schemaVersion": "1.0.0",
+      "analysisId": "synthetic-a1",
+      "relationships": [
+        {
+          "cloneId": "synthetic-c1",
+          "drugId": "synthetic:drug1",
+          "status": "UNKNOWN",
+          "score": null,
+          "metricDefinition": "Not estimated",
+          "uncertainty": null,
+          "supportingEvidenceIds": []
+        }
+      ],
+      "modelVersion": "synthetic-model-1",
+      "assumptions": [
+        "SYNTHETIC"
+      ],
+      "warnings": []
+    },
+    "warnings": [],
+    "errors": [],
+    "startedAt": "2026-01-01T00:00:00Z",
+    "completedAt": "2026-01-01T00:00:00Z",
+    "durationMs": 0,
+    "provenance": {
+      "schemaVersion": "1.0.0",
+      "sources": [],
+      "softwareVersion": "synthetic-dev-1",
+      "notes": [
+        "SYNTHETIC DEVELOPMENT DATA \u2014 no patient information"
+      ]
+    }
+  },
+  "clinicalEvidence": {
+    "schemaVersion": "1.0.0",
+    "analysisId": "synthetic-a1",
+    "module": "clinicalEvidence",
+    "moduleVersion": "synthetic-1",
+    "status": "COMPLETED",
+    "data": [
+      {
+        "schemaVersion": "1.0.0",
+        "evidenceId": "synthetic-e1",
+        "sourceDatabase": "SYNTHETIC",
+        "sourceRecordId": "synthetic-1",
+        "sourceUrl": "https://example.org/synthetic",
+        "molecularProfile": {
+          "mutationIds": [
+            "synthetic-m1"
+          ],
+          "description": null
+        },
+        "cancerType": null,
+        "therapyIds": [],
+        "evidenceType": "synthetic",
+        "evidenceDirection": "synthetic",
+        "originalEvidenceLevel": null,
+        "publicationIds": [],
+        "summary": "SYNTHETIC DEVELOPMENT DATA, not clinical evidence",
+        "retrievedAt": "2026-01-01T00:00:00Z",
+        "datasetVersion": null
+      }
+    ],
+    "warnings": [],
+    "errors": [],
+    "startedAt": "2026-01-01T00:00:00Z",
+    "completedAt": "2026-01-01T00:00:00Z",
+    "durationMs": 0,
+    "provenance": {
+      "schemaVersion": "1.0.0",
+      "sources": [],
+      "softwareVersion": "synthetic-dev-1",
+      "notes": [
+        "SYNTHETIC DEVELOPMENT DATA \u2014 no patient information"
+      ]
+    }
+  },
+  "knowledgeGraph": {
+    "schemaVersion": "1.0.0",
+    "analysisId": "synthetic-a1",
+    "module": "knowledgeGraph",
+    "moduleVersion": "synthetic-1",
+    "status": "COMPLETED",
+    "data": {
+      "schemaVersion": "1.0.0",
+      "nodes": [
+        {
+          "id": "mutation:synthetic-m1",
+          "type": "Mutation",
+          "label": "SYNTHETIC mutation"
+        },
+        {
+          "id": "gene:synthetic-g1",
+          "type": "Gene",
+          "label": "SYNTHETIC gene"
+        }
+      ],
+      "edges": [
+        {
+          "id": "synthetic-edge1",
+          "source": "mutation:synthetic-m1",
+          "target": "gene:synthetic-g1",
+          "relationship": "AFFECTS",
+          "weight": null,
+          "confidence": null,
+          "supportingEvidenceIds": [],
+          "provenance": {
+            "schemaVersion": "1.0.0",
+            "sources": [],
+            "softwareVersion": "synthetic-dev-1",
+            "notes": [
+              "SYNTHETIC DEVELOPMENT DATA \u2014 no patient information"
+            ]
+          }
+        }
+      ],
+      "metadata": {
+        "graphId": "synthetic-graph1",
+        "version": "synthetic-1",
+        "description": "SYNTHETIC DEVELOPMENT DATA",
+        "provenance": {
+          "schemaVersion": "1.0.0",
+          "sources": [],
+          "softwareVersion": "synthetic-dev-1",
+          "notes": [
+            "SYNTHETIC DEVELOPMENT DATA \u2014 no patient information"
+          ]
+        }
+      }
+    },
+    "warnings": [],
+    "errors": [],
+    "startedAt": "2026-01-01T00:00:00Z",
+    "completedAt": "2026-01-01T00:00:00Z",
+    "durationMs": 0,
+    "provenance": {
+      "schemaVersion": "1.0.0",
+      "sources": [],
+      "softwareVersion": "synthetic-dev-1",
+      "notes": [
+        "SYNTHETIC DEVELOPMENT DATA \u2014 no patient information"
+      ]
+    }
+  },
+  "cohortComparison": {
+    "schemaVersion": "1.0.0",
+    "analysisId": "synthetic-a1",
+    "module": "cohortComparison",
+    "moduleVersion": "synthetic-1",
+    "status": "COMPLETED",
+    "data": {
+      "datasetVersion": "synthetic-1",
+      "metric": "synthetic",
+      "comparisons": [],
+      "warnings": []
+    },
+    "warnings": [],
+    "errors": [],
+    "startedAt": "2026-01-01T00:00:00Z",
+    "completedAt": "2026-01-01T00:00:00Z",
+    "durationMs": 0,
+    "provenance": {
+      "schemaVersion": "1.0.0",
+      "sources": [],
+      "softwareVersion": "synthetic-dev-1",
+      "notes": [
+        "SYNTHETIC DEVELOPMENT DATA \u2014 no patient information"
+      ]
+    }
+  },
+  "warnings": [],
+  "provenance": {
+    "schemaVersion": "1.0.0",
+    "sources": [],
+    "softwareVersion": "synthetic-dev-1",
+    "notes": [
+      "SYNTHETIC DEVELOPMENT DATA \u2014 no patient information"
+    ]
+  },
+  "timestamps": {
+    "createdAt": "2026-01-01T00:00:00Z",
+    "startedAt": "2026-01-01T00:00:00Z",
+    "completedAt": "2026-01-01T00:00:00Z"
+  }
+}

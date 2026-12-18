@@ -1,0 +1,32 @@
+{
+  "schemaVersion": "999.0.0",
+  "analysisId": "synthetic-a1",
+  "clones": [
+    {
+      "cloneId": "synthetic-c1",
+      "cellularPrevalence": 0.9,
+      "exclusivePopulationFraction": 0.6,
+      "mutationIds": [
+        "synthetic-m1"
+      ],
+      "parentCloneId": null,
+      "classification": "TRUNK",
+      "confidence": null
+    },
+    {
+      "cloneId": "synthetic-c2",
+      "cellularPrevalence": 0.3,
+      "exclusivePopulationFraction": 0.3,
+      "mutationIds": [],
+      "parentCloneId": "synthetic-c1",
+      "classification": "BRANCH",
+      "confidence": null
+    }
+  ],
+  "reconstructionConfidence": null,
+  "alternativeTrees": [],
+  "assumptions": [
+    "SYNTHETIC tree; prevalences overlap"
+  ],
+  "warnings": []
+}

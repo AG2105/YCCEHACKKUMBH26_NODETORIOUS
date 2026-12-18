@@ -1,0 +1,66 @@
+{
+  "schemaVersion": "1.0.0",
+  "analysisId": "synthetic-a1",
+  "clonalResult": {
+    "schemaVersion": "1.0.0",
+    "analysisId": "synthetic-a1",
+    "clones": [
+      {
+        "cloneId": "synthetic-c1",
+        "cellularPrevalence": 0.9,
+        "exclusivePopulationFraction": 0.6,
+        "mutationIds": [
+          "synthetic-m1"
+        ],
+        "parentCloneId": null,
+        "classification": "TRUNK",
+        "confidence": null
+      },
+      {
+        "cloneId": "synthetic-c2",
+        "cellularPrevalence": 0.3,
+        "exclusivePopulationFraction": 0.3,
+        "mutationIds": [],
+        "parentCloneId": "synthetic-c1",
+        "classification": "BRANCH",
+        "confidence": null
+      }
+    ],
+    "reconstructionConfidence": null,
+    "alternativeTrees": [],
+    "assumptions": [
+      "SYNTHETIC tree; prevalences overlap"
+    ],
+    "warnings": []
+  },
+  "resistanceResult": {
+    "schemaVersion": "1.0.0",
+    "analysisId": "synthetic-a1",
+    "relationships": [
+      {
+        "cloneId": "synthetic-c1",
+        "drugId": "synthetic:drug1",
+        "status": "UNKNOWN",
+        "score": null,
+        "metricDefinition": "Not estimated",
+        "uncertainty": null,
+        "supportingEvidenceIds": []
+      }
+    ],
+    "modelVersion": "synthetic-model-1",
+    "assumptions": [
+      "SYNTHETIC"
+    ],
+    "warnings": []
+  },
+  "researchOnly": true,
+  "scenarioConfiguration": {
+    "synthetic": true
+  },
+  "hypotheticalTherapySchedule": [],
+  "timePoints": [
+    0,
+    1
+  ],
+  "timeUnit": "days"
+}

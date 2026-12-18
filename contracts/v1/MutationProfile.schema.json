@@ -1,0 +1,154 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "MutationProfile.schema.json",
+  "title": "MutationProfile",
+  "description": "Exchange payload, not a MongoDB document. Large profiles require streaming/chunking outside this v1 payload; do not embed all records in one persistence document.",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0.0"
+    },
+    "profileId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "caseId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "sampleMetadata": {
+      "type": "array",
+      "items": {
+        "$ref": "SampleMetadata.schema.json"
+      }
+    },
+    "mutations": {
+      "type": "array",
+      "items": {
+        "$ref": "NormalizedMutation.schema.json"
+      }
+    },
+    "copyNumberSegments": {
+      "type": "array",
+      "items": {
+        "$ref": "CopyNumberSegment.schema.json"
+      }
+    },
+    "sourceFiles": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "fileId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "VCF",
+              "MAF",
+              "TSV",
+              "CSV",
+              "JSON"
+            ]
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "genomeBuild": {
+            "type": "string",
+            "enum": [
+              "GRCh37",
+              "GRCh38"
+            ]
+          },
+          "sourceVersion": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "fileId",
+          "format",
+          "sha256",
+          "genomeBuild",
+          "sourceVersion"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "dataQuality": {
+      "type": "object",
+      "properties": {
+        "recordCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "acceptedCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "rejectedCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "required": [
+        "recordCount",
+        "acceptedCount",
+        "rejectedCount",
+        "notes"
+      ],
+      "additionalProperties": false
+    },
+    "validationWarnings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "minLength": 1
+          },
+          "message": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "profileId",
+    "caseId",
+    "sampleMetadata",
+    "mutations",
+    "copyNumberSegments",
+    "sourceFiles",
+    "dataQuality",
+    "validationWarnings"
+  ],
+  "additionalProperties": false
+}

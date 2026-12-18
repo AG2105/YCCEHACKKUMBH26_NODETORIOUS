@@ -1,0 +1,20 @@
+import { z } from 'zod';
+
+const httpUrl = z.string().url().refine(value => /^https?:\/\//.test(value));
+const schema = z.object({
+  PORT: z.coerce.number().int().min(1).max(65535).default(5000),
+  MONGODB_URI: z.string().trim().min(1).regex(/^mongodb(?:\+srv)?:\/\//),
+  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  SIGNATURE_ML_SERVICE_URL: httpUrl.default('http://localhost:8001'),
+  CLONAL_ML_SERVICE_URL: httpUrl.default('http://localhost:8002'),
+  ML_REQUEST_TIMEOUT_MS: z.coerce.number().int().positive().default(120000),
+});
+
+export function validateEnv(input) {
+  const result = schema.safeParse(input);
+  if (!result.success) {
+    const fields = [...new Set(result.error.issues.map(issue => issue.path.join('.')))];
+    throw new Error(`Invalid environment configuration: ${fields.join(', ')}. Check .env.`);
+  }
+  return Object.freeze(result.data);
+}

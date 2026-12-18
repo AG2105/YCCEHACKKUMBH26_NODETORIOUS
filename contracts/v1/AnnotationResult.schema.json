@@ -1,0 +1,204 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "AnnotationResult.schema.json",
+  "title": "AnnotationResult",
+  "description": "Source attributed genomic annotation, with transcript and dataset identifiers.",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0.0"
+    },
+    "mutationId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "geneIdentifiers": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "transcriptAnnotations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "transcriptId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "consequences": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "required": [
+          "transcriptId",
+          "consequences"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "variantConsequences": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "proteinAnnotations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "proteinId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "change": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "proteinId",
+          "change"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "functionalAnnotations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "term": {
+            "type": "string",
+            "minLength": 1
+          },
+          "source": {
+            "type": "string",
+            "minLength": 1
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "term",
+          "source",
+          "score"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "sourceReferences": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "database": {
+            "type": "string",
+            "minLength": 1
+          },
+          "recordId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uri"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "datasetVersion": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "retrievedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "database",
+          "recordId",
+          "url",
+          "datasetVersion",
+          "retrievedAt"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "annotationWarnings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "minLength": 1
+          },
+          "message": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "mutationId",
+    "geneIdentifiers",
+    "transcriptAnnotations",
+    "variantConsequences",
+    "proteinAnnotations",
+    "functionalAnnotations",
+    "sourceReferences",
+    "annotationWarnings"
+  ],
+  "additionalProperties": false
+}

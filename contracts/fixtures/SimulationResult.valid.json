@@ -1,0 +1,35 @@
+{
+  "schemaVersion": "1.0.0",
+  "simulationId": "synthetic-sim1",
+  "analysisId": "synthetic-a1",
+  "researchOnly": true,
+  "scenarioConfiguration": {
+    "synthetic": true
+  },
+  "hypotheticalTherapySchedule": [],
+  "timePoints": [
+    0,
+    1
+  ],
+  "timeUnit": "days",
+  "populationTrajectories": [
+    {
+      "cloneId": "synthetic-c1",
+      "values": [
+        1,
+        1
+      ]
+    }
+  ],
+  "populationUnit": "relative_burden",
+  "totalTumourBurden": [
+    1,
+    1
+  ],
+  "modelParameters": [],
+  "uncertainty": null,
+  "assumptions": [
+    "SYNTHETIC RESEARCH ONLY"
+  ],
+  "warnings": []
+}

@@ -1,0 +1,47 @@
+{
+  "schemaVersion": "1.0.0",
+  "nodes": [
+    {
+      "id": "mutation:synthetic-m1",
+      "type": "Mutation",
+      "label": "SYNTHETIC mutation"
+    },
+    {
+      "id": "gene:synthetic-g1",
+      "type": "Gene",
+      "label": "SYNTHETIC gene"
+    }
+  ],
+  "edges": [
+    {
+      "id": "synthetic-edge1",
+      "source": "mutation:synthetic-m1",
+      "target": "gene:synthetic-g1",
+      "relationship": "AFFECTS",
+      "weight": null,
+      "confidence": null,
+      "supportingEvidenceIds": [],
+      "provenance": {
+        "schemaVersion": "1.0.0",
+        "sources": [],
+        "softwareVersion": "synthetic-dev-1",
+        "notes": [
+          "SYNTHETIC DEVELOPMENT DATA \u2014 no patient information"
+        ]
+      }
+    }
+  ],
+  "metadata": {
+    "graphId": "synthetic-graph1",
+    "version": "synthetic-1",
+    "description": "SYNTHETIC DEVELOPMENT DATA",
+    "provenance": {
+      "schemaVersion": "1.0.0",
+      "sources": [],
+      "softwareVersion": "synthetic-dev-1",
+      "notes": [
+        "SYNTHETIC DEVELOPMENT DATA \u2014 no patient information"
+      ]
+    }
+  }
+}

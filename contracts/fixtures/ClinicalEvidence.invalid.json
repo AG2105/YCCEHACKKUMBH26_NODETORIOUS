@@ -1,0 +1,22 @@
+{
+  "schemaVersion": "999.0.0",
+  "evidenceId": "synthetic-e1",
+  "sourceDatabase": "SYNTHETIC",
+  "sourceRecordId": "synthetic-1",
+  "sourceUrl": "https://example.org/synthetic",
+  "molecularProfile": {
+    "mutationIds": [
+      "synthetic-m1"
+    ],
+    "description": null
+  },
+  "cancerType": null,
+  "therapyIds": [],
+  "evidenceType": "synthetic",
+  "evidenceDirection": "synthetic",
+  "originalEvidenceLevel": null,
+  "publicationIds": [],
+  "summary": "SYNTHETIC DEVELOPMENT DATA, not clinical evidence",
+  "retrievedAt": "2026-01-01T00:00:00Z",
+  "datasetVersion": null
+}

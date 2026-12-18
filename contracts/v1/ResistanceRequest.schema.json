@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ResistanceRequest.schema.json",
+  "title": "ResistanceRequest",
+  "description": "Resistance forecasting input. Empty evidence is allowed, never fabricate support.",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0.0"
+    },
+    "analysisId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "profile": {
+      "$ref": "MutationProfile.schema.json"
+    },
+    "clonalResult": {
+      "$ref": "ClonalResult.schema.json"
+    },
+    "drugIds": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "clinicalEvidence": {
+      "type": "array",
+      "items": {
+        "$ref": "ClinicalEvidence.schema.json"
+      }
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "analysisId",
+    "profile",
+    "clonalResult",
+    "drugIds",
+    "clinicalEvidence"
+  ],
+  "additionalProperties": false
+}
