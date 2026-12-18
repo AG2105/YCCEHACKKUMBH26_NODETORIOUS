@@ -1,0 +1,151 @@
+{
+  "decision": "CONDITIONAL",
+  "environment": {
+    "os": "Windows-10-10.0.26300-SP0",
+    "cpu": "Intel64 Family 6 Model 186 Stepping 2, GenuineIntel",
+    "logicalCPUs": 12,
+    "ramBytes": 16890322944,
+    "python": "3.11.9",
+    "packages": {
+      "numpy": "2.3.5",
+      "scipy": "1.17.1",
+      "pyfaidx": "0.9.4",
+      "scikit-learn": "1.8.0",
+      "pandas": "3.0.0",
+      "joblib": "1.5.3",
+      "threadpoolctl": "3.6.0",
+      "jsonschema": "4.26.0",
+      "referencing": "0.37.0",
+      "statsmodels": "0.15.0",
+      "psutil": "7.2.2",
+      "ruff": "0.17.8",
+      "pytest": "9.1.1"
+    },
+    "threadEnv": {
+      "OMP_NUM_THREADS": "1",
+      "MKL_NUM_THREADS": null,
+      "OPENBLAS_NUM_THREADS": "1"
+    }
+  },
+  "historicalReplay": {
+    "status": "passed_against_recomputed_training_pipeline",
+    "frozenFeatureTableParity": "blocked_no_frozen_phase3_feature_table_found",
+    "specimens": 235,
+    "featuresPerSpecimen": 172,
+    "bitIdenticalFeatureValues": 40420,
+    "rawRows": 1960,
+    "qualifyingVariants": 1365,
+    "zeroFeatureSpecimens": 1,
+    "probabilityAbsoluteTolerance": 1e-12,
+    "referenceAlleleAudit": {
+      "referenceAllelesChecked": 1890,
+      "referenceMismatches": 0,
+      "insertionsWithoutReferenceAllele": 70
+    },
+    "maxProbabilityAbsoluteError": 0.0
+  },
+  "externalSmoke": {
+    "status": "passed_rejected_incompatible_assay",
+    "code": "unsupported_assay",
+    "missingColumns": [
+      "End_Position"
+    ],
+    "sha256": "d102b071a052265b6f8ad7947bad1d58d3e3036fd17d6b274f7ea09a376cd6a0"
+  },
+  "benchmark": {
+    "coldResources": {
+      "input": {
+        "artifact": "competition-panel-0.2.0-research.json"
+      },
+      "n": 20,
+      "firstMs": 1734.4905,
+      "medianMs": 1826.7636,
+      "p95Ms": 2273.853485,
+      "p99Ms": 2286.476857,
+      "peakPythonBytes": 81115692,
+      "rssBeforeBytes": 231415808,
+      "rssAfterBytes": 230621184,
+      "outputSHA256": "3b6bb55bf6d3b5d288428cd4b20e01bab811de89f24dd7cbaab409246a6a8c62"
+    },
+    "warmFeatureGeneration": {
+      "input": {
+        "genes": 2
+      },
+      "n": 100,
+      "firstMs": 3.0068,
+      "medianMs": 1.7067999999999999,
+      "p95Ms": 3.507399999999999,
+      "p99Ms": 3.980522000000002,
+      "peakPythonBytes": 65331,
+      "rssBeforeBytes": 230621184,
+      "rssAfterBytes": 230625280,
+      "outputSHA256": "24ae96961860788db2c63e79b7b125b79876f8ffb8552a24005d681f4f25c359"
+    },
+    "warmPrediction": {
+      "input": {
+        "features": 172
+      },
+      "n": 100,
+      "firstMs": 0.3396,
+      "medianMs": 0.15535,
+      "p95Ms": 0.29652,
+      "p99Ms": 0.3108840000000002,
+      "peakPythonBytes": 5376,
+      "rssBeforeBytes": 230625280,
+      "rssAfterBytes": 230625280,
+      "outputSHA256": "7920905b7851b1646562626871d8c5b78ae6ef312e03ca794c0f5b2db070d28f"
+    },
+    "warmExplanation": {
+      "input": {
+        "stumps": 45
+      },
+      "n": 100,
+      "firstMs": 0.8551,
+      "medianMs": 0.6831,
+      "p95Ms": 1.34937,
+      "p99Ms": 1.4032450000000003,
+      "peakPythonBytes": 21320,
+      "rssBeforeBytes": 230625280,
+      "rssAfterBytes": 230641664,
+      "outputSHA256": "3da912c310a13908bd9f9e6944e48844ec30fb25a595c68f5e06894c1bbb7f0f"
+    }
+  },
+  "verification": {
+    "pytest": {
+      "status": "passed",
+      "total": 259,
+      "newInferenceCases": 30,
+      "elapsedSeconds": 89.76
+    },
+    "frozenFingerprints": {
+      "GRCh37": "ade2ff144d8d310fae0e24189654bf72bb4c0c17c55b1e48631a03f879c53527",
+      "GRCh38": "db5ff823211ecac74d718991ff883e676845ef203d9cb323e6a2bbc6a877c79b",
+      "nnls": "35162c693ca0b2ae22cbccd90b0dee7758d7e1eb91fd9e41b91522bde23f1774",
+      "sbs100": "231392c8b8770b86ac0aac467ccb6b94ed518647f0fd5432682b7cef3667cf0c",
+      "sbs1000": "d96a8a0992a01d9c9aaf78665b98868557ba349928c5049c9115c6594b1df1f4",
+      "coldModel": "d9acbfc9b2d724b57a7759c3257c359e9c7f118ee7b74bc1a23e768f5f90a289",
+      "model": "d9acbfc9b2d724b57a7759c3257c359e9c7f118ee7b74bc1a23e768f5f90a289",
+      "predictPreloaded": "63bcaa1c899524be0aa238197c769db6cb01244cda00fbe87045900ec879a277",
+      "predict": "63bcaa1c899524be0aa238197c769db6cb01244cda00fbe87045900ec879a277",
+      "counterfactual": "603ee5d9b49154faba29873b53129e5a75819164e5e155430841db425bcbf056",
+      "reference": "d95f6b9c2125ceed8419bb38201a12ebc9a034c844c07d54e9aed9b07a194e5c",
+      "explain": "a9267569ba137c92c958b51400da72942a2bb033c6491fedd75031b934def870",
+      "ora7": "c258d40b192c70be141332930ba0e51d7759ab4492cd215d4bd182186c38ef93",
+      "ora50": "1b50b24f788830a22770a32027bd90eb63f7b2d6982d2d3b7caf4bc0758dda9a",
+      "ora250": "73489749c59d83b55310c9fd230ecd9ec3ffe4a38279921fd65f39908a13cb73"
+    },
+    "contracts": {
+      "status": "passed",
+      "schemas": 29,
+      "fixtures": 68
+    },
+    "ruff": {
+      "lint": "passed",
+      "format": "passed",
+      "scope": [
+        "ml/prediction",
+        "ml/signatures/input_parser.py"
+      ]
+    }
+  }
+}

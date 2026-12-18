@@ -40,6 +40,28 @@ def check_context(value, context):
         context["sequencingType"] = "WGS"
 
 
+def maf_table(file):
+    """Read a standard tab-delimited MAF while retaining source annotations."""
+    return csv.DictReader(
+        (line for line in file if not line.startswith("#")), delimiter="\t"
+    )
+
+
+def maf_alleles(row):
+    ref = row.get("Reference_Allele")
+    alt = row.get("Tumor_Seq_Allele2")
+    first = row.get("Tumor_Seq_Allele1")
+    if first and first not in (ref, alt, "."):
+        alt = [first, alt] if alt and alt not in (ref, ".") else first
+    return ref, alt
+
+
+def valid_alleles(ref, alt):
+    return ref != alt and all(
+        a == "-" or (a and not set(a) - set(DNA)) for a in (ref, alt)
+    )
+
+
 def rows(file, fmt, build, context):
     if fmt == ".json":
         data = json.load(file)
@@ -49,7 +71,10 @@ def rows(file, fmt, build, context):
             if not isinstance(metadata, list) or len(metadata) > 1:
                 raise ValueError("expected single-sample metadata")
             for sample in metadata:
-                if not isinstance(sample, dict) or sample.get("genomeBuild", build) != build:
+                if (
+                    not isinstance(sample, dict)
+                    or sample.get("genomeBuild", build) != build
+                ):
                     raise ValueError("sample metadata build conflict")
                 check_context(sample.get("sequencingType"), context)
                 context["sampleId"] = sample.get("sampleId")
@@ -87,31 +112,48 @@ def rows(file, fmt, build, context):
                 continue
             fields = line.rstrip("\r\n").split("\t")
             if len(fields) < 8:
-                yield {"error": "truncated VCF row", "mutationId": fields[2] if len(fields)>2 else None}
+                yield {
+                    "error": "truncated VCF row",
+                    "mutationId": fields[2] if len(fields) > 2 else None,
+                }
                 continue
-            yield dict(zip(("chromosome", "position", "mutationId",
-                            "referenceAllele", "alternateAllele"), fields))
+            yield dict(
+                zip(
+                    (
+                        "chromosome",
+                        "position",
+                        "mutationId",
+                        "referenceAllele",
+                        "alternateAllele",
+                    ),
+                    fields,
+                )
+            )
     elif fmt == ".maf":
-        reader = csv.DictReader((line for line in file if not line.startswith("#")), delimiter="\t")
-        for row in reader:
-            check_context(row.get("sequencingType") or row.get("Sequencing_Type"), context)
-            ref = row.get("Reference_Allele")
-            alt = row.get("Tumor_Seq_Allele2")
-            first = row.get("Tumor_Seq_Allele1")
-            if first and first not in (ref, alt, "."):
-                alt = [first, alt] if alt and alt not in (ref, ".") else first
-            yield {
-                "chromosome": row.get("Chromosome"),
-                "position": row.get("Start_Position") or row.get("Start_position"),
-                "referenceAllele": ref,
-                "alternateAllele": alt,
-                "gene": row.get("Hugo_Symbol"),
-                "mutationId": row.get("mutationId") or row.get("Mutation_ID") or row.get("dbSNP_RS"),
-                "genomeBuild": row.get("NCBI_Build", build),
-                "sampleId": row.get("Tumor_Sample_Barcode"),
-            }
+        for row in maf_table(file):
+            check_context(
+                row.get("sequencingType") or row.get("Sequencing_Type"), context
+            )
+            yield maf_record(row, build)
     else:
         raise ValueError("expected .json, .vcf or .maf")
+
+
+def maf_record(row, build):
+    """Preserve the existing MAF allele-field mapping."""
+    ref, alt = maf_alleles(row)
+    return {
+        "chromosome": row.get("Chromosome"),
+        "position": row.get("Start_Position") or row.get("Start_position"),
+        "referenceAllele": ref,
+        "alternateAllele": alt,
+        "gene": row.get("Hugo_Symbol"),
+        "mutationId": row.get("mutationId")
+        or row.get("Mutation_ID")
+        or row.get("dbSNP_RS"),
+        "genomeBuild": row.get("NCBI_Build", build),
+        "sampleId": row.get("Tumor_Sample_Barcode"),
+    }
 
 
 def records(path, build, context=None):
@@ -130,31 +172,62 @@ def records(path, build, context=None):
                 samples.add(str(row["sampleId"]))
                 if len(samples) > 1:
                     raise ValueError("multiple samples: split the input first")
-            raw = row.get("alternateAllele")
-            alts = raw if isinstance(raw, list) else raw.split(",") if isinstance(raw, str) else []
-            for alt in alts or [None]:
-                record = {"row": index, "mutationId": row.get("mutationId"), "original": row, "alternate": alt}
-                missing = [k for k in ("chromosome", "position", "referenceAllele", "alternateAllele")
-                           if not row.get(k) or row[k] == "."]
-                name = str(row.get("genomeBuild", build))
-                chrom = str(row.get("chromosome")).strip()
-                pos = str(row.get("position"))
-                ref = str(row.get("referenceAllele")).upper()
-                alt = str(alt).upper()
-                if path.suffix.lower() == ".vcf" and "error" in row:
-                    record["error"] = row["error"]
-                elif missing:
-                    record["error"] = "missing " + ", ".join(missing)
-                elif (normalize_build(name) if path.suffix.lower() != ".json" else {"37": "GRCh37", "38": "GRCh38", "hg19": "GRCh37", "hg38": "GRCh38"}.get(name, name)) != build:
-                    record["error"] = "unsupported or conflicting genomeBuild"
-                elif not chrom or not re.fullmatch(r"[0-9]{1,10}", pos) or int(pos) < 1:
-                    record["error"] = "invalid chromosome or position"
-                elif "endPosition" in row and row["endPosition"] != int(pos)+len(ref)-1:
-                    record["error"] = "inconsistent inclusive endPosition"
-                elif path.suffix.lower() == ".vcf" and "-" in (ref, alt):
-                    record["error"] = "VCF requires anchored alleles"
-                elif ref == alt or any(a != "-" and (not a or set(a)-set(DNA)) for a in (ref, alt)):
-                    record["error"] = "invalid referenceAllele or alternateAllele"
-                else:
-                    record.update(chrom=chrom.removeprefix("chr"), pos=int(pos), ref=ref, alt=alt)
-                yield record
+            yield from allele_records(row, index, build, path.suffix.lower())
+
+
+def allele_records(row, index, build, fmt):
+    """Normalize and validate a parsed variant row without assay assumptions."""
+    raw = row.get("alternateAllele")
+    alts = (
+        raw if isinstance(raw, list) else raw.split(",") if isinstance(raw, str) else []
+    )
+    for alt in alts or [None]:
+        record = {
+            "row": index,
+            "mutationId": row.get("mutationId"),
+            "original": row,
+            "alternate": alt,
+        }
+        missing = [
+            k
+            for k in (
+                "chromosome",
+                "position",
+                "referenceAllele",
+                "alternateAllele",
+            )
+            if not row.get(k) or row[k] == "."
+        ]
+        name = str(row.get("genomeBuild", build))
+        chrom = str(row.get("chromosome")).strip()
+        pos = str(row.get("position"))
+        ref = str(row.get("referenceAllele")).upper()
+        alt = str(alt).upper()
+        if fmt == ".vcf" and "error" in row:
+            record["error"] = row["error"]
+        elif missing:
+            record["error"] = "missing " + ", ".join(missing)
+        elif (
+            normalize_build(name)
+            if fmt != ".json"
+            else {
+                "37": "GRCh37",
+                "38": "GRCh38",
+                "hg19": "GRCh37",
+                "hg38": "GRCh38",
+            }.get(name, name)
+        ) != build:
+            record["error"] = "unsupported or conflicting genomeBuild"
+        elif not chrom or not re.fullmatch(r"[0-9]{1,10}", pos) or int(pos) < 1:
+            record["error"] = "invalid chromosome or position"
+        elif "endPosition" in row and row["endPosition"] != int(pos) + len(ref) - 1:
+            record["error"] = "inconsistent inclusive endPosition"
+        elif fmt == ".vcf" and "-" in (ref, alt):
+            record["error"] = "VCF requires anchored alleles"
+        elif not valid_alleles(ref, alt):
+            record["error"] = "invalid referenceAllele or alternateAllele"
+        else:
+            record.update(
+                chrom=chrom.removeprefix("chr"), pos=int(pos), ref=ref, alt=alt
+            )
+        yield record
