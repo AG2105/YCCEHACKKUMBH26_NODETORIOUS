@@ -138,7 +138,7 @@ export default function PatientSummaryView({ analysisId, analysis, profile }) {
             <strong>Biological Processes:</strong>{' '}
             {topPathways.length > 0
               ? `Your changes group around ${topPathways.join(', ')}.`
-              : 'Run the Pathway module in Doctor mode to map affected biological processes.'}
+              : 'Pathway results are not available for this run. Open the analysis overview to review missing data or service requirements.'}
           </li>
           <li>
             <strong>DNA Pattern Clues:</strong>{' '}

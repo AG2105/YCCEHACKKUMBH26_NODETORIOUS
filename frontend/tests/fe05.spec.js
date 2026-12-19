@@ -250,7 +250,7 @@ test('canonical signature maps render real charts and reuse saved artifacts with
   expect(chart).toEqual({ channels: 96, count: 10, title: 'Trinucleotide channel' });
   await expect(page.getByText('synthetic-l2', { exact: true })).toBeVisible();
   const initialRequests = requests;
-  await page.getByRole('navigation', { name: 'Visualiser sections' }).getByRole('link', { name: 'Knowledge graph', exact: true }).click();
+  await page.getByRole('combobox', { name: 'More analysis tools' }).selectOption(`/app/analyses/${analysisId}/knowledge-graph`);
   await page.getByRole('navigation', { name: 'Visualiser sections' }).getByRole('link', { name: 'Mutational signatures', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'SBS96 Mutational Signatures' })).toBeVisible();
   expect(requests).toBe(initialRequests);

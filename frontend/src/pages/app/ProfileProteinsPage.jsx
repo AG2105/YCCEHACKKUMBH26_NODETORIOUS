@@ -16,7 +16,7 @@ export default function ProfileProteinsPage() {
   const context = useOutletContext() || {};
   const profileId = routeProfileId || context.profile?.profileId || context.analysis?.profileId;
   const proteinsQuery = useProfileProteinsQuery(profileId);
-  const [geneIdx, setGeneIdx] = useState(0);
+  const [geneIdx, setGeneIdx] = useState(null);
   const [structIdx, setStructIdx] = useState(0);
 
   useEffect(() => {
@@ -47,7 +47,8 @@ export default function ProfileProteinsPage() {
     );
   }
 
-  const protein = proteins[geneIdx] || proteins[0];
+  const selectedGeneIdx = geneIdx ?? Math.max(0, proteins.findIndex(p => p.structures?.length > 0));
+  const protein = proteins[selectedGeneIdx] || proteins[0];
   const structures = protein.structures || [];
   const structure = structures[structIdx] || structures[0] || null;
   const avail = protein.availability || {};
@@ -79,10 +80,10 @@ export default function ProfileProteinsPage() {
       <section className="panel compact-panel">
         <div className="filter-grid">
           <label>
-            Gene ({proteins.length} mapped)
+            Gene ({proteins.length} in profile)
             <select
               aria-label="Select gene"
-              value={geneIdx}
+              value={selectedGeneIdx}
               onChange={e => {
                 setGeneIdx(Number(e.target.value));
                 setStructIdx(0);
@@ -170,9 +171,15 @@ export default function ProfileProteinsPage() {
         </section>
       ) : (
         <CapabilityUnavailableState
-          title={`No 3D structure available for ${protein.geneSymbol}`}
+          title={/^SYNTHETIC_GENE_\d+$/.test(protein.geneSymbol) && avail.uniprot === 'no_mapping'
+            ? 'This test gene has no real protein structure'
+            : `No 3D structure available for ${protein.geneSymbol}`}
           state="unavailable"
-          reason={`Provider availability — UniProt: ${avail.uniprot || 'unknown'}, RCSB: ${avail.rcsb || 'unknown'}, AlphaFold: ${avail.alphafold || 'unknown'}.`}
+          reason={avail.uniprot === 'no_mapping'
+            ? /^SYNTHETIC_GENE_\d+$/.test(protein.geneSymbol)
+              ? `${protein.geneSymbol} is a placeholder in the clonal testing fixture. It does not identify a real protein, so RCSB and AlphaFold were not queried. Open a profile with real gene annotations to explore protein structures. Do not replace gene names merely to display a model.`
+              : `No reviewed human UniProt protein matched ${protein.geneSymbol}. Check the gene annotation: aliases and non-protein-coding genes may not resolve. Structure providers were not queried because no protein accession was found.`
+            : `No structure was returned for this gene. This can reflect missing structural data or an unavailable provider; it is not an analysis of protein damage. Provider status — UniProt: ${avail.uniprot || 'unknown'}, RCSB: ${avail.rcsb || 'unknown'}, AlphaFold: ${avail.alphafold || 'unknown'}.`}
         />
       )}
 

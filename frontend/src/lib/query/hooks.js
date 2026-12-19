@@ -286,16 +286,21 @@ export function useProfileAnalysesQuery(profileId, { page = 1, limit = 20 } = {}
 }
 
 export function useAnalysisStatusQuery(analysisId, { poll = false } = {}) {
+  const qc = useQueryClient();
   const { user } = useAuth();
   const scope = useUserScope();
   return useQuery({
     queryKey: queryKeys.analysisStatus(scope, analysisId),
-    queryFn: ({ signal }) => api(`/analyses/${analysisId}/status`, { signal, schema: AnalysisRunSchema }),
+    queryFn: async ({ signal }) => {
+      const run = await api(`/analyses/${analysisId}/status`, { signal, schema: AnalysisRunSchema });
+      if (run.profileId) qc.setQueriesData({ queryKey: ['profile', scope, run.profileId, 'analyses'] }, previous => previous?.items ? { ...previous, items: previous.items.map(item => item.analysisId === run.analysisId ? { ...item, ...run } : item) } : previous);
+      return run;
+    },
     enabled: Boolean(user && analysisId),
     refetchInterval: query => {
       if (!poll) return false;
       const status = query.state.data?.status;
-      return status === 'QUEUED' || status === 'RUNNING' ? 2500 : false;
+      return status === 'QUEUED' || status === 'RUNNING' ? (typeof poll === 'number' ? poll : 2500) : false;
     },
   });
 }
@@ -366,11 +371,20 @@ export function useCreateSimulationMutation(analysisId) {
 }
 
 export function useAnalysisReportQuery(analysisId, { enabled = true } = {}) {
+  const qc = useQueryClient();
   const { user } = useAuth();
   const scope = useUserScope();
   return useQuery({
     queryKey: queryKeys.analysisReport(scope, analysisId),
-    queryFn: ({ signal }) => api(`/analyses/${analysisId}/report`, { signal }),
+    queryFn: async ({ signal }) => {
+      const payload = await api(`/analyses/${analysisId}/report`, { signal });
+      if (['COMPLETED','PARTIALLY_COMPLETED','FAILED','CANCELLED'].includes(payload.runStatus)) {
+        const key = queryKeys.analysisStatus(scope, analysisId);
+        await qc.cancelQueries({ queryKey: key, exact: true });
+        qc.setQueryData(key, previous => previous ? { ...previous, status: payload.runStatus, progress: 100 } : previous);
+      }
+      return payload;
+    },
     enabled: Boolean(user && analysisId && enabled),
     retry: false,
   });
@@ -612,3 +626,12 @@ export function useClearAssistantHistoryMutation(caseId) {
 }
 
 export { AuthMeSchema };
+
+export function useLaunchMed03AnalysisMutation(profileId) {
+  const qc = useQueryClient();
+  const scope = useUserScope();
+  return useMutation({
+    mutationFn: () => api(`/profiles/${profileId}/analyze`, { method: 'POST', body: {}, schema: AnalysisRunSchema }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['profile', scope, profileId, 'analyses'] }),
+  });
+}

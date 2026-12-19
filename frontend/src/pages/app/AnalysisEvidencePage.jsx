@@ -1,6 +1,6 @@
 import PubMedResearch from '../../components/PubMedResearch';
 import { useEffect, useState } from 'react';
-import { useOutletContext, useParams } from 'react-router-dom';
+import { useOutletContext, useParams, useLocation } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { LoaderCircle } from 'lucide-react';
 import EvidenceBoard from '../../components/EvidenceBoard';
@@ -13,7 +13,8 @@ import { useUserScope } from '../../lib/query/hooks';
 
 export default function AnalysisEvidencePage() {
   const { analysisId } = useParams();
-  const { analysis } = useOutletContext() || {};
+  const location = useLocation();
+  const { analysis, autoResearch } = useOutletContext() || {};
   const scope = useUserScope();
   const [saved, setSaved] = useState(null);
   const [savedError, setSavedError] = useState(null);
@@ -73,7 +74,7 @@ export default function AnalysisEvidencePage() {
           <LoaderCircle size={16} className="spin" />
           <span>
             {analysis.status === 'QUEUED'
-              ? 'Evaluation queued. Start the analysis worker if this status does not change.'
+              ? 'Your analysis is queued and starts automatically. You can leave this page and return later.'
               : 'Evaluation is running in the background. Retrieving annotations and source evidence…'}
           </span>
         </div>
@@ -117,9 +118,10 @@ export default function AnalysisEvidencePage() {
         />
       )}
 
+      <div className="case-next-step"><strong>Review evidence, then export your report</strong><span>PubMed summaries and confidence checks appear below. Saved results are included in the report.</span><a className="source-link" href={`/app/analyses/${analysisId}/report`}>Open research report →</a></div>
       <EvidenceBoard key={analysisId} result={report} />
 
-      <PubMedResearch key={`pubmed-${analysisId}`} analysisId={analysisId} />
+      <PubMedResearch key={`pubmed-${analysisId}`} analysisId={analysisId} autoSearch={Boolean((location.state?.autoResearch || autoResearch) && analysis && !isRunning && analysis.status !== 'CANCELLED')} />
 
       <ScientificLimitationNote title="Scientific limitations">
         Evidence associations are retrieved from curated CIViC records and Ensembl annotations. They do not represent

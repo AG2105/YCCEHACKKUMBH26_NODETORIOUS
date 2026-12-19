@@ -82,7 +82,7 @@ test('distinguishes an unloaded cohort handler from missing reference data',asyn
   await mockApi(page,{hasCase:true,hasProfile:true,partial:true,cohortSkipReason:'MODULE_UNAVAILABLE'});await signIn(page);
   await page.getByRole('button',{name:'Open '+researchCase.displayLabel}).click();
   await page.getByRole('button',{name:'Run research analysis'}).click();
-  await expect(page.getByText(/worker that claimed this run did not load the cohort-comparison handler/i)).toBeVisible();
+  await expect(page.getByText(/analysis service did not load the cohort-comparison handler/i)).toBeVisible();
   await expect(page.getByText(/Import a permitted cBioPortal cohort/i)).toHaveCount(0);
 });
 test('shows a stale-worker skip reason and requests a fresh run on retry',async({page})=>{
@@ -93,7 +93,7 @@ test('shows a stale-worker skip reason and requests a fresh run on retry',async(
   await signIn(page);await page.getByRole('button',{name:'Open '+researchCase.displayLabel}).click();
   await page.getByRole('button',{name:'Run research analysis'}).click();
   await expect(page.getByRole('alert').getByText('MODULE_UNAVAILABLE',{exact:true})).toBeVisible();
-  await expect(page.getByRole('alert')).toContainText('did not have the requested module loaded');
+  await expect(page.getByRole('alert')).toContainText('The requested analysis module is unavailable');
   failed=false;
   const next=page.waitForRequest(r=>r.method()==='POST'&&r.url().endsWith('/analyses'));
   await page.getByRole('button',{name:'Run research analysis'}).click();
@@ -161,12 +161,13 @@ test('latest analysis cohort tab displays the merged comparison result',async({p
 });
 test('latest launch screen includes the cohort module in its submitted execution plan',async({page})=>{
  await mockApi(page);
- const modules=[{id:'clinicalEvidence',available:true,hardDependencies:[],optionalDependencies:[]},{id:'cohortComparison',available:true,hardDependencies:['annotations'],optionalDependencies:[]}];
+ const modules=[{id:'annotations',available:true,hardDependencies:[],optionalDependencies:[]},{id:'clinicalEvidence',available:true,hardDependencies:[],optionalDependencies:[]},{id:'cohortComparison',available:true,hardDependencies:['annotations'],optionalDependencies:[]}];
  await page.route('**/api/v1/analysis/modules',route=>route.fulfill({json:{success:true,data:modules}}));
  await page.route('**/api/v1/capabilities',route=>route.fulfill({json:{success:true,data:{schemaVersion:'capabilities-1',researchOnly:true,modules,unavailable:{}}}}));
  await page.route(`**/api/v1/profiles/${profile.profileId}`,route=>route.fulfill({json:{success:true,data:profile}}));
  await page.route(`**/api/v1/profiles/${profile.profileId}/readiness`,route=>route.fulfill({json:{success:true,data:{clinicalEvidence:{status:'READY'},cohortComparison:{status:'READY'}}}}));
  await signIn(page);await page.goto(`/app/profiles/${profile.profileId}/analyze`,{waitUntil:'domcontentloaded'});
+ await page.getByText('Advanced analysis settings',{exact:true}).click();
  await page.getByRole('checkbox',{name:'cohortComparison',exact:true}).check();
  const launch=page.waitForRequest(r=>r.method()==='POST'&&r.url().endsWith('/analyses'));
  await page.getByRole('button',{name:'Launch analysis',exact:false}).click();

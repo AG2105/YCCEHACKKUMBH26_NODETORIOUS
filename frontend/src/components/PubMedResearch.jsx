@@ -1,12 +1,12 @@
 import LiteratureSummary from './LiteratureSummary';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { BookOpen, LoaderCircle } from 'lucide-react';
 import { api } from '../lib/api';
 import { useUserScope } from '../lib/query/hooks';
 import { SourceLink, Badge, ErrorNotice } from './ui';
 
-export default function PubMedResearch({ analysisId }) {
+export default function PubMedResearch({ analysisId, autoSearch = false }) {
   const scope = useUserScope(), client = useQueryClient();
   const [latest, setLatest] = useState(null);
   const key = ['analysis', scope, analysisId, 'literature'];
@@ -21,6 +21,13 @@ export default function PubMedResearch({ analysisId }) {
       client.invalidateQueries({ queryKey: ['analysis', scope, analysisId, 'report'] });
     }
   } });
+  const attempted = useRef(false);
+  const { mutate } = search;
+  useEffect(() => {
+    const key = `helix.pubmed.started:${analysisId}`;
+    if (!autoSearch || !saved.isSuccess || saved.data || attempted.current || sessionStorage.getItem(key)) return;
+    attempted.current = true; sessionStorage.setItem(key, 'true'); mutate();
+  }, [autoSearch, saved.isSuccess, saved.data, analysisId, mutate]);
   const report = latest || saved.data;
   return <section className="panel pubmed-research" aria-label="Additional research from PubMed">
     <div className="board-heading"><div><div className="eyebrow">ADDITIONAL RESEARCH</div><h2><BookOpen size={22} /> PubMed literature</h2><p>Published research, separate from curated CIViC evidence.</p></div>

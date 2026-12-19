@@ -145,7 +145,7 @@ export function PendingFeatureState({
 export function CapabilityUnavailableState({ title, state = 'unavailable', reason, phase }) {
   const labelMap = {
     disabled: 'Gated / Disabled',
-    unregistered: 'Not registered on worker',
+    unregistered: 'Analysis not enabled',
     unavailable: 'Unavailable on backend',
     unknown: 'Capability status unknown',
   };

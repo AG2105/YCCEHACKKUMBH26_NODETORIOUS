@@ -340,7 +340,7 @@ test('ingestion wizard: validates files, multi-sample, purity, CN, multiplicitie
   const tracker = await setupMockApi(page, { multiSample: true, failPersistOnce: true });
   await login(page);
 
-  await page.goto(`/app/cases/${baseCase.caseId}/upload`, { waitUntil: 'domcontentloaded' });
+  await page.goto(`/app/cases/${baseCase.caseId}/upload?advanced=1`, { waitUntil: 'domcontentloaded' });
 
   // Reject unsupported extension
   await page.locator('input[type=file]').first().setInputFiles({
@@ -425,7 +425,7 @@ test('ingestion wizard: validates files, multi-sample, purity, CN, multiplicitie
 test('ingestion wizard: surfaces inspection failure cleanly', async ({ page }) => {
   await setupMockApi(page, { failInspect: true });
   await login(page);
-  await page.goto(`/app/cases/${baseCase.caseId}/upload`, { waitUntil: 'domcontentloaded' });
+  await page.goto(`/app/cases/${baseCase.caseId}/upload?advanced=1`, { waitUntil: 'domcontentloaded' });
 
   await page.locator('input[type=file]').first().setInputFiles({
     name: 'bad-content.maf',
@@ -434,4 +434,45 @@ test('ingestion wizard: surfaces inspection failure cleanly', async ({ page }) =
   });
   await page.getByRole('button', { name: 'Inspect file' }).click();
   await expect(page.getByRole('alert')).toContainText('Unrecognized genomic file content');
+});
+
+test('quick import detects a single sample and build without a configuration wizard', async ({ page }) => {
+  const tracker = await setupMockApi(page);
+  await login(page);
+  await page.goto(`/app/cases/${baseCase.caseId}/upload`);
+  await page.getByRole('checkbox',{name:'Analyze after import'}).uncheck();
+  await page.getByLabel('Mutation file', { exact: true }).setInputFiles({ name: 'ordinary.maf', mimeType: 'text/plain', buffer: Buffer.from('Hugo_Symbol\tChromosome\tStart_Position\tReference_Allele\nEGFR\t7\t55191822\tT\n') });
+  await expect(page.getByText('Sample detected:')).toContainText('TUMOUR_2');
+  await expect(page.getByText('Genome build detected:')).toContainText('GRCh38');
+  await expect(page.locator('.quick-profile-import').getByRole('combobox',{name:'Genome build',exact:true})).toHaveCount(0);
+  await page.getByRole('button', { name: 'Import and continue' }).click();
+  await expect(page).toHaveURL(new RegExp(`/app/profiles/${persistedProfile.profileId}$`));
+  expect(tracker.getLastPersistBody()).toContain('TUMOUR_2');
+  expect(tracker.getLastPersistBody()).not.toContain('tumourPurity');
+});
+
+test('quick import asks for an ambiguous sample instead of selecting one silently', async ({ page }) => {
+  await setupMockApi(page, { multiSample: true });
+  await login(page);
+  await page.goto(`/app/cases/${baseCase.caseId}/upload`);
+  await page.getByRole('checkbox',{name:'Analyze after import'}).uncheck();
+  await page.getByLabel('Mutation file', { exact: true }).setInputFiles({ name: 'multiple.maf', mimeType: 'text/plain', buffer: Buffer.from('Hugo_Symbol\tChromosome\tStart_Position\tReference_Allele\nEGFR\t7\t55191822\tT\n') });
+  await expect(page.getByRole('button', { name: 'Import and continue' })).toBeDisabled();
+  await page.getByRole('combobox', { name: 'Sample to import' }).selectOption('TUMOUR_2');
+  await expect(page.getByRole('button', { name: 'Import and continue' })).toBeEnabled();
+});
+
+test('quick import does not guess a missing genome build', async ({ page }) => {
+  const tracker = await setupMockApi(page);
+  await page.route('**/api/v1/ingestion/inspect', route => route.fulfill({ json: { success: true, data: { format: 'MAF', sha256: 'synthetic', sampleIds: ['TUMOUR_2'], availableFields: [], genomeBuildDeclarations: [], sourceRows: 1, diagnostics: [] } } }));
+  await login(page);
+  await page.goto(`/app/cases/${baseCase.caseId}/upload`);
+  await page.getByRole('checkbox',{name:'Analyze after import'}).uncheck();
+  await page.getByLabel('Mutation file', { exact: true }).setInputFiles({ name: 'unknown-build.maf', mimeType: 'text/plain', buffer: Buffer.from('Hugo_Symbol\tChromosome\tStart_Position\tReference_Allele\nEGFR\t7\t55191822\tT\n') });
+  await expect(page.getByRole('combobox', { name: 'Genome build', exact: true })).toHaveValue('');
+  await expect(page.getByRole('button', { name: 'Import and continue' })).toBeDisabled();
+  await page.getByRole('combobox', { name: 'Genome build', exact: true }).selectOption('GRCh38');
+  await page.getByRole('button', { name: 'Import and continue' }).click();
+  await expect(page).toHaveURL(new RegExp(`/app/profiles/${persistedProfile.profileId}$`));
+  expect(tracker.getLastPersistBody()).toContain('GRCh38');
 });

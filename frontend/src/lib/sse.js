@@ -66,6 +66,7 @@ export function useAnalysisEvents(analysisId, status) {
       return undefined;
     }
 
+    sseStateRef.current = { lastSequence: 0, snapshot: null, lastEvent: null, needsResync: false };
     let cancelled = false;
     let attempt = 0;
     let controller = null;
@@ -129,9 +130,11 @@ export function useAnalysisEvents(analysisId, status) {
             qc.invalidateQueries({ queryKey: queryKeys.analysisStatus(scope, analysisId) });
             qc.invalidateQueries({ queryKey: queryKeys.analysisSummary(scope, analysisId) });
 
-            const evStatus = next.lastEvent?.payload?.status;
+            const evStatus = ev.event === 'snapshot' ? next.snapshot?.status : next.lastEvent?.payload?.status;
             if (evStatus && TERMINAL_STATUSES.has(evStatus)) {
               setConnectionState('closed');
+              qc.invalidateQueries({ queryKey: queryKeys.analysisReport(scope, analysisId) });
+              qc.invalidateQueries({ queryKey: ['profile', scope] });
             }
           },
         });
@@ -144,6 +147,11 @@ export function useAnalysisEvents(analysisId, status) {
           parser.feed(decoder.decode(value, { stream: true }));
         }
 
+        if (!cancelled) {
+          qc.invalidateQueries({ queryKey: queryKeys.analysisStatus(scope, analysisId) });
+          qc.invalidateQueries({ queryKey: queryKeys.analysisSummary(scope, analysisId) });
+          setConnectionState('polling');
+        }
         if (!cancelled && sseStateRef.current.needsResync) {
           sseStateRef.current.needsResync = false;
           retryTimer = setTimeout(connect, 500);

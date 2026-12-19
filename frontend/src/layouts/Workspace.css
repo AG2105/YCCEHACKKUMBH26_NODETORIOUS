@@ -119,3 +119,12 @@
   .str-inspector { max-height: none; }
   .str-showing { margin-left: 0; }
 }
+.profile-journey-actions .checkbox-label { display: flex; align-items: flex-start; white-space: normal; gap: 9px; }
+.profile-journey-actions .checkbox-label span { min-width: 0; flex: 1; overflow-wrap: anywhere; }
+.profile-journey-actions input[type=checkbox] { flex: 0 0 auto; }
+.quick-profile-import label { display: flex; flex-direction: column; gap: 8px; margin: 16px 0; }
+.quick-profile-import input[type=file] { max-width: 100%; }
+.journey-results form label { display: flex; gap: 8px; margin: 12px 0; flex-wrap: wrap; }
+.run-identity { overflow-wrap: anywhere; max-width: 100%; color: #6c87a5; font-size: 12px; }
+
+.automatic-visualiser-index{display:flex;flex-wrap:wrap;gap:12px 20px}.automatic-visualiser{scroll-margin-top:24px;min-width:0;overflow:hidden}.automatic-visualiser>.page-stack{min-width:0}.automatic-visualiser .tumour-simulator-heading h1{font-size:24px}

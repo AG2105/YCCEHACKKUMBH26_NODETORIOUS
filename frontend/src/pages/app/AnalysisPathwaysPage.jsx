@@ -1,3 +1,4 @@
+import JourneyRequirements from '../../features/analysis/JourneyRequirements';
 import TumorResearchPanel from './TumorResearchPanel';
 import { useEffect, useMemo, useState } from 'react';
 import { useOutletContext, useParams } from 'react-router-dom';
@@ -219,5 +220,5 @@ function CanonicalPage() {
 export default function AnalysisPathwaysPage() {
   const { analysis } = useOutletContext() || {};
   const hasResearch = (analysis?.slots || analysis?.modules || []).some(slot => slot.moduleId === 'tumorResearch');
-  return hasResearch ? <TumorResearchPanel analysis={analysis} section="pathways" /> : <CanonicalPage />;
+  return <><JourneyRequirements modules={['tumorResearch','pathways']} title="Pathway requirements" />{hasResearch ? <TumorResearchPanel analysis={analysis} section="pathways" /> : <CanonicalPage />}</>;
 }

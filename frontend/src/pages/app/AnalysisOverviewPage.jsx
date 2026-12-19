@@ -1,4 +1,5 @@
-import TumorResearchPanel from './TumorResearchPanel';
+import AnalysisJourneyOverview from './AnalysisJourneyOverview';
+import AutomaticVisualisers from './AutomaticVisualisers';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useOutletContext, useParams } from 'react-router-dom';
 import { Activity, ArrowRight, Check, RefreshCw, RotateCcw, XCircle } from 'lucide-react';
@@ -43,7 +44,7 @@ export default function AnalysisOverviewPage() {
 
   if (!analysis) return null;
   if (isPatientMode) {
-    return <PatientSummaryView analysisId={analysisId} analysis={analysis} profile={profile} />;
+    return <div className="page-stack"><PatientSummaryView analysisId={analysisId} analysis={analysis} profile={profile} /><AutomaticVisualisers /></div>;
   }
 
   const slots = analysis.slots || analysis.modules || [];
@@ -124,6 +125,9 @@ export default function AnalysisOverviewPage() {
         </div>
       )}
 
+      <AutomaticVisualisers />
+      <details className="panel compact-panel"><summary>Analysis requirements and execution details</summary>
+      <AnalysisJourneyOverview />
       <ErrorNotice error={cancelMutation.error || retryMutation.error} />
 
       <div className="dashboard-stats">
@@ -133,7 +137,7 @@ export default function AnalysisOverviewPage() {
             <Activity size={17} />
           </div>
           <strong>{progressPct !== null ? `${progressPct}%` : isActive ? 'Running…' : analysis.status}</strong>
-          <p>{isActive && progressPct === null ? 'Indeterminate progress (worker active)' : 'Persisted run state'}</p>
+          <p>{isActive && progressPct === null ? 'Analysis in progress' : 'Persisted run state'}</p>
         </div>
 
         <div className="stat-card">
@@ -189,9 +193,9 @@ export default function AnalysisOverviewPage() {
         </dl>
       </section>
 
-      <TumorResearchPanel analysis={analysis} />
 
-      <section className="panel cases-panel">
+
+      <details className="panel cases-panel"><summary>Technical execution details</summary>
         <div className="panel-title">
           <div>
             <h2>
@@ -245,11 +249,12 @@ export default function AnalysisOverviewPage() {
             </tbody>
           </table>
         </div>
-      </section>
+      </details>
 
       <ScientificLimitationNote title="Execution semantics">
         A completed run with skipped or failed slots indicates partial coverage, not universal scientific success.
       </ScientificLimitationNote>
+      </details>
     </div>
   );
 }

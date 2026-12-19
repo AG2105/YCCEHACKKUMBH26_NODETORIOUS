@@ -7,7 +7,7 @@ const percent=value=>`${(value*100).toFixed(1)}%`;
 function unavailableMessage(moduleState){
  if(!moduleState)return 'This run did not include a cohort comparison.';
  if(moduleState.status==='SKIPPED'&&moduleState.skipReason==='MODULE_UNAVAILABLE'){
-  return 'The worker that claimed this run did not load the cohort-comparison handler. Restart or update the analysis worker, then run a new analysis. This is not a missing-reference-dataset message.';
+  return 'The analysis service did not load the cohort-comparison handler. Update and restart the backend, then run a new analysis. This is not a missing-reference-dataset message.';
  }
  if(moduleState.status==='SKIPPED'&&moduleState.skipReason==='MISSING_REFERENCE_RESOURCE'){
   return 'No compatible public cohort dataset is installed on the server. Import a permitted cBioPortal cohort and run the analysis again.';

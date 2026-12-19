@@ -246,12 +246,16 @@ test('FE-04: capability & readiness-gated configuration, dependency preview, and
   await page.goto(`/app/profiles/${profileId}/analyze`, { waitUntil: 'domcontentloaded' });
   await expect(page.getByRole('heading', { name: 'Configure & launch analysis' })).toBeVisible();
 
+  await page.getByText('Advanced analysis settings', { exact: true }).click();
   // Available modules remain selectable so missing inputs can be configured inline
   await expect(page.getByLabel('clonalEvolution')).toBeEnabled();
-  await expect(page.getByLabel('tumorResearch')).toBeChecked();
+  await expect(page.getByLabel('clinicalEvidence', { exact: true })).toBeChecked();
+  await page.getByLabel('clinicalEvidence', { exact: true }).uncheck();
+  await page.getByLabel('tumorResearch', { exact: true }).check();
   await page.getByLabel('Include experimental STRING propagation').check();
 
   await page.getByLabel('clinicalEvidence', { exact: true }).check();
+  await page.getByText('Execution details', { exact: true }).click();
   await page.getByLabel('Include optional upstream dependencies', { exact: false }).check();
   await expect(page.getByText(/automatically include dependencies: annotations/i)).toBeVisible();
 

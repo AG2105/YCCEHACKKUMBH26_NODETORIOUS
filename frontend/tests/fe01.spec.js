@@ -262,7 +262,7 @@ async function setupMockBackend(page, { failCases = false, expireNext = false } 
       return;
     }
 
-    if (path === `/profiles/${profileA.profileId}/analyses` && req.method() === 'POST') {
+    if ([ `/profiles/${profileA.profileId}/analyses`, `/profiles/${profileA.profileId}/analyze` ].includes(path) && req.method() === 'POST') {
       await route.fulfill({ status: 202, json: { success: true, data: analysisA, requestId: 'req-launch' } });
       return;
     }
@@ -337,19 +337,14 @@ test('navigates end-to-end through /app cases, upload, profile, and clinical evi
 
   await page.getByRole('link', { name: 'Upload mutation profile' }).click();
   await expect(page).toHaveURL(new RegExp(`/app/cases/${caseA.caseId}/upload$`));
-  await page.locator('input[type=file]').setInputFiles({
+  await page.getByLabel('Mutation file', {exact:true}).setInputFiles({
     name: 'sample.maf',
     mimeType: 'text/plain',
     buffer: Buffer.from('Hugo_Symbol\tChromosome\tStart_Position\tReference_Allele\nBRAF\t7\t140753336\tA\n'),
   });
-  await page.getByRole('button', { name: 'Inspect file' }).click();
-  await page.getByRole('button', { name: 'Configure metadata' }).click();
-  await page.getByRole('button', { name: 'Preview normalized records' }).click();
-  await page.getByRole('button', { name: 'Review & confirm' }).click();
-  await page.getByRole('button', { name: 'Persist genomic profile' }).click();
-  await expect(page).toHaveURL(new RegExp(`/app/profiles/${profileA.profileId}$`));
-
-  await page.getByRole('button', { name: 'Run clinical pipeline' }).click();
+  // Import starts analysis automatically once the declared sample and build are resolved.
+  await expect(page).toHaveURL(new RegExp(`/app/analyses/${analysisA.analysisId}$`));
+  await page.getByRole('navigation', {name:'Analysis sections'}).getByRole('link', {name:'Evidence',exact:true}).click();
   await expect(page).toHaveURL(new RegExp(`/app/analyses/${analysisA.analysisId}/evidence$`));
   await expect(page.getByText('Coverage 100%', { exact: true })).toBeVisible();
   await expect(page.locator('.evidence-card').first()).toBeVisible();
@@ -371,7 +366,7 @@ test('enforces capability-driven states for gated, pending, and unavailable modu
 
   // Unregistered/deferred capability: predictions
   await page.goto(`/app/analyses/${analysisA.analysisId}/predictions`, { waitUntil: 'domcontentloaded' });
-  await expect(page.getByText('Not registered on worker')).toBeVisible();
+  await expect(page.getByText('Prediction unavailable · This run has no validated research subtype analysis.')).toBeVisible();
 
   // Settings page shows live capabilities
   await page.goto('/app/settings', { waitUntil: 'domcontentloaded' });
@@ -493,7 +488,7 @@ test('setup keeps workspace settings and profile tools stay inside the profile',
 test('view finder keeps analysis destinations and setup works on mobile',async({page})=>{
  await setupMockBackend(page);await loginAs(page,userA.email);
  await page.goto(`/app/analyses/${analysisA.analysisId}/evidence`,{waitUntil:'domcontentloaded'});
- await expect(page.getByRole('navigation',{name:'Analysis sections'}).getByRole('link',{name:'Report',exact:true})).toHaveAttribute('href',`/app/analyses/${analysisA.analysisId}/report`);
+ await expect(page.getByRole('link',{name:'Export report',exact:true})).toHaveAttribute('href',`/app/analyses/${analysisA.analysisId}/report`);
  await page.getByRole('button',{name:/Find a view or tool/}).click();
  const finder=page.getByRole('dialog');
  await page.getByRole('textbox',{name:'Find a workspace view'}).fill('Visualisers');
@@ -514,7 +509,7 @@ test('view finder keeps analysis destinations and setup works on mobile',async({
 
 test('case to profile to analysis keeps one fixed sidebar and a clear return path',async({page})=>{
  await setupMockBackend(page);await loginAs(page,userA.email);
- const sidebarLinks=()=>page.locator('.sidebar nav a').evaluateAll(links=>links.map(link=>link.getAttribute('href')));
+ const sidebarLinks=()=>page.locator('.sidebar nav a').evaluateAll(links=>links.map(link=>link.getAttribute('href').split('?')[0]));
  await expect(page.locator('.sidebar')).toBeVisible();
  const initialLinks=await sidebarLinks();
  await page.getByRole('link',{name:'Research Cases',exact:true}).click();
@@ -534,10 +529,10 @@ test('case to profile to analysis keeps one fixed sidebar and a clear return pat
  await page.getByRole('link',{name:'Open profile',exact:true}).click();
  await expect(page.getByRole('navigation',{name:'Profile sections'})).toBeVisible();
  await page.screenshot({path:'/private/tmp/helixa-simple-profile.png',fullPage:true,animations:'disabled'});
- await page.getByRole('button',{name:'Run clinical pipeline',exact:true}).click();
- await expect(page).toHaveURL(/\/evidence$/);
+ await page.getByRole('button',{name:'Analyze',exact:true}).click();
+ await expect(page).toHaveURL(new RegExp(`/app/analyses/${analysisA.analysisId}$`));
  expect(await sidebarLinks()).toEqual(initialLinks);
- await expect(page.getByRole('navigation',{name:'Analysis sections'}).getByRole('link')).toHaveCount(4);
+ await expect(page.getByRole('navigation',{name:'Analysis sections'}).getByRole('link')).toHaveCount(5);
  await page.getByRole('combobox',{name:'More analysis tools'}).selectOption(`/app/analyses/${analysisA.analysisId}/pathways`);
  await expect(page).toHaveURL(/\/pathways$/);
  await page.screenshot({path:'/private/tmp/helixa-simple-analysis.png',fullPage:true,animations:'disabled'});
@@ -574,10 +569,12 @@ test('visualisers use top tabs and retain the selected analysis across profile v
   await page.goto(`/app/analyses/${analysisA.analysisId}/evidence`, { waitUntil: 'domcontentloaded' });
   const workflow = page.getByRole('navigation', { name: 'Research workflow' });
   await workflow.getByRole('link', { name: 'Visualisers', exact: true }).click();
+  await expect(page.getByRole('region',{name:'All visualizers',exact:true})).toBeVisible();
+  await page.getByRole('navigation',{name:'Visualiser sections'}).getByRole('link',{name:'3D tumour',exact:true}).click();
   await expect(page).toHaveURL(new RegExp(`/app/analyses/${analysisA.analysisId}/simulator$`));
   const tabs = page.getByRole('navigation', { name: 'Visualiser sections' });
   await expect(tabs.getByRole('link')).toHaveCount(6);
-  await expect(page.getByRole('navigation', { name: 'Analysis sections' })).toHaveCount(0);
+  await expect(page.getByRole('navigation', { name: 'Analysis sections' })).toHaveCount(1);
   await expect(page.locator('.visualiser-card')).toHaveCount(0);
   await tabs.getByRole('link', { name: 'Protein structure', exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/app/analyses/${analysisA.analysisId}/visualisers/proteins$`));
@@ -598,6 +595,8 @@ test('profile visualiser tabs remain available before selecting an analysis', as
   await loginAs(page, userA.email);
   await page.goto(`/app/profiles/${profileA.profileId}`, { waitUntil: 'domcontentloaded' });
   await page.getByRole('navigation', { name: 'Research workflow' }).getByRole('link', { name: 'Visualisers', exact: true }).click();
+  await expect(page.getByRole('heading',{name:'Advanced exploration'})).toBeVisible();
+  await page.getByRole('link',{name:'Protein Structure',exact:true}).click();
   await expect(page).toHaveURL(new RegExp(`/app/profiles/${profileA.profileId}/proteins$`));
   const tabs = page.getByRole('navigation', { name: 'Visualiser sections' });
   await expect(tabs.getByRole('link')).toHaveCount(6);

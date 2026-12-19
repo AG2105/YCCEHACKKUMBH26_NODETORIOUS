@@ -42,7 +42,7 @@ function CitationList({ citations }) {
   if (!citations?.length) return null;
 
   return (
-    <div style={{ marginTop: 10, borderTop: '1px solid #e2e7da', paddingTop: 8 }}>
+    <div style={{ marginTop: 10, borderTop: '1px solid #e0e8f2', paddingTop: 8 }}>
       <button
         type="button"
         onClick={() => setOpen(v => !v)}

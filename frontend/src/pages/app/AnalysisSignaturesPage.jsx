@@ -1,3 +1,4 @@
+import JourneyRequirements from '../../features/analysis/JourneyRequirements';
 import TumorResearchPanel from './TumorResearchPanel';
 import SignatureRecoveryBenchmark from '../../components/SignatureRecoveryBenchmark';
 import { useEffect, useMemo } from 'react';
@@ -79,7 +80,7 @@ export function SignatureResultView({ data, envelope }) {
         subtitle={`Catalogue: ${data.referenceSignatureVersion || 'COSMIC'} · Model: ${data.modelVersion || 'NNLS'}`}
         envelope={envelope}
         exportName={`helix-signatures-${data.analysisId || 'result'}.json`}
-        badgeText={data.genomeBuild || 'GRCh38'}
+        badgeText={data.genomeBuild || 'Unknown'}
       />
 
       <div className="dashboard-stats">
@@ -183,5 +184,5 @@ function CanonicalPage() {
 export default function AnalysisSignaturesPage() {
   const { analysis } = useOutletContext() || {};
   const hasResearch = (analysis?.slots || analysis?.modules || []).some(slot => slot.moduleId === 'tumorResearch');
-  return hasResearch ? <TumorResearchPanel analysis={analysis} section="signatures" /> : <CanonicalPage />;
+  return <><JourneyRequirements modules={['tumorResearch','signatures']} title="Signature requirements" />{hasResearch ? <TumorResearchPanel analysis={analysis} section="signatures" /> : <CanonicalPage />}</>;
 }

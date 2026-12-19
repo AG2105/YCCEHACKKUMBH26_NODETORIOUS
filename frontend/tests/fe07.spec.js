@@ -270,6 +270,7 @@ test('Protein Explorer initializes the real Molstar viewer and retries a failed 
   await page.getByRole('button', { name: 'Reset camera' }).click();
   await page.getByRole('navigation', { name: 'Research workflow' }).getByRole('link', { name: 'Profile', exact: true }).click();
   await page.getByRole('navigation', { name: 'Research workflow' }).getByRole('link', { name: 'Visualisers', exact: true }).click();
+  await page.getByRole('link',{name:'Protein Structure',exact:true}).click();
   await expect(page.getByRole('button', { name: 'Reset camera' })).toBeEnabled({ timeout: 30000 });
   expect(requests).toBe(2); // The successful structure download is reused after switching views.
   await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
@@ -300,7 +301,7 @@ test('FE-02 regression: internal navigation unsaved-change guard warns before di
   await mockFe07Api(page);
   await login(page);
 
-  await page.goto(`/app/cases/${caseId}/upload`, { waitUntil: 'domcontentloaded' });
+  await page.goto(`/app/cases/${caseId}/upload?advanced=1`, { waitUntil: 'domcontentloaded' });
   await page.locator('input[type=file]').first().setInputFiles({
     name: 'sample.maf',
     mimeType: 'text/plain',
@@ -309,7 +310,7 @@ test('FE-02 regression: internal navigation unsaved-change guard warns before di
 
   page.once('dialog', dialog => dialog.dismiss());
   await page.getByRole('link', { name: 'Back to case' }).click();
-  await expect(page).toHaveURL(new RegExp(`/app/cases/${caseId}/upload$`));
+  await expect(page).toHaveURL(new RegExp(`/app/cases/${caseId}/upload\\?advanced=1$`));
 });
 
 
@@ -347,4 +348,30 @@ test('protein coverage stays unverified when the provider omits residue bounds',
   await expect(page.getByText('Coverage unverified', { exact: true })).toBeVisible();
   await expect(page.getByText('Verified in coverage', { exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Refresh protein sources', exact: true })).toBeVisible();
+});
+
+test('protein explorer explains placeholder genes without presenting skipped providers as failures', async ({ page }) => {
+  await mockFe07Api(page);
+  await page.route(`**/api/v1/profiles/${profileId}/proteins`, route => route.fulfill({ json: { success: true, data: { contractVersion: '1.0.0', geneCount: 1, proteins: [{ contractVersion: '1.0.0', geneSymbol: 'SYNTHETIC_GENE_1', uniprotAccession: null, proteinName: null, sequenceLength: null, sequence: null, domains: [], mappedMutations: [], structures: [], availability: { uniprot: 'no_mapping', rcsb: 'not_requested', alphafold: 'not_requested' } }] } } }));
+  await login(page);
+  await page.goto(`/app/profiles/${profileId}/proteins`);
+  await expect(page.getByText('This test gene has no real protein structure', { exact: true })).toBeVisible();
+  await expect(page.getByText(/It does not identify a real protein/)).toBeVisible();
+  await expect(page.getByText(/RCSB and AlphaFold were not queried/)).toBeVisible();
+});
+
+test('protein explorer defaults to an available structure while preserving manual gene selection', async ({ page }) => {
+  await mockFe07Api(page);
+  const base = { contractVersion: '1.0.0', proteinName: null, sequence: null, sequenceLength: 10, domains: [], mappedMutations: [] };
+  await page.route(`**/api/v1/profiles/${profileId}/proteins`, route => route.fulfill({ json: { success: true, data: { contractVersion: '1.0.0', geneCount: 2, proteins: [
+    { ...base, geneSymbol: 'SYNTHETIC_GENE_1', uniprotAccession: null, structures: [], availability: { uniprot: 'no_mapping' } },
+    { ...base, geneSymbol: 'EGFR', uniprotAccession: 'P00533', proteinName: 'Test reference metadata', structures: [{ structureId: 'TEST', source: 'rcsb_pdb', format: 'mmcif', structureUrl: 'https://files.rcsb.org/download/TEST.cif' }], availability: { uniprot: 'available', rcsb: 'available', alphafold: 'not_requested' } },
+  ] } } }));
+  await page.route('https://files.rcsb.org/download/TEST.cif', route => route.fulfill({ contentType: 'text/plain', body: testStructure }));
+  await login(page);
+  await page.goto(`/app/profiles/${profileId}/proteins`);
+  await expect(page.getByRole('combobox', { name: 'Select gene' })).toHaveValue('1');
+  await expect(page.getByText('P00533', { exact: true })).toBeVisible();
+  await page.getByRole('combobox', { name: 'Select gene' }).selectOption('0');
+  await expect(page.getByText('This test gene has no real protein structure', { exact: true })).toBeVisible();
 });

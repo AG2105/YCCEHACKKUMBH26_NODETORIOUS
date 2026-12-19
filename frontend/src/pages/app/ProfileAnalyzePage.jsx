@@ -40,7 +40,10 @@ export default function ProfileAnalyzePage({ embedded = false, profileOverride, 
   const modulesQuery = useAnalysisModulesQuery();
   const launchMutation = useLaunchAnalysisMutation(profileId);
 
-  const [selected, setSelected] = useState(() => initialModules || (searchParams.get('modules') === 'clonalEvolution' ? ['clonalEvolution'] : ['tumorResearch']));
+  const [selected, setSelected] = useState(() => initialModules || (searchParams.get('modules') === 'clonalEvolution' ? ['clonalEvolution'] : ['clinicalEvidence']));
+  const [presetBusy, setPresetBusy] = useState(false);
+  const [presetError, setPresetError] = useState(null);
+  const [advanced, setAdvanced] = useState(embedded || Boolean(initialModules?.length) || searchParams.has('modules'));
   const [enableNetwork, setEnableNetwork] = useState(false);
   const [mutationMultiplicity, setMutationMultiplicity] = useState('');
   const [includeOptional, setIncludeOptional] = useState(false);
@@ -121,7 +124,7 @@ export default function ProfileAnalyzePage({ embedded = false, profileOverride, 
   const readinessMap = readinessQuery.data || {};
   const multiplicityInvalid = needsClonalInputs && mutationMultiplicity !== '' && (!Number.isFinite(Number(mutationMultiplicity)) || Number(mutationMultiplicity) <= 0);
   const numericInputsInvalid = needsClonalInputs && ((purity !== '' && !(Number(purity) > 0 && Number(purity) <= 1)) || Object.values(mutationInputs).some(fields => Object.entries(fields).some(([key, value]) => !Number.isFinite(Number(value)) || (key === 'vaf' ? Number(value) < 0 || Number(value) > 1 : Number(value) <= 0))));
-  const selectedBlocked = modulesQuery.isLoading || readinessQuery.isLoading || readinessQuery.isError || readinessQuery.isFetching || JSON.stringify(checkedParameters) !== JSON.stringify(runParameters) || plannedModules.some(id => !moduleList.some(mod => mod.id === id && isModuleSelectable(mod)) || readinessMap[id]?.status === 'BLOCKED') || numericInputsInvalid || (needsClonalInputs && readinessMap.clonalEvolution?.status === 'CONFIGURATION_REQUIRED' && mutationMultiplicity === '');
+  const selectedBlocked = modulesQuery.isLoading || readinessQuery.isLoading || readinessQuery.isError || readinessQuery.isFetching || JSON.stringify(checkedParameters) !== JSON.stringify(runParameters) || plannedModules.some(id => !moduleList.some(mod => mod.id === id && isModuleSelectable(mod)) || (id !== 'clinicalEvidence' && readinessMap[id]?.status === 'BLOCKED')) || numericInputsInvalid || (needsClonalInputs && readinessMap.clonalEvolution?.status === 'CONFIGURATION_REQUIRED' && mutationMultiplicity === '');
   const needsDrugIds = plannedModules.includes('resistanceForecast');
   const parsedDrugIds = drugIdsInput
     .split(',')
@@ -194,7 +197,7 @@ export default function ProfileAnalyzePage({ embedded = false, profileOverride, 
   }
 
   async function handleLaunch() {
-    if (selected.length === 0 || selectedBlocked || multiplicityInvalid || drugIdsInvalid || launchMutation.isPending) return;
+    if (selected.length === 0 || (advanced && selectedBlocked) || multiplicityInvalid || drugIdsInvalid || launchMutation.isPending || presetBusy) return;
     const parameters = Object.fromEntries(Object.entries(runParameters).filter(([id]) => plannedModules.includes(id)));
     if (selected.includes('tumorResearch')) parameters.tumorResearch = { network: enableNetwork };
     const payload = {
@@ -205,12 +208,11 @@ export default function ProfileAnalyzePage({ embedded = false, profileOverride, 
     };
 
     try {
+      if (!advanced && !embedded) { setPresetBusy(true); setPresetError(null); const run = await api(`/profiles/${profileId}/analyze`, { method: 'POST', body: {} }); navigate(`/app/analyses/${run.analysisId}`); return; }
       const run = await launchMutation.mutateAsync({ payload, idempotencyKey });
       if (onLaunched) { onLaunched(run); return; }
       navigate(`/app/analyses/${run.analysisId}${searchParams.get('returnTo') === 'visualisers' && selected.includes('clonalEvolution') ? '/simulator' : ''}`);
-    } catch {
-      // Retain idempotencyKey so retries of the same logical submission reuse it.
-    }
+    } catch (error) { setPresetError(error); } finally { setPresetBusy(false); }
   }
 
   return (
@@ -220,7 +222,7 @@ export default function ProfileAnalyzePage({ embedded = false, profileOverride, 
           <div className="eyebrow">ANALYSIS ORCHESTRATION</div>
           {embedded ? <h2>Configure this visualiser</h2> : <h1>Configure & launch analysis</h1>}
           <p>
-            Select available modules compatible with this profile ({profile?.mutationCount ?? '—'} mutations).
+            Analyze this profile ({profile?.mutationCount ?? '—'} mutations). Add specialist analyses only when you need them.
           </p>
         </div>
         {!embedded ? (
@@ -238,7 +240,15 @@ export default function ProfileAnalyzePage({ embedded = false, profileOverride, 
         </Link>}
       </div>
 
-      <ErrorNotice error={launchMutation.error || readinessQuery.error} />
+      <ErrorNotice error={presetError || launchMutation.error || readinessQuery.error} />
+      <section className="panel compact-panel"><h2>Recommended analysis</h2><p>The server selects eligible signatures, pathway, clone, cohort and evidence stages from this profile. Missing measurements or services are explained in the results; they do not block unrelated stages.</p></section>
+      <details className="panel compact-panel" open={advanced} onToggle={event => setAdvanced(event.currentTarget.open)}><summary>Advanced analysis settings</summary>
+      {selected.includes('tumorResearch') && <label className="checkbox-row">
+        <input type="checkbox" checked={enableNetwork} onChange={event => {
+          setEnableNetwork(event.target.checked);
+          setIdempotencyKey(makeIdempotencyKey());
+        }} /> Include experimental STRING propagation
+      </label>}
 
       {modulesQuery.isLoading || readinessQuery.isLoading ? (
         <SkeletonBlock rows={4} />
@@ -333,7 +343,8 @@ export default function ProfileAnalyzePage({ embedded = false, profileOverride, 
 
       {needsClonalInputs && <ClonalMeasurements profile={profile} purity={purity} values={mutationInputs} onPurity={value => { setPurity(value); setIdempotencyKey(makeIdempotencyKey()); }} onValues={value => { setMutationInputs(value); setIdempotencyKey(makeIdempotencyKey()); }} />}
 
-      <section className="panel compact-panel">
+      </details>
+      <details className="panel compact-panel"><summary>Execution details</summary>
         <div className="eyebrow">EXECUTION PLAN REVIEW</div>
         <div className="plan-summary">
           <label className="checkbox-label">
@@ -372,19 +383,20 @@ export default function ProfileAnalyzePage({ embedded = false, profileOverride, 
           </div>
         )}
 
+      </details>
+      {selectedBlocked && <p className="info-notice" role="status">{plannedModules.flatMap(id => readinessMap[id]?.missingPrerequisites || []).join('; ') || 'Checking analysis availability and input requirements…'} Open Advanced analysis settings for specialist inputs.</p>}
         <div className="wizard-actions">
           <Button
-            loading={launchMutation.isPending}
-            disabled={selected.length === 0 || selectedBlocked || multiplicityInvalid || drugIdsInvalid || launchMutation.isPending}
+            loading={launchMutation.isPending || presetBusy}
+            disabled={selected.length === 0 || (advanced && selectedBlocked) || multiplicityInvalid || drugIdsInvalid || launchMutation.isPending || presetBusy}
             onClick={handleLaunch}
           >
             <Play size={16} /> Launch analysis <ArrowRight size={16} />
           </Button>
         </div>
-      </section>
 
       <ScientificLimitationNote title="Research execution">
-        Module execution requires the background worker. Select any available module to configure it here. Launch becomes available after the live input, reference, and service checks pass.
+        Analysis runs automatically in the background. Select any available module to configure it here. Launch becomes available after the live input, reference, and service checks pass.
       </ScientificLimitationNote>
     </div>
   );

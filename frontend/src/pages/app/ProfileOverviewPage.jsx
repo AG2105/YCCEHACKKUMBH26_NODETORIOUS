@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useOutletContext, useParams } from 'react-router-dom';
 import {
   AlertTriangle,
@@ -11,7 +11,8 @@ import {
 import { Badge, Button, ErrorNotice } from '../../components/ui';
 import { ApiErrorState, ScientificLimitationNote, SkeletonBlock } from '../../components/common/StateViews';
 import {
-  useLaunchClinicalAnalysisMutation,
+  useLaunchMed03AnalysisMutation,
+  useProfileAnalysesQuery,
   useProfileProvenanceQuery,
   useProfileQualityQuery,
   useProfileReadinessQuery,
@@ -21,12 +22,14 @@ export default function ProfileOverviewPage() {
   const { profileId } = useParams();
   const location = useLocation();
   const navigate = useNavigate();
+  const [includeResearch, setIncludeResearch] = useState(true);
   const { profile, researchCase } = useOutletContext() || {};
 
+  const historyQuery = useProfileAnalysesQuery(profileId, { page: 1, limit: 1 });
   const qualityQuery = useProfileQualityQuery(profileId);
   const readinessQuery = useProfileReadinessQuery(profileId);
   const provenanceQuery = useProfileProvenanceQuery(profileId, { page: 1, limit: 1 });
-  const launchMutation = useLaunchClinicalAnalysisMutation(profileId);
+  const launchMutation = useLaunchMed03AnalysisMutation(profileId);
 
   useEffect(() => {
     document.title = 'Profile Overview · Helix';
@@ -34,6 +37,7 @@ export default function ProfileOverviewPage() {
 
   if (!profile) return null;
 
+  const latestRun = historyQuery.data?.items?.[0];
   const sample = profile.sampleMetadata?.[0] || {};
   const sourceFiles = profile.sourceFiles || [];
   const warnings = profile.validationWarnings || [];
@@ -42,7 +46,7 @@ export default function ProfileOverviewPage() {
   async function handleRunClinical() {
     try {
       const run = await launchMutation.mutateAsync();
-      navigate(`/app/analyses/${run.analysisId}/evidence`);
+      navigate(`/app/analyses/${run.analysisId}`, { state: { autoResearch: includeResearch } });
     } catch {
       // Surfaced via launchMutation.error
     }
@@ -59,7 +63,7 @@ export default function ProfileOverviewPage() {
           </p>
         </div>
         <Button className="button-outline" loading={launchMutation.isPending} onClick={handleRunClinical}>
-          <Play size={16} /> Run clinical pipeline
+          <Play size={16} /> Analyze
         </Button>
       </div>
 
@@ -70,6 +74,8 @@ export default function ProfileOverviewPage() {
       )}
 
       <ErrorNotice error={launchMutation.error} />
+      {latestRun && <div className="case-next-step"><strong>Continue your saved analysis · {latestRun.status}</strong><span>You can review existing results without uploading or running the same profile again.</span><Link className="source-link" to={`/app/analyses/${latestRun.analysisId}`}>Open saved results</Link><Link className="source-link" to={`/app/analyses/${latestRun.analysisId}/report`}>Open saved report</Link></div>}
+      <section className="panel compact-panel profile-journey-actions"><h2>Next: Analyze this profile</h2><p>Use the Analyze button above. Your file and cancer context are already selected; the server runs eligible research stages and explains any missing inputs. Ensembl and CIViC may be used for online annotation and evidence.</p><label className="checkbox-label"><input type="checkbox" checked={includeResearch} onChange={event => setIncludeResearch(event.target.checked)} /><span>Also retrieve PubMed research automatically when you open Evidence after analysis</span></label><p className="table-note">PubMed receives gene, available protein-change, and cancer search terms. Purity and copy-number inputs are needed only for specialist analyses.</p></section>
 
       <div className="dashboard-stats">
         <div className="stat-card">

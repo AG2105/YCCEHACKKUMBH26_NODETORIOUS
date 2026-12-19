@@ -1,9 +1,9 @@
-import { useRef, useState } from 'react';
-import { Link, Outlet, useLocation, useParams } from 'react-router-dom';
+import VisualiserNavigation from '../components/navigation/VisualiserNavigation';
+import { useEffect, useRef, useState } from 'react';
+import { Link, Outlet, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Activity, Dna } from 'lucide-react';
 import ResearchWorkflow from '../components/navigation/ResearchWorkflow';
 import RecordNavigation from '../components/navigation/RecordNavigation';
-import VisualiserNavigation from '../components/navigation/VisualiserNavigation';
 import VisualiserControls from '../components/navigation/VisualiserControls';
 import { Badge } from '../components/ui';
 import { useViewMode } from '../features/viewMode/useViewMode';
@@ -26,17 +26,16 @@ export default function AnalysisLayout() {
   const [visualiserPanel, setVisualiserPanel] = useState('');
   const visualiserControlRef = useRef(null);
   const { analysisId } = useParams();
-  const { pathname } = useLocation();
-  const visualiserView = /\/visualisers(?:\/|$)|\/(simulator|evolution|knowledge-graph|signatures)$/.test(pathname);
+  const location = useLocation();
+  const navigate = useNavigate();
+  const { pathname } = location;
+  useEffect(() => { if (typeof location.state?.autoResearch === 'boolean') sessionStorage.setItem(`helix.research.preference:${analysisId}`, String(location.state.autoResearch)); }, [analysisId, location.state?.autoResearch]);
+  const autoResearch = typeof location.state?.autoResearch === 'boolean' ? location.state.autoResearch : sessionStorage.getItem(`helix.research.preference:${analysisId}`) === 'true';
+  const visualiserView = /\/visualisers(?:\/|$)|\/(simulator|knowledge-graph)$/.test(pathname);
   const { isPatientMode } = useViewMode();
-  const initialQuery = useAnalysisStatusQuery(analysisId, { poll: false });
-  const statusValue = initialQuery.data?.status;
-  const { connectionState } = useAnalysisEvents(analysisId, statusValue);
-
-  // Only poll when SSE fell back to 'polling' state (never simultaneously with active SSE).
-  const statusQuery = useAnalysisStatusQuery(analysisId, {
-    poll: connectionState === 'polling',
-  });
+  // SSE is the fast path; periodic authoritative reads cover lost terminal events.
+  const statusQuery = useAnalysisStatusQuery(analysisId, { poll: 5000 });
+  const { connectionState } = useAnalysisEvents(analysisId, statusQuery.data?.status);
 
   const analysis = statusQuery.data;
   const summaryQuery = useAnalysisSummaryQuery(analysisId);
@@ -82,6 +81,7 @@ export default function AnalysisLayout() {
                 <Badge tone={connectionState === 'live' ? 'green' : 'amber'}>SSE: {connectionState}</Badge>
               )}
             </div>
+            <p className="run-identity">File: {profileQuery.data?.sourceFilename || 'Filename not recorded'} · Sample: {profileQuery.data?.sampleMetadata?.map(s => s.sampleId).join(', ') || 'Unknown'} · Build: {profileQuery.data?.genomeBuild || 'Unknown'}</p>
             {profileId && (
               <div className="context-parent">
                 <Dna size={13} />
@@ -94,17 +94,22 @@ export default function AnalysisLayout() {
           </div>
         </div>
 
-        <>{visualiserView ? <VisualiserNavigation analysisId={analysisId} profileId={profileId} /> : <RecordNavigation label="Analysis sections" primary={isPatientMode?[
+        <RecordNavigation label="Analysis sections" primary={isPatientMode?[
           {label:'Plain-Language Summary',to:`/app/analyses/${analysisId}`},
           {label:'Printable Summary',to:`/app/analyses/${analysisId}/report`},
           {label:'Visualisers',to:`/app/analyses/${analysisId}/visualisers`},
         ]:[
           {label:'Overview',to:`/app/analyses/${analysisId}`},
-          {label:'Clinical Evidence',to:`/app/analyses/${analysisId}/evidence`},
-          {label:'Report',to:`/app/analyses/${analysisId}/report`},
-          {label:'Visualisers',to:`/app/analyses/${analysisId}/visualisers`},
+          {label:'Signatures',to:`/app/analyses/${analysisId}/signatures`},
+          {label:'Pathways',to:`/app/analyses/${analysisId}/pathways`},
+          {label:'Clone Tree & Resistance',to:`/app/analyses/${analysisId}/clones`},
+          {label:'Evidence',to:`/app/analyses/${analysisId}/evidence`},
         ]} groups={isPatientMode?[]:[
-          {label:'Biological context',items:[
+          {label:'Advanced exploration',items:[
+            {label:'Visualisers',to:`/app/analyses/${analysisId}/visualisers`},
+            {label:'3D Tumour',to:`/app/analyses/${analysisId}/simulator`},
+            {label:'Genome Browser',to:`/app/analyses/${analysisId}/visualisers/genome`},
+            {label:'Protein Structure',to:`/app/analyses/${analysisId}/visualisers/proteins`},
             {label:'Mutational Signatures',to:`/app/analyses/${analysisId}/signatures`},
             {label:'Pathway Intelligence',to:`/app/analyses/${analysisId}/pathways`},
             {label:'PubMed Literature',to:`/app/analyses/${analysisId}/literature`},
@@ -118,7 +123,8 @@ export default function AnalysisLayout() {
           {label:'Tumour research',items:[
               {label:'Resistance Radar',to:`/app/analyses/${analysisId}/resistance`},
           ]},
-        ]}/>}</>
+        ]} action={{label:'Export report',to:`/app/analyses/${analysisId}/report`}}/>
+        {visualiserView && <VisualiserNavigation analysisId={analysisId} profileId={profileId} />}
 
       </div>
 
@@ -127,7 +133,8 @@ export default function AnalysisLayout() {
         <Outlet key={`${analysisId}:${profileId}`}
           context={{
             analysis,
-            openVisualiserPanel: panel => visualiserControlRef.current?.open(panel),
+            autoResearch,
+            openVisualiserPanel: panel => visualiserControlRef.current ? visualiserControlRef.current.open(panel) : navigate(`/app/profiles/${profileId}/${panel === 'configure' ? 'analyze?modules=clonalEvolution' : 'quality'}`),
             summary: summaryQuery.data || null,
             profile: profileQuery.data || null,
             connectionState,

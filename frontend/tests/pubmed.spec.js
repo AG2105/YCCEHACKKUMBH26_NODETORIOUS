@@ -60,3 +60,34 @@ test('PubMed search shows abstracts and retains saved results after a failed ref
   await page.getByRole('button', { name: 'Export PDF' }).click();
   expect((await download).suggestedFilename()).toContain('oncology-board-report-');
 });
+
+test('a normal clinical launch retrieves PubMed once without a second search click', async ({ page }) => {
+  let searches = 0, stored = null;
+  const caseId = 'case:11111111-1111-1111-1111-111111111111';
+  const run = { analysisId: id, profileId, caseId, status: 'COMPLETED', slots: [{ moduleId: 'clinicalEvidence', status: 'COMPLETED' }] };
+  await page.addInitScript(() => sessionStorage.setItem('helix.session', 'synthetic-token'));
+  await page.route('**/api/v1/**', async route => {
+    const path = new URL(route.request().url()).pathname.replace('/api/v1', '');
+    let data = {}, status = 200;
+    if (path === '/auth/me') data = { user: { id: 'user', name: 'Researcher', email: 'synthetic@example.org', role: 'doctor' } };
+    else if (path === `/profiles/${profileId}`) data = { profileId, caseId, mutationCount: 1, genomeBuild: 'GRCh38', createdAt: '2026-12-19T00:00:00Z' };
+    else if (path === `/cases/${caseId}`) data = { caseId, displayLabel: 'Test case', status: 'ACTIVE', createdAt: '2026-12-19T00:00:00Z' };
+    else if ([ `/profiles/${profileId}/analyses`, `/profiles/${profileId}/analyze` ].includes(path)) data = route.request().method() === 'POST' ? run : { items: [], pagination: { page: 1, limit: 1, total: 0 } };
+    else if (path.endsWith('/status')) data = run;
+    else if (path.endsWith('/clinical-evidence')) data = { status: 'complete', profileId, generatedAt: '2026-12-19T00:00:00Z', mutationCount: 1, results: [], unresolved: [], graph: { nodes: [], edges: [] } };
+    else if (path.endsWith('/literature')) {
+      if (route.request().method() === 'POST') { searches++; stored = report; }
+      data = stored; status = stored ? 200 : 404;
+    }
+    await route.fulfill({ status, json: { success: status === 200, data } });
+  });
+  await page.goto(`/app/profiles/${profileId}`);
+  await expect(page.getByRole('checkbox', { name: /Also retrieve PubMed/ })).toBeChecked();
+  await page.getByRole('button', { name: 'Analyze', exact:true }).click();
+  await page.getByRole('navigation',{name:'Analysis sections'}).getByRole('link',{name:'Evidence',exact:true}).click();
+  await expect(page.getByRole('link', { name: 'Synthetic lung cancer research' })).toBeVisible();
+  expect(searches).toBe(1);
+  await page.reload();
+  await expect(page.getByRole('link', { name: 'Synthetic lung cancer research' })).toBeVisible();
+  expect(searches).toBe(1);
+});

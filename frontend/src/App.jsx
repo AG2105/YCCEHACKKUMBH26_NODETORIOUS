@@ -23,6 +23,7 @@ const ProfileProteinsPage = lazy(() => import('./pages/app/ProfileProteinsPage')
 const ProfileAnalysesPage = lazy(() => import('./pages/app/ProfileAnalysesPage'));
 const ProfileAnalyzePage = lazy(() => import('./pages/app/ProfileAnalyzePage'));
 const AnalysisVisualisersPage = lazy(() => import('./pages/app/AnalysisVisualisersPage'));
+const AnalysisClonesPage = lazy(() => import('./pages/app/AnalysisClonesPage'));
 const AnalysisOverviewPage = lazy(() => import('./pages/app/AnalysisOverviewPage'));
 const AnalysisLiteraturePage = lazy(() => import('./pages/app/AnalysisLiteraturePage'));
 const AnalysisEvidencePage = lazy(() => import('./pages/app/AnalysisEvidencePage'));
@@ -110,6 +111,7 @@ export default function App() {
             <Route path="visualisers/proteins" element={<ProfileProteinsPage />} />
             <Route path="visualisers/genome" element={<ProfileGenomePage />} />
             <Route path="evidence" element={<AnalysisEvidencePage />} />
+            <Route path="clones" element={<AnalysisClonesPage />} />
             <Route path="signatures" element={<AnalysisSignaturesPage />} />
             <Route path="pathways" element={<AnalysisPathwaysPage />} />
             <Route path="evolution" element={<AnalysisEvolutionPage />} />

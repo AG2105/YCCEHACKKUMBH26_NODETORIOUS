@@ -1,11 +1,11 @@
 const reasons = {
-  MODULE_UNAVAILABLE: 'The worker that claimed this analysis did not have the requested module loaded. Start an up-to-date worker from this project, then run a new evaluation.',
-  UNSUPPORTED_CONFIGURATION: 'The worker and API have incompatible module versions or resource limits. Restart both from the same checkout, then run a new evaluation.',
+  MODULE_UNAVAILABLE: 'The requested analysis module is unavailable. Update and restart the backend, then run a new evaluation.',
+  UNSUPPORTED_CONFIGURATION: 'This analysis uses an incompatible module version or resource limit. Restart the backend from the updated project, then run a new evaluation.',
   DEPENDENCY_FAILURE: 'An upstream analysis module did not complete. Review its status before running again.',
   MISSING_INPUT_FIELDS: 'Required mutation annotations are missing. Review the mutation outcomes or annotation source.',
   MISSING_REFERENCE_RESOURCE: 'A required reference resource is unavailable. Check the configured reference data.',
   SERVICE_UNAVAILABLE: 'A required service was unavailable. Review the detailed report and try a new evaluation after connectivity is restored.',
-  TIMEOUT: 'The worker timed out while evaluating this profile. Review provider availability before trying again.',
+  TIMEOUT: 'Analysis timed out while evaluating this profile. Review provider availability before trying again.',
 };
 export function clinicalReportFailure(report) {
   if (!report || !['partial', 'unavailable'].includes(report.status)) return null;

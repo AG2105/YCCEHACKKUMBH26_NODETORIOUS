@@ -12,7 +12,7 @@ test('graph checks and response colors',()=>{
  expect(()=>compile(nodes,[...edges,{source:'output',target:'tumor'}],clones,10,{x:0},{A:{x:.1}})).toThrow(/Circular/)
  expect(()=>compile(nodes,edges,clones,10,{x:''},{A:{x:.1}})).toThrow(/numeric/)
  expect(response(1,null,1,2).label).toBe('Unknown')
- expect(response(.4,1,1,2).color).toBe('#22C55E')
+ expect(response(.4,1,1,2).label).toBe('Modeled response (≤50% of control)')
  expect(response(.8,1,1,2).color).toBe('#F59E0B')
  expect(response(1,1,1,0).color).toBe('#EF4444')
  expect(candidates({evidence:[{therapyIds:['A']}]})).toHaveLength(1)

@@ -1,5 +1,7 @@
-import { useEffect } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { api } from '../../lib/api';
+import QuickProfileImport from '../../features/ingestion/QuickProfileImport';
+import { useEffect, useState } from 'react';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import {
   ApiErrorState,
@@ -12,6 +14,8 @@ import { useCaseQuery } from '../../lib/query/hooks';
 
 export default function CaseUploadPage() {
   const { caseId } = useParams();
+  const [params] = useSearchParams();
+  const [advanced, setAdvanced] = useState(params.get('advanced') === '1');
   const navigate = useNavigate();
   const caseQuery = useCaseQuery(caseId);
 
@@ -65,7 +69,8 @@ export default function CaseUploadPage() {
         </Link>
       </div>
 
-      <IngestionWizard
+      <div className="page-actions"><button className="button button-outline" onClick={() => setAdvanced(!advanced)}>{advanced ? 'Use quick import' : 'Advanced import'}</button></div>
+      {advanced ? <IngestionWizard
         researchCase={researchCase}
         onPersisted={(res, run) => {
           if (run?.analysisId) {
@@ -74,7 +79,10 @@ export default function CaseUploadPage() {
           }
           navigate(`/app/cases/${caseId}?profile=${encodeURIComponent(res.profile.profileId)}`);
         }}
-      />
+      /> : <QuickProfileImport researchCase={researchCase} onPersisted={async (res, { analyze }) => {
+        if (analyze) { const run = await api(`/profiles/${res.profile.profileId}/analyze`, { method: 'POST', body: {} }); navigate(`/app/analyses/${run.analysisId}`); }
+        else navigate(`/app/profiles/${res.profile.profileId}`, { state: { duplicate: Boolean(res.duplicate) } });
+      }} />}
     </div>
   );
 }
