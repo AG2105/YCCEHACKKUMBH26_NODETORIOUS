@@ -7,11 +7,10 @@ export default function QuickProfileImport({ researchCase, onPersisted }) {
   const [file, setFile] = useState(null), [inspection, setInspection] = useState(null);
   const [sample, setSample] = useState(''), [build, setBuild] = useState(''), [error, setError] = useState(null);
   const inspect = useInspectFileMutation(), upload = useUploadProfileMutation(researchCase.caseId);
-  const [somatic, setSomatic] = useState(false), [provenance, setProvenance] = useState('');
   const [assay, setAssay] = useState(''), [companion, setCompanion] = useState(null);
   const [analyze, setAnalyze] = useState(true), [continuing, setContinuing] = useState(false);
   const saved = useRef(null);
-  useEffect(() => { saved.current = null; }, [somatic, provenance, assay, companion, sample, build]);
+  useEffect(() => { saved.current = null; }, [assay, companion, sample, build]);
   const controller = useRef(null);
   useEffect(() => () => controller.current?.abort(), []);
   async function select(next) {
@@ -32,13 +31,13 @@ export default function QuickProfileImport({ researchCase, onPersisted }) {
   }
   const declared = [...new Set(inspection?.genomeBuildDeclarations || [])].filter(Boolean);
   const detected = declared.length === 1 && /^(GRCh3[78]|hg(?:19|38)|3[78])$/i.test(declared[0]);
-  const ready = inspection && sample && (detected || build) && (!somatic || provenance.trim()) && !upload.isPending && !continuing;
+  const ready = inspection && sample && (detected || build) && !upload.isPending && !continuing;
   async function submit() {
     if (!ready || !file) return;
     setError(null);
     try {
       setContinuing(true);
-      const response = saved.current || await upload.mutateAsync({ file, copyNumberFile: companion, options: { selectedSample: sample, ...(!detected ? { genomeBuild: build } : {}), ...((somatic || assay || researchCase.cancerType) ? { metadata: { ...(assay ? { sequencingType: assay } : {}), ...(researchCase.cancerType ? { cancerType: researchCase.cancerType } : {}), ...(somatic ? { metadata: { med03: { somaticOnly: true, provenance: provenance.trim() } } } : {}) } } : {}) } });
+      const response = saved.current || await upload.mutateAsync({ file, copyNumberFile: companion, options: { selectedSample: sample, ...(!detected ? { genomeBuild: build } : {}), ...((assay || researchCase.cancerType) ? { metadata: { ...(assay ? { sequencingType: assay } : {}), ...(researchCase.cancerType ? { cancerType: researchCase.cancerType } : {}) } } : {}) } });
       saved.current = response;
       await onPersisted(response, { analyze });
     } catch (err) { setError(err); } finally { setContinuing(false); }
@@ -63,9 +62,7 @@ export default function QuickProfileImport({ researchCase, onPersisted }) {
       {detected ? <p>Genome build detected: <strong>{declared[0]}</strong></p> : <label>Genome build <small>{declared.length > 1 ? 'The file contains conflicting build declarations. Use advanced import to resolve them.' : 'This file does not declare its build. Select the build used to produce it.'}</small><select aria-label="Genome build" value={build} onChange={event => setBuild(event.target.value)}><option value="">Choose the known build</option><option value="GRCh38">GRCh38</option><option value="GRCh37">GRCh37</option></select></label>}
       {!!inspection.diagnostics?.length && <p className="field-error">{inspection.diagnostics.length} file issues detected. Import will validate each record and report rejected rows.</p>}
     </>}
-    <section><h3>Scientific context</h3><p>Only confirm facts established by your data source. Without somatic-call provenance, the research stages remain unavailable.</p>
-      <label><span><input type="checkbox" checked={somatic} onChange={event => setSomatic(event.target.checked)} /> I confirm these are verified somatic tumour calls</span></label>
-      {somatic && <label>Source of the somatic calls<input aria-label="Somatic call source" value={provenance} onChange={event => setProvenance(event.target.value)} placeholder="Caller/report or laboratory provenance" required /><small>Required for the signatures/pathway research pipeline. This is an attestation, not something inferred from the file.</small></label>}
+    <section><h3>Source metadata</h3><p>Somatic status is read automatically from MAF Mutation_Status or VCF SOMATIC flags. Missing declarations stay unknown; no confirmation is needed.</p>
       <label>Known sequencing assay<select aria-label="Sequencing assay" value={assay} onChange={event => setAssay(event.target.value)}><option value="">Not supplied</option><option value="WGS">Whole-genome (WGS)</option><option value="WES">Whole-exome (WES)</option><option value="PANEL">Gene panel</option></select></label>
       </section>
     <details><summary>Optional companion data</summary><label>Optional copy-number file<input type="file" accept=".csv,.tsv" onChange={async event => { const file = event.target.files[0]; const invalid = await validateCopyNumberFile(file); if (invalid) setError(new Error(invalid)); else { setCompanion(file || null); setError(null); } }} /></label>

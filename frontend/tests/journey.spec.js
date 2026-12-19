@@ -33,17 +33,13 @@ test('terminal report and header converge after a quiet stream disconnect',async
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   expect(tracker.reads()).toBeGreaterThanOrEqual(1);
 });
-test('missing scientific context can be supplied without a second upload or an invented assay',async({page})=>{
-  const tracker=await mock(page,{missing:true});
+test('uses source metadata without asking for somatic confirmation',async({page})=>{
+  await mock(page,{missing:true});
   await page.goto(`/app/analyses/${id}`);
-  await page.getByText('Analysis requirements and execution details',{exact:true}).click();
-  const button=page.locator('.journey-results').getByRole('button',{name:'Analyze with this context'});
-  await expect(button).toBeDisabled();
-  await page.locator('.journey-results').getByRole('checkbox',{name:'I confirm these are verified somatic calls',exact:true}).check();
-  await page.locator('.journey-results').getByRole('textbox',{name:'Research call source'}).fill('Verified source from laboratory report');
-  await expect(button).toBeEnabled();
-  await button.click();
-  await expect.poll(()=>tracker.submitted()).toEqual({parameters:{tumorResearch:{somaticProvenance:{confirmedSomatic:true,source:'Verified source from laboratory report'}}}});
+  await expect(page.getByRole('region',{name:'Explainable oncology board'})).toBeVisible();
+  await expect(page.getByRole('checkbox',{name:'I confirm these are verified somatic calls',exact:true})).toHaveCount(0);
+  await expect(page.getByRole('textbox',{name:'Research call source'})).toHaveCount(0);
+  await expect(page.getByText('No supported subtype prediction to explain.',{exact:false})).toBeVisible();
 });
 
 test('opens every visualizer on the results page without selecting a tool',async({page})=>{
@@ -55,4 +51,19 @@ test('opens every visualizer on the results page without selecting a tool',async
     await expect(board.getByRole('region',{name:`${name} visualizer`,exact:true})).toBeVisible();
   }
   await expect(board.getByText('No completed clonal analysis',{exact:true})).toBeVisible();
+});
+
+test('oncology board displays persisted SHAP contributions with an explicit baseline',async({page})=>{
+  await mock(page);
+  await page.route('**/analyses/*/status',route=>route.fulfill({json:{success:true,data:{analysisId:id,profileId,caseId,status:'COMPLETED',slots:[{moduleId:'tumorResearch',status:'COMPLETED'}]}}}));
+  const shap={status:'completed',method:'SHAP PermutationExplainer',baseValue:-1,predictionValue:0.5,additivityResidual:0,output:'Calibrated Basal-vs-Other log odds',baseline:'Single reference vector of training feature means',features:[{feature:'gene:TP53',value:1,referenceValue:0.2,shapValue:1.5,source:'Observed gene indicator'}],limitations:['Attribution does not establish causation.']};
+  await page.route('**/analyses/*/results/tumorResearch',route=>route.fulfill({json:{success:true,data:{result:{status:'COMPLETED',data:{stages:{prediction:{status:'completed',reasons:[],data:{predicted_class:'Basal',basal_probability:0.622,model_version:'synthetic-SHAP-fixture',explanation:{shap}}}}}}}}}));
+  await page.goto(`/app/analyses/${id}`);
+  const board=page.getByRole('region',{name:'Explainable oncology board'});
+  await expect(board.getByText('SHAP PermutationExplainer',{exact:true})).toBeVisible();
+  await expect(board.getByText('Single reference vector of training feature means',{exact:true})).toBeVisible();
+  await expect(board.getByText('Reference score -1.0000',{exact:false})).toContainText('model score 0.5000');
+  await board.getByText('All SHAP values and observed inputs',{exact:true}).click();
+  await expect(board.getByRole('cell',{name:'gene:TP53',exact:true})).toBeVisible();
+  await expect(board.getByText('Attribution does not establish causation.',{exact:true})).toBeVisible();
 });

@@ -370,6 +370,9 @@ function Pathways({ enrichment, network }) {
       ]} />
       <Details title="Reactome background and annotation diagnostics" values={Object.fromEntries(Object.entries(ora).filter(([key])=>key !== 'pathways'))} />
     </>}
+    {ora?.geneMappings?.length > 0 && <section className="panel compact-panel"><h3>Source gene-to-pathway mappings</h3><p>{ora.mappingNote} Somatic status: {ora.somaticStatus}.</p><ResultsTable rows={ora.geneMappings} columns={[
+      ['Pathway', row=><a href={`https://reactome.org/content/detail/${encodeURIComponent(row.pathwayId)}`}>{row.name}</a>], ['Supplied genes',row=>row.genes.join(', ')],
+    ]}/></section>}
     {ora && !ora.pathways && <Details title="Reactome annotation diagnostics" values={ora} />}
     <StringNetworkCard result={result} network={network} />
     {result?.pathways && <div className="str-ranked-wrap">
