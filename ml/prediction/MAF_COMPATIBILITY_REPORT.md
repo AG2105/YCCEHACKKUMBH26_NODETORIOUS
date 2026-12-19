@@ -216,7 +216,7 @@ Each numbered row is the exact artifact column. **G** means a positive indicator
 Run from the repository root, with the pinned mutation and annotation files already cached. The historical audit reads the pinned METABRIC cohort inputs strictly for offline evaluation. The live CLI has no dependency on those cohort files.
 
 ```powershell
-python -m pip install --target "$env:TEMP/med03-api-deps" -r ml/requirements-api.txt
+python -m pip install --target "$env:TEMP/med03-api-deps" -r ml/requirements.txt
 $env:PYTHONPATH = "$env:TEMP/med03-api-deps;$pwd/ml/tests;$pwd/ml;$pwd"
 $env:MED03_NO_TRAIN = '1'
 $env:OPENBLAS_NUM_THREADS = '1'

@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import express from 'express';
 import request from 'supertest';
 import { signJwt } from '../src/modules/auth/jwt.js';
@@ -229,7 +229,11 @@ describe('Case-context-aware RAG Assistant API', () => {
   let tokenUserADoctor;
   let tokenUserB;
 
+  afterEach(() => vi.unstubAllEnvs());
+
   beforeEach(() => {
+    // Unit fixtures exercise the deterministic responder without using local API credentials.
+    vi.stubEnv('GEMINI_API_KEY', '');
     app = buildApp(createFakeStore());
     tokenUserA = signJwt({ sub: 'user_a', email: 'a@example.com', name: 'Patient A', role: 'patient' }, TEST_SECRET, { expiresInSeconds: 300 });
     tokenUserADoctor = signJwt({ sub: 'user_a', email: 'a@example.com', name: 'Dr A', role: 'doctor' }, TEST_SECRET, { expiresInSeconds: 300 });

@@ -9,7 +9,7 @@ try {
     if ($LASTEXITCODE) { throw "Python 3.11 required in .venv" }
     .\.venv\Scripts\python.exe -m ensurepip --upgrade
     if ($LASTEXITCODE) { throw "pip initialization failed" }
-    .\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+    .\.venv\Scripts\python.exe -m pip install -r requirements.txt
     if ($LASTEXITCODE) { throw "Dependency installation failed" }
     .\.venv\Scripts\python.exe -m pip check
     if ($LASTEXITCODE) { throw "Dependency conflict" }

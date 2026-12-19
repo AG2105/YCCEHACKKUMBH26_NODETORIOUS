@@ -29,9 +29,9 @@ Healthy response: HTTP 200, `success: true`, data with status `ok`, database `co
 
 The app has Helmet, CORS, 1 MiB JSON/form parsing, Pino safe request logging and standard JSON errors. CORS remains permissive for development. No bodies, URLs, headers, raw exception details or genomic records belong in logs. Morgan remains installed from the initial scaffold but Pino replaces its middleware.
 
-See [architecture](../docs/ARCHITECTURE.md), [ownership](../docs/TEAM_OWNERSHIP.md), [API contracts](../docs/API_CONTRACTS.md), and [shared schema guide](../contracts/README.md). Root contracts must be shipped with the backend; deployment packaging is outside Phase 0. No production database models, file ingestion, ML implementations, background workers or biological integrations are included.
+See [architecture](../docs/ARCHITECTURE.md), [ownership](../docs/MODULE_OWNERSHIP.md), [API contracts](../docs/API_CONTRACTS.md), and [shared schema guide](../contracts/README.md). Root contracts must be shipped with the backend; deployment packaging is outside Phase 0. No production database models, file ingestion, ML implementations, background workers or biological integrations are included.
 
-## Clinical evidence (Nisarg)
+## Clinical evidence (Evidence)
 
 CIViC lookup is available at `POST /api/v1/evidence/lookup`; schemas at `GET /api/v1/evidence/contracts`. Run `npm run evidence:lookup -- examples/evidence-request.json` without MongoDB. See [module documentation](src/modules/evidence/README.md) for matching semantics, snapshots, and integration contracts.
 ## Phase 1 ingestion
@@ -56,6 +56,6 @@ Stored READY profiles can now run through missing-field Ensembl annotation and C
 
 All versioned resource/reference routes require bearer authentication; health and sign-in remain public. Configure `JWT_SECRET` with >=32 unpredictable characters before startup. Existing ownerless synthetic cases are quarantined rather than automatically assigned. `npm start` starts the API and worker together with the same production registry.
 
-See [frontend API handoff](../docs/FRONTEND_API_HANDOFF.md), [reference/Python setup](../docs/REFERENCE_DATA_SETUP.md), [security](../docs/SECURITY_AND_ACCESS_CONTROL.md) and [milestone limitations](../docs/PHASE_6_7_REPORT.md). JSON reports are available under `/api/v1/analyses/:analysisId/report`; simulations are independent child analyses. Runtime provider/readiness failures remain explicit.
+See [frontend API handoff](../docs/FRONTEND_API_HANDOFF.md), [reference/Python setup](../docs/REFERENCE_DATA_SETUP.md), [security](../docs/SECURITY_AND_ACCESS_CONTROL.md) and [milestone limitations](../EVAL_REPORT.md). JSON reports are available under `/api/v1/analyses/:analysisId/report`; simulations are independent child analyses. Runtime provider/readiness failures remain explicit.
 
 `MED03_PYTHON=/path/to/tested/python node scripts/smoke-milestone.js` starts real isolated API/worker/Python processes, uses disposable MongoDB and public reference variants, checks ownership/results/SSE and runs an explicitly hypothetical scenario. It makes live scientific API calls; it never uses your configured MongoDB database. Override Python using the tested environment, and run from this directory or repository root with the corresponding script path.

@@ -57,7 +57,7 @@ export function createProductionRegistry(models, {
     },
   });
   registerCohortAdapter(registry, { store: cohortStore });
-  registerScientificAdapters(registry, { includeParam: false });
+  registerScientificAdapters(registry, { includeClonal: false });
   registerClonalAdapters(registry, clonalClient ? { client: clonalClient } : {});
   registerTumorResearch(registry);
   return registerGraphAdapter(registerPathwayAdapter(registry));

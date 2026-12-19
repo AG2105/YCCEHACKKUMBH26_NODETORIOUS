@@ -1,6 +1,6 @@
 {
   "info": {
-    "name": "Param reviewed visualizations",
+    "name": "Clonal research visualizations",
     "description": "Synthetic data. Expected snapshots captured from the actual API.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
@@ -23,7 +23,7 @@
           },
           {
             "key": "X-Request-ID",
-            "value": "synthetic-param-demo"
+            "value": "synthetic-clonal-demo"
           }
         ],
         "url": "{{baseUrl}}/health"
@@ -178,7 +178,7 @@
           },
           {
             "key": "X-Request-ID",
-            "value": "synthetic-param-demo"
+            "value": "synthetic-clonal-demo"
           }
         ],
         "url": "{{baseUrl}}/clonality/infer",
@@ -343,7 +343,7 @@
           },
           {
             "key": "X-Request-ID",
-            "value": "synthetic-param-demo"
+            "value": "synthetic-clonal-demo"
           }
         ],
         "url": "{{baseUrl}}/phylogeny/reconstruct",
@@ -508,7 +508,7 @@
           },
           {
             "key": "X-Request-ID",
-            "value": "synthetic-param-demo"
+            "value": "synthetic-clonal-demo"
           }
         ],
         "url": "{{baseUrl}}/resistance/forecast",
@@ -673,7 +673,7 @@
           },
           {
             "key": "X-Request-ID",
-            "value": "synthetic-param-demo"
+            "value": "synthetic-clonal-demo"
           }
         ],
         "url": "{{baseUrl}}/simulation/run",
@@ -838,7 +838,7 @@
           },
           {
             "key": "X-Request-ID",
-            "value": "synthetic-param-demo"
+            "value": "synthetic-clonal-demo"
           }
         ],
         "url": "{{baseUrl}}/clonality/infer",

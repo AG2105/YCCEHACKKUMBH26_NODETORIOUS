@@ -1,4 +1,4 @@
-"""Param's canonical service. Run on port 8002 per the merged team plan."""
+"""Clonal canonical service. Run on port 8002 per the merged team plan."""
 from datetime import UTC, datetime
 from re import fullmatch
 from typing import Annotated, Any

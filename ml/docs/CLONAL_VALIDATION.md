@@ -1,6 +1,6 @@
-# Param validation record
+# Clonal validation record
 
-This records observed local validation for Param's research service. Canonical contracts and the existing Node.js stack are retained. The service is app.clonal_main:app on port 8002.
+This records observed local validation for the clonal research service. Canonical contracts and the existing Node.js stack are retained. The service is app.clonal_main:app on port 8002.
 
 ## Automated validation
 
@@ -38,8 +38,8 @@ These are a small synthetic smoke evaluation, not clinical-cohort performance. T
 Run the evaluation from ml, choosing a new output directory.
 
 ```powershell
-.\.venv\Scripts\python.exe -m evaluation.generate_clonal_cases tmp\new_param_cases --seed 731 --cases 6
-.\.venv\Scripts\python.exe run_eval.py clones tmp\new_param_cases\manifest.json
+.\.venv\Scripts\python.exe -m evaluation.generate_clonal_cases tmp\new_clonal_cases --seed 731 --cases 6
+.\.venv\Scripts\python.exe run_eval.py clones tmp\new_clonal_cases\manifest.json
 ```
 
 ## Synthetic topology recovery under read-count noise

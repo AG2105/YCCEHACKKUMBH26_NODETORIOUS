@@ -9,12 +9,12 @@ The orchestration registry uses the **existing ModuleResult enum**. No biologica
 | pathways | Anuj | annotations only when input lacks complete gene coverage | none | unavailable |
 | prediction | Anuj | signatures, pathways | none | unavailable |
 | explainability | Anuj | prediction | none | unavailable |
-| clonalEvolution | Param | none | none | registered HTTP adapter; single- and multi-sample conditional inference, with explicit purity/CN or supported read-count genotype alternatives |
-| resistanceForecast | Param | clonalEvolution | clinicalEvidence | registered; measured assays or explicit UNKNOWN rows |
-| simulation | Param | clonalEvolution, resistanceForecast | clinicalEvidence | registered; explicit research parameters or matched assay calibration required |
-| clinicalEvidence | Nisarg | none | annotations | unavailable |
-| knowledgeGraph | Vedansh / Nisarg by agreed adapter | none | annotations, pathways, clinicalEvidence | unavailable |
-| cohortComparison | Nisarg | annotations when profile genes are incomplete | none | research-only gene prevalence and overlap against imported public cohorts |
+| clonalEvolution | Clonal | none | none | registered HTTP adapter; single- and multi-sample conditional inference, with explicit purity/CN or supported read-count genotype alternatives |
+| resistanceForecast | Clonal | clonalEvolution | clinicalEvidence | registered; measured assays or explicit UNKNOWN rows |
+| simulation | Clonal | clonalEvolution, resistanceForecast | clinicalEvidence | registered; explicit research parameters or matched assay calibration required |
+| clinicalEvidence | Evidence | none | annotations | unavailable |
+| knowledgeGraph | Vedansh / Evidence by agreed adapter | none | annotations, pathways, clinicalEvidence | unavailable |
+| cohortComparison | Evidence | annotations when profile genes are incomplete | none | research-only gene prevalence and overlap against imported public cohorts |
 
 Proposed separate phylogeny, biological/clinical graph, protein/literature/trial and drug-sensitivity identifiers do not all have separate canonical v1 ModuleResult output slots. They are not silently added as incompatible enums. Phylogeny belongs in ClonalResult/clonalEvolution until coordinated otherwise; graphs use KnowledgeGraph. Unsupported extra IDs/configuration are rejected. Drug sensitivity is a required resource for resistance readiness, not incorrectly equated to clinical evidence. Predictive cohort models remain unavailable; the current cohortComparison handler is descriptive only.
 
@@ -56,9 +56,9 @@ Vedansh's `annotateMutationProfile` exists, but accepts a separate biological pr
 ## Owner actions for Phase 6
 
 - Anuj: register signatures/pathways/prediction/explainability adapters with actual feature schemas, reference versions, model prerequisites and idempotency. Signatures require reference context independently of annotation.
-- Param: register clonalEvolution/resistanceForecast/simulation adapters with calibrated count/CN/purity requirements and real drug sensitivity inputs. Simulation outputs must remain researchOnly. Agree phylogeny slot semantics before adding identifiers.
+- Clonal: register clonalEvolution/resistanceForecast/simulation adapters with calibrated count/CN/purity requirements and real drug sensitivity inputs. Simulation outputs must remain researchOnly. Agree phylogeny slot semantics before adding identifiers.
 - Vedansh: coordinate an annotation adapter between the biological contract family and canonical ModuleResult, plus knowledgeGraph/resource readiness. Preserve source versions and unsupported-reference warnings.
-- Nisarg: supply canonical ClinicalEvidence[] and cohort artifacts with source-specific levels and explicit cohort feature/resource requirements. Coordinate graph enrichment and new optional output schemas before expanding the enum.
+- Evidence: supply canonical ClinicalEvidence[] and cohort artifacts with source-specific levels and explicit cohort feature/resource requirements. Coordinate graph enrichment and new optional output schemas before expanding the enum.
 
 Pallav owns registry bootstrap, scheduling, fencing and artifact publication. No team implementation was altered and no biological algorithm/ML HTTP client was added by Phases 3–5.
 
@@ -66,7 +66,7 @@ Pallav owns registry bootstrap, scheduling, fencing and artifact publication. No
 
 The default analysis service now uses createProductionRegistry, registering clinicalEvidence version clinical-pipeline-1. It performs missing-field annotation internally and publishes the frozen ClinicalEvidence array. See [pipeline guide](CLINICAL_PIPELINE.md). ModuleRegistry itself remains a bare registry for explicit injection and tests. Other unregistered modules still skip honestly.
 
-Param's adapters are registered by createProductionRegistry. See PARAM_INTEGRATION.md for readiness, configuration, resource provenance and real-data limits. Older unavailable-handler descriptions above describe the original rollout.
+the clonal service adapters are registered by createProductionRegistry. See CLONAL_INTEGRATION.md for readiness, configuration, resource provenance and real-data limits. Older unavailable-handler descriptions above describe the original rollout.
 
 ## Phase 6/7 current production state (supersedes earlier placeholder inventory)
 
@@ -77,9 +77,9 @@ Param's adapters are registered by createProductionRegistry. See PARAM_INTEGRATI
 | pathways | Unit-seed weighted personalized PageRank baseline | Scientific service; bounded STRING/UniProt/Reactome network; genes or annotation prerequisite |
 | prediction | Unavailable | Approved labelled cohort, task, trained model and validated features absent |
 | explainability | Unavailable | Compatible trained model/attribution implementation absent |
-| clonalEvolution | Param infer + phylogeny | Healthy clonal service, one build, positive per-sample purity, local CN and supplied or explicitly modeled multiplicities. Joint profiles need a focus sample and at least one sample with complete locus-by-sample counts. Partial samples contribute measured CCFs with null conditional support. |
-| resistanceForecast | Param quantitative assay adapter | Completed clones; explicit drug IDs; matched quantitative observations/evidence for non-null support; otherwise UNKNOWN |
-| simulation | Param research population dynamics | Clones/resistance, explicit disjoint fractions and full valid scenario/rate configuration |
+| clonalEvolution | Clonal infer + phylogeny | Healthy clonal service, one build, positive per-sample purity, local CN and supplied or explicitly modeled multiplicities. Joint profiles need a focus sample and at least one sample with complete locus-by-sample counts. Partial samples contribute measured CCFs with null conditional support. |
+| resistanceForecast | Clonal quantitative assay adapter | Completed clones; explicit drug IDs; matched quantitative observations/evidence for non-null support; otherwise UNKNOWN |
+| simulation | Clonal research population dynamics | Clones/resistance, explicit disjoint fractions and full valid scenario/rate configuration |
 | clinicalEvidence | Existing stored-profile CIViC pipeline | Variant context; real provider or correctly configured snapshot |
 | knowledgeGraph | Canonical merge of available profile/analytical/evidence relationships | Original profile plus optional validated annotations/pathways/clones/evidence |
 | cohortComparison | Research-only profile-to-cohort gene statistics | One sample, 1–250 usable gene symbols, up to 10 imported cBioPortal datasets / 20,000 reference samples, and at most 20 cancer-type groups per dataset |

@@ -6,7 +6,7 @@ import { ModuleRegistry } from '../src/modules/analysis/registry.js';
 
 const fixture = name => JSON.parse(readFileSync(new URL(
   '../../contracts/fixtures/' + name + '.valid.json', import.meta.url), 'utf8'));
-describe('canonical Param HTTP client', () => {
+describe('canonical Clonal HTTP client', () => {
   it('validates both sides and sends only fixed endpoint paths', async () => {
     const request = fixture('ProfileAnalysisRequest'), result = fixture('ClonalResult');
     let target;
@@ -36,7 +36,7 @@ describe('canonical Param HTTP client', () => {
     await expect(client.call('clonality',fixture('ProfileAnalysisRequest')))
       .rejects.toMatchObject({code:'MODULE_FAILED'});
   });
-  it('registers all Param modules and keeps missing multiplicity blocked', async () => {
+  it('registers all Clonal modules and keeps missing multiplicity blocked', async () => {
     const registry=registerClonalAdapters(new ModuleRegistry(),{client:{call:async()=>{}}});
     expect(registry.list().filter(e=>e.available)).toHaveLength(3);
     const profile=fixture('ProfileAnalysisRequest').profile;

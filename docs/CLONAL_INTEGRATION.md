@@ -1,4 +1,4 @@
-# Param analysis integration
+# Clonal analysis integration
 
 The existing Node.js and MongoDB stack now registers clonalEvolution, resistanceForecast and simulation through backend/src/modules/analysis/clonal.adapters.js. Actual computations are made by HTTP calls to the Python service. Shared v1 schemas and backend output publication rules are preserved.
 
@@ -15,7 +15,7 @@ From backend, use the existing .env and MongoDB configuration. Confirm CLONAL_ML
 
 Create a case and upload a MAF/VCF plus an optional copy-number CSV through POST /api/v1/cases/:caseId/profiles. Preserve declared assembly and provide measured purity in upload options metadata. For multi-sample files, inspect first, then specify `selectedSamples` and provide `metadataBySample` keyed by sample ID; this stores distinct observations in one canonical profile. Multiplicity may be supplied or explicitly inferred from read counts with a uniform discrete genotype prior. Missing purity and copy number are not imputed.
 
-POST /api/v1/profiles/:profileId/analyses with the configuration in backend/examples/param-analysis.json. That example is entirely hypothetical, using clone-1 and clone-2 as expected for the synthetic demo. Real analyses need the actual inferred clone IDs and explicit measured or hypothetical parameters. The worker must be running for queued jobs to execute.
+POST /api/v1/profiles/:profileId/analyses with the configuration in backend/examples/clonal-analysis.json. That example is entirely hypothetical, using clone-1 and clone-2 as expected for the synthetic demo. Real analyses need the actual inferred clone IDs and explicit measured or hypothetical parameters. The worker must be running for queued jobs to execute.
 
 Poll /api/v1/analyses/:analysisId/status or use the existing events endpoint. Retrieve /api/v1/analyses/:analysisId/results/clonalEvolution, resistanceForecast or simulation.
 
@@ -37,7 +37,7 @@ From backend on this machine, the installed MongoDB binary can avoid another dow
 $env:MONGOMS_SYSTEM_BINARY = "C:/Program Files/MongoDB/Server/8.3/bin/mongod.exe"
 $env:MONGOMS_VERSION = "8.3.3"
 $env:MONGOMS_RUNTIME_DOWNLOAD = "false"
-$env:PARAM_TEST_PYTHON = (Resolve-Path ../ml/.venv/Scripts/python.exe).Path
+$env:CLONAL_TEST_PYTHON = (Resolve-Path ../ml/.venv/Scripts/python.exe).Path
 npm exec -- vitest run tests/clonalClient.test.js tests/clonalPipeline.test.js
 ```
 
@@ -50,13 +50,13 @@ The pipeline tests verify all three stored artifacts, missing-purity handling, p
 Run from ml.
 
 ```powershell
-.\.venv\Scripts\python.exe scripts/fetch_param_validation.py
+.\.venv\Scripts\python.exe scripts/fetch_clonal_validation.py
 .\.venv\Scripts\python.exe -m evaluation.validate_public_data --output tmp/public-validation.json
 ```
 
-The downloader verifies commit-pinned URLs, sizes and SHA-256 hashes. It fetches about 245 KB and never runs at startup. Raw research tables and verified_drug_measurements.json remain under ignored data/validation/param. Existing files are verified, not silently replaced.
+The downloader verifies commit-pinned URLs, sizes and SHA-256 hashes. It fetches about 245 KB and never runs at startup. Raw research tables and verified_drug_measurements.json remain under ignored data/validation/clonal. Existing files are verified, not silently replaced.
 
-See PARAM_PUBLIC_DATA_VALIDATION.json for observed aggregate results and source metadata.
+See CLONAL_PUBLIC_DATA_VALIDATION.json for observed aggregate results and source metadata.
 
 The SciClone publication companion contains a real AML case with paired primary/relapse VAFs and model-derived clustering labels. On 804 eligible mutations, joint clustering selected five groups versus five published groups; adjusted Rand agreement was 0.9960470445820153. This compares VAF clustering only. It is not CCF accuracy, ancestry validation or proof of true clone labels. Measured purity and mutation multiplicity are not supplied, so no patient CCF values were invented.
 
@@ -73,4 +73,4 @@ Source repositories do not provide a clear dataset-specific redistribution grant
 
 The current focused backend run passed 61 tests across clonal-client, ingestion and persistence files using the installed MongoDB binary. Targeted ESLint passed for changed JavaScript files; the repository-wide lint reports three existing errors in assistant modules. The ML suite passed 126 tests with `tests/test_prediction_scientific_api.py` excluded because `httpx2` is unavailable; the 22 focused clonal tests and Ruff checks on changed Python files passed. Canonical validation passed 29 schemas and 68 shared fixtures. The repository-wide Ruff run reports 32 diagnostics outside the changed Python files.
 
-Existing Windows test-fixture URL paths were corrected using fileURLToPath. The cross-language persistence test now supports PARAM_TEST_PYTHON and the existing local ML virtual environment, with a bounded integration-test startup timeout. Assertions were retained. The dedicated worker smoke test allows a bounded 15-second startup window under concurrent suite load. Python test imports and the SBS96 fixture path work when tests run from the ml directory.
+Existing Windows test-fixture URL paths were corrected using fileURLToPath. The cross-language persistence test now supports CLONAL_TEST_PYTHON and the existing local ML virtual environment, with a bounded integration-test startup timeout. Assertions were retained. The dedicated worker smoke test allows a bounded 15-second startup window under concurrent suite load. Python test imports and the SBS96 fixture path work when tests run from the ml directory.

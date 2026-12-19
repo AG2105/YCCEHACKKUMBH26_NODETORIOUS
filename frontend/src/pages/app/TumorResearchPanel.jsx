@@ -96,8 +96,8 @@ function Spectrum({ title, spectrum, activities }) {
 function StringNetworkCard({ result, network }) {
   const observed = result?.observedGraphCoverage;
   const graph = result?.graph;
-  const rawNodes = result?.displayGraph?.nodes ?? [];
-  const rawEdges = result?.displayGraph?.edges ?? [];
+  const rawNodes = useMemo(() => result?.displayGraph?.nodes ?? [], [result?.displayGraph?.nodes]);
+  const rawEdges = useMemo(() => result?.displayGraph?.edges ?? [], [result?.displayGraph?.edges]);
   const baseMin = Number(graph?.confidence ?? 700);
   const [scope, setScope] = useState('focused');
   const [minScore, setMinScore] = useState(baseMin);

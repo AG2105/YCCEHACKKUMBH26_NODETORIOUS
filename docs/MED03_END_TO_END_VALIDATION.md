@@ -30,9 +30,9 @@ Machine-readable summary: [MED03_ACCEPTANCE_RESULTS.json](MED03_ACCEPTANCE_RESUL
 | WGS subtype abstention (`prediction_unavailable`) | **READY** | Returns `status: "unavailable"`, `data: null`, `reasons: ["unsupported_assay"]` in `0.04 ms` with no legacy score. |
 | Eligible `METABRIC_173` panel subtype (`0.2.0-research`) | **READY** | `ml/tests/test_prediction_scientific_api.py::test_eligible_panel_probability_matches_saved_model` matches saved `0.2.0-research` probability exactly with `counterfactual_status: "unsupported"`. |
 | Real browser E2E (upload → persist → worker → UI) | **CONDITIONAL** | Passed end-to-end with Google Chrome (`PLAYWRIGHT_CHANNEL=chrome`). Verified live Reactome ORA (`2722 tested pathways`, `4 of 107 input genes`), ID83 heading/chart, and `Prediction unavailable`. Screenshot captured at `$env:TEMP\med03-browser-acceptance.json.png`. Minor `Coverage 10000%` badge bug noted. |
-| Param clonality & phylogeny (`clonalEvolution`) | **CONDITIONAL** | Adapter checks purity > 0, measured VAF, local total CN, and positive multiplicity. On public PCAWG MAF lacking those inputs, skips cleanly with `MISSING_INPUT_FIELDS`. `clonalClient.test.js` (5/5 passed). |
+| Clonal clonality & phylogeny (`clonalEvolution`) | **CONDITIONAL** | Adapter checks purity > 0, measured VAF, local total CN, and positive multiplicity. On public PCAWG MAF lacking those inputs, skips cleanly with `MISSING_INPUT_FIELDS`. `clonalClient.test.js` (5/5 passed). |
 | Resistance forecast (`resistanceForecast`) | **BLOCKED** | Raw MAF alone has no matched quantitative clone-drug assay evidence. No scores or trajectories are fabricated. |
-| Nisarg clinical evidence (`clinicalEvidence`) | **CONDITIONAL** | `evidence.handover.js` projects only `directlyApplicable` CIViC records with URL/PMID/timestamp (`datasetVersion: null`). `evidence.test.js` (12/12 passed), `clinicalPipeline.test.js` (5/5 passed). |
+| Evidence clinical evidence (`clinicalEvidence`) | **CONDITIONAL** | `evidence.handover.js` projects only `directlyApplicable` CIViC records with URL/PMID/timestamp (`datasetVersion: null`). `evidence.test.js` (12/12 passed), `clinicalPipeline.test.js` (5/5 passed). |
 
 ---
 

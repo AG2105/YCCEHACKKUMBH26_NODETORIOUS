@@ -140,7 +140,7 @@ def run(directory: Path, seed: int = 42) -> dict:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     root = Path(__file__).resolve().parents[1]
-    parser.add_argument("--directory", type=Path, default=root / "data/validation/param")
+    parser.add_argument("--directory", type=Path, default=root / "data/validation/clonal")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args()

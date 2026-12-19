@@ -1,7 +1,36 @@
--r requirements-api.txt
-numpy>=1.26,<3
-pandas>=2.2,<3
-scipy>=1.13,<2
-scikit-learn>=1.5,<2
-networkx>=3.3,<4
-pyfaidx>=0.9,<1
+# Unified MED-03 dependencies (Python 3.11).
+# Core versions preserve the recorded integration environment; optional bio/viz ranges remain explicit.
+# From repository root: python -m pip install -r ml/requirements.txt
+# pysam/SigProfiler may require Linux or WSL when Windows wheels are unavailable.
+
+# API and canonical contract validation
+fastapi==0.168.3
+uvicorn==0.58.0
+pydantic==2.14.4
+pydantic-settings==2.16.4
+jsonschema==4.26.0
+referencing==0.37.0
+
+# CPU scientific computation
+numpy==2.4.6
+pandas==2.3.3
+scipy==1.17.1
+scikit-learn==1.9.1
+networkx==3.6.1
+pyfaidx==0.9.4
+
+# Biological processing and signature analysis
+pysam>=0.22
+SigProfilerMatrixGenerator
+SigProfilerAssignment
+
+# Visualization and development
+plotly>=5,<7
+pytest==9.2.0
+ruff==0.17.8
+httpx2>=2.18,<3
+
+# Optional GNN dependencies: deliberately excluded from the default CPU install.
+# Install PyTorch first, then PyTorch Geometric in separate commands:
+# python -m pip install "torch>=2.3,<3" --index-url https://download.pytorch.org/whl/cpu
+# python -m pip install "torch-geometric>=2.5,<3"

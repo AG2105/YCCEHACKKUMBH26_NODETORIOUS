@@ -1,4 +1,4 @@
-# Param presentation demo
+# Clonal presentation demo
 
 All inputs, assay observations and evidence records in this directory are synthetic. The expected JSON snapshots were captured from the actual API and checked against simple mathematical expectations. The service does not use these snapshots to generate results.
 
@@ -15,7 +15,7 @@ Keep that terminal running. Swagger is available at http://127.0.0.1:8002/docs.
 
 ## Show it in Postman
 
-1. Import Param.postman_collection.json from this directory.
+1. Import Clonal.postman_collection.json from this directory.
 2. Keep baseUrl set to http://127.0.0.1:8002.
 3. Open each request and click Send. Bodies and headers are already populated.
 4. Show the response JSON and the passed Postman tests.
@@ -47,13 +47,13 @@ For this simulation, the first population's inferred net growth under the agent 
 With the service running, use another terminal from ml.
 
 ```powershell
-.\.venv\Scripts\python.exe scripts/demo_param.py --output tmp\fresh_param_demo
+.\.venv\Scripts\python.exe scripts/demo_clonal.py --output tmp\fresh_clonal_demo
 ```
 
 For an automatic verification that starts and stops its own temporary server, use a free port 8002.
 
 ```powershell
-.\.venv\Scripts\python.exe scripts/demo_param.py --start-server --output tmp\fresh_param_demo
+.\.venv\Scripts\python.exe scripts/demo_clonal.py --start-server --output tmp\fresh_clonal_demo
 ```
 
 The script validates canonical outputs, verifies the mathematical expectations and writes the Postman collection, request JSON, actual response snapshots and verification.json. It stops only the temporary server it starts. It never modifies prediction code or downloads patient data.
@@ -61,6 +61,6 @@ The script validates canonical outputs, verifies the mathematical expectations a
 
 ## Reviewed visualizations
 
-Import the updated collection as a new collection named Param reviewed visualizations to preserve previous AI-generated previews. Send each request and use the response Visualization tab. It now renders the current JSON with explicit labels for assignment stability, conditional topology, synthetic measurements and modeled relative burden. See VISUAL_REVIEW.md for an explanation of each supplied screenshot.
+Import the updated collection as a new collection named Clonal research visualizations to preserve previous AI-generated previews. Send each request and use the response Visualization tab. It now renders the current JSON with explicit labels for assignment stability, conditional topology, synthetic measurements and modeled relative burden. See VISUAL_REVIEW.md for an explanation of each supplied screenshot.
 
 The six generated Postman scripts and their 16 assertions were checked with node scripts/check_demo_visuals.cjs. HTTP results were separately verified against the actual API. These checks do not claim that the Postman desktop UI was operated automatically.

@@ -27,5 +27,5 @@ def fetch(destination: Path) -> None:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--destination", type=Path, default=ROOT / "data/validation/param")
+    parser.add_argument("--destination", type=Path, default=ROOT / "data/validation/clonal")
     fetch(parser.parse_args().destination)

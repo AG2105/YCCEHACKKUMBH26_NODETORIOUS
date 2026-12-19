@@ -4,8 +4,8 @@ const path = require("node:path");
 const vm = require("node:vm");
 const assert = require("node:assert/strict");
 const root = path.resolve(__dirname, "..");
-const directory = path.join(root, "demo", "param");
-const collection = JSON.parse(fs.readFileSync(path.join(directory, "Param.postman_collection.json"), "utf8"));
+const directory = path.join(root, "demo", "clonal");
+const collection = JSON.parse(fs.readFileSync(path.join(directory, "Clonal.postman_collection.json"), "utf8"));
 let checks = 0;
 
 function render(item, body, status, includeAssertions = true) {

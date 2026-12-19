@@ -1,5 +1,5 @@
 """Reference Python consumer of canonical schemas; no patient data or inference.
-Install: pip install -r contracts/python/requirements.txt
+Install: pip install -r ml/requirements.txt
 Run: python contracts/python/validate.py
 """
 import json

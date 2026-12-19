@@ -9,7 +9,7 @@ ml\.venv\Scripts\python.exe -m ml.scripts.twin_demo
 
 ## Live workflow
 
-Start the normal authenticated Node API, MongoDB, analysis worker and Param's clonal service. Vite proxies /api to port 8000 unless VITE_API_PROXY_TARGET is set. Configure CLONAL_ML_SERVICE_URL on the worker for the actual clonal service, which defaults to port 8002. See [Param integration](PARAM_INTEGRATION.md) for upload requirements and a sample analysis configuration. The default clinical-only analysis cannot supply clonal results.
+Start the normal authenticated Node API, MongoDB, analysis worker and Clonal service. Vite proxies /api to port 8000 unless VITE_API_PROXY_TARGET is set. Configure CLONAL_ML_SERVICE_URL on the worker for the actual clonal service, which defaults to port 8002. See [Clonal integration](CLONAL_INTEGRATION.md) for upload requirements and a sample analysis configuration. The default clinical-only analysis cannot supply clonal results.
 
 Open Simulator for an analysis at `/app/analyses/<analysisId>/simulator`. The old Digital Twin route redirects here. The adapter retrieves completed module artifacts, sample metadata and paginated mutation rows. A valid simulation can supply the exclusive starting masses if the clonal result lacks them. A baseline with only overlapping CCF values is unavailable. Live failures never load the synthetic fixture.
 

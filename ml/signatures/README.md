@@ -3,7 +3,7 @@
 See [paired validation](VALIDATION.md) for audit findings and the zero-cosine cases. Run these from the repository root to repeat the comparison or save per-sample sparse results.
 
 ```powershell
-python -m pip install -r contracts/python/requirements.txt
+python -m pip install -r ml/requirements.txt
 python -B -m ml.signatures.validation
 python -B -m ml.signatures.cli benchmark --seed 42 --sparse --output sparse.json
 python -B contracts/python/validate.py
@@ -18,7 +18,7 @@ Add `--analysis-id YOUR_ID` to analyze to emit the repository's validated v1 Sig
 Run from the repository root with Python 3.11+. No service or database is required.
 
 ```powershell
-python -m pip install -r requirements-ml.txt
+python -m pip install -r ml/requirements.txt
 python -m reference.signatures.download_references --genome-build GRCh38
 python -m reference.signatures.download_references --genome-build GRCh37
 python -m pytest ml/signatures/tests -q

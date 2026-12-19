@@ -25,11 +25,11 @@ Future calls use `ML_REQUEST_TIMEOUT_MS` (default 120000), JSON content type, X-
 | Anuj | POST /prediction/predict | ProfileAnalysisRequest | PredictionResult |
 | Anuj | POST /prediction/explain | ExplainRequest | ModuleResult, module=explainability, status=COMPLETED |
 | Anuj | POST /counterfactual/analyze | CounterfactualRequest | CounterfactualResult |
-| Param | GET /health | None | ServiceHealth |
-| Param | POST /clonality/infer | ProfileAnalysisRequest | ClonalResult |
-| Param | POST /phylogeny/reconstruct | ClonalRequest | ClonalResult |
-| Param | POST /resistance/forecast | ResistanceRequest | ResistanceResult |
-| Param | POST /simulation/run | SimulationRequest | SimulationResult |
+| Clonal | GET /health | None | ServiceHealth |
+| Clonal | POST /clonality/infer | ProfileAnalysisRequest | ClonalResult |
+| Clonal | POST /phylogeny/reconstruct | ClonalRequest | ClonalResult |
+| Clonal | POST /resistance/forecast | ResistanceRequest | ResistanceResult |
+| Clonal | POST /simulation/run | SimulationRequest | SimulationResult |
 
 Each name resolves to `contracts/v1/<name>.schema.json`. Successes are direct contract payloads, not Express envelopes; Pallav's future adapters will wrap them in ModuleResult where needed. Explanation is already enveloped because it has no standalone biological result contract. CounterfactualResult is research-only and not included in AnalysisResult v1. SimulationResult can be exchanged through ModuleResult but is not an aggregate slot in AnalysisResult v1.
 
@@ -57,7 +57,7 @@ See `contracts/README.md` for normative cross-field rules, genomic coordinates a
 
 ## Phase 6/7 integration update
 
-Frozen `contracts/v1` schemas and fixture expectations remain unchanged. Production adapters validate canonical input/output. `app.scientific_main` serves the real canonical signature/pathway boundary; `app.clonal_main` serves Param's existing canonical API. Pathway HTTP input is an explicit `{request: ProfileAnalysisRequest, network: ...}` sidecar, not a redefinition of ProfileAnalysisRequest. Network fields/validation and mathematics are implemented in `ml/app/services/pathway_adapter.py`.
+Frozen `contracts/v1` schemas and fixture expectations remain unchanged. Production adapters validate canonical input/output. `app.scientific_main` serves the real canonical signature/pathway boundary; `app.clonal_main` serves the clonal service existing canonical API. Pathway HTTP input is an explicit `{request: ProfileAnalysisRequest, network: ...}` sidecar, not a redefinition of ProfileAnalysisRequest. Network fields/validation and mathematics are implemented in `ml/app/services/pathway_adapter.py`.
 
 HTTP auth errors extend only the HTTP envelope taxonomy (UNAUTHORIZED/CONFLICT/RATE_LIMITED). Access control and exact endpoint/payload inventory are documented in `SECURITY_AND_ACCESS_CONTROL.md` and `FRONTEND_API_HANDOFF.md`.
 

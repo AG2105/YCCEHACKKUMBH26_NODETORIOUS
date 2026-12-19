@@ -1,17 +1,17 @@
 # Reference resources and reproducible scientific services
 
-Use Python 3.11 and the tested `ml/requirements-integration.lock.txt`. From repository root:
+Use Python 3.11 and `ml/requirements.txt`. Recorded integration versions for core dependencies are pinned in that single file. From repository root:
 
 ```bash
 python3.11 -m venv ml/.venv
-ml/.venv/bin/python -m pip install -r ml/requirements-integration.lock.txt
+ml/.venv/bin/python -m pip install -r ml/requirements.txt
 export PYTHONPATH="$PWD:$PWD/ml"
 ml/.venv/bin/python -m uvicorn app.scientific_main:app --host 127.0.0.1 --port 8001 --no-access-log
 # Separate terminal, same PYTHONPATH:
 ml/.venv/bin/python -m uvicorn app.clonal_main:app --host 127.0.0.1 --port 8002 --no-access-log
 ```
 
-The scientific service has canonical `/health`, an operational `/capabilities` sidecar, `/api/v1/signatures/analyze` and `/api/v1/pathways/analyze`. Param's service retains its existing five endpoints. The legacy `app.main` signature route also calls the real adapter; its legacy health/status and other stub routes are not the canonical integration service. Use `app.scientific_main` for the Node adapter.
+The scientific service has canonical `/health`, an operational `/capabilities` sidecar, `/api/v1/signatures/analyze` and `/api/v1/pathways/analyze`. The clonal service retains its existing five endpoints. The legacy `app.main` signature route also calls the real adapter; its legacy health/status and other stub routes are not the canonical integration service. Use `app.scientific_main` for the Node adapter.
 
 ## SBS signatures
 

@@ -136,7 +136,7 @@ def ordering():
     from itertools import combinations
 
     root = Path(__file__).resolve().parents[1]
-    raw = (root/"data/validation/param/aml_clusters.tsv").read_bytes()
+    raw = (root/"data/validation/clonal/aml_clusters.tsv").read_bytes()
     manifest = json.loads((root/"evaluation/public_data_sources.json").read_text())
     if hashlib.sha256(raw).hexdigest() != manifest["aml_clusters.tsv"]["sha256"]:
         raise ValueError("AML checksum mismatch")

@@ -11,7 +11,7 @@ from app.services.joint_clonality import cluster_vectors
 
 def run():
     root = Path(__file__).resolve().parents[1]
-    path = root/"data/validation/param/aml_clusters.tsv"
+    path = root/"data/validation/clonal/aml_clusters.tsv"
     spec = json.loads((root/"evaluation/public_data_sources.json").read_text())["aml_clusters.tsv"]
     if hashlib.sha256(path.read_bytes()).hexdigest() != spec["sha256"]:
         raise ValueError("Unverified AML input")

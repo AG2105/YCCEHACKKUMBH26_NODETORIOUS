@@ -7,10 +7,10 @@ flowchart LR
   Consumer --> Express[Express /api/v1]
   Express --> Mongo[(MongoDB)]
   Express -. planned validated requests .-> Anuj[Anuj FastAPI :8001]
-  Express -. planned validated requests .-> Param[Param FastAPI :8002]
+  Express -. planned validated requests .-> Clonal[Clonal FastAPI :8002]
   Contracts[contracts/v1 JSON Schema] --> Express
   Contracts --> Anuj
-  Contracts --> Param
+  Contracts --> Clonal
 ```
 
 Only health routes are registered today. Dotted service connections are planned, not implemented. Python services are not needed for Express startup or tests. MongoDB must connect before the HTTP listener opens.

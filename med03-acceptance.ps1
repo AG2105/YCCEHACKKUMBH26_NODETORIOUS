@@ -11,7 +11,7 @@
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
 $env:PYTHONPATH = "$PythonDependencies;$root/ml/tests;$root/ml;$root"
-$env:PARAM_TEST_PYTHON = (Get-Command python).Source
+$env:CLONAL_TEST_PYTHON = (Get-Command python).Source
 $env:MED03_PCAWG_PREFIX = (Resolve-Path $PcaWgPrefix).Path
 $env:REFERENCE_FASTA_GRCH37 = (Resolve-Path $Fasta).Path
 $env:COSMIC_ID_GRCH37 = (Resolve-Path $IdReference).Path

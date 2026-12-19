@@ -22,11 +22,11 @@ def test_public_validation_rejects_unpinned_bytes(tmp_path):
 
 
 @pytest.mark.skipif(
-    not (ROOT / "data/validation/param/aml_clusters.tsv").exists(),
+    not (ROOT / "data/validation/clonal/aml_clusters.tsv").exists(),
     reason="Explicit pinned public-data download required",
 )
 def test_independent_public_dataset_audit():
-    result = run(ROOT / "data/validation/param")
+    result = run(ROOT / "data/validation/clonal")
     assert result["synthetic"] is False
     assert result["clonality"]["sourceRows"] == 815
     assert result["clonality"]["includedRows"] == 804

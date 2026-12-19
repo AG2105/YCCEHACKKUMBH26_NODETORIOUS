@@ -44,7 +44,7 @@ For example, R-HSA-9006934 included only PIK3CA among these two genes, giving âˆ
 Use Python 3.11 and the [baseline environment](README.md). Choose unused filenames. Keep real inputs and outputs private. The example creates an explicit artificial vector for a software check only.
 
 ```powershell
-python -m pip install -r requirements-ml.txt -r contracts/python/requirements.txt numpy==2.3.5 scipy==1.17.1 scikit-learn==1.8.0 ruff==0.17.8
+python -m pip install -r ml/requirements.txt numpy==2.3.5 scipy==1.17.1 scikit-learn==1.8.0 ruff==0.17.8
 python -B -m ml.pathways.cli download
 python -B -c "import json; from ml.prediction.inference import DOMAIN,template; r=template(); r.update(DOMAIN,analysisId='arithmetic-test'); r['features']={g:int(g in ('TP53','PIK3CA')) for g in r['features']}; json.dump(r,open('example.json','x'))"
 python -B -m ml.prediction.cli explain --input example.json --output detail.json --contract-output module.json

@@ -94,7 +94,7 @@ Measurement filters are exact `drugId`, `cellLineId`, `cancerType`, `metric`; ge
 
 **Drug intelligence:** a record means “this source measured this value for this drug on this cell line.” GDSC `LN_IC50` stays in `ln(micromolar)`, AUC stays dimensionless, and original source identifiers are retained. A measured zero remains zero; missing/invalid values are not filled. PRISM fitted AUC can exceed one and is preserved with a warning. Values are not pooled across metrics, doses, sources or releases. Targets are putative source annotations. There is no fitted drug recommendation or patient-response predictor in this module.
 
-**Param:** these assays are reference data for a separately validated response model. His current resistance engine needs paired treated/control population assays. AUC/IC50 are not those inputs, and this implementation does not convert them into clone kill rates, resistance labels, or response probabilities.
+**Clonal:** these assays are reference data for a separately validated response model. His current resistance engine needs paired treated/control population assays. AUC/IC50 are not those inputs, and this implementation does not convert them into clone kill rates, resistance labels, or response probabilities.
 
 **Cancer cohorts / Anuj:** `features.ndjson` has `sampleId`, `groupId`, `split`, `mutatedGeneIndices`, `unseenGeneCount`, cancer label and survival outcomes. `vocabulary.ndjson` maps indices to genes. Fit transformations and models on `train` only; tune on `dev`; reserve `held_out` for final evaluation. This release does not train or evaluate a classifier. A single-cancer subset cannot validate a multicancer classifier.
 

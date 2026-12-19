@@ -1,6 +1,6 @@
 # Integrated clinical evidence pipeline
 
-The pipeline loads the exact stored profile, obtains cancer context from its associated case, enriches missing gene/protein annotations with Vedansh's Ensembl service, and projects the result into Nisarg's CIViC contract. It processes all mutations rather than the first page of a list endpoint. Groups above 50 mutations are chunked for evidence lookup. Annotation and evidence records never overwrite the original ingestion records.
+The pipeline loads the exact stored profile, obtains cancer context from its associated case, enriches missing gene/protein annotations with Vedansh's Ensembl service, and projects the result into Evidence's CIViC contract. It processes all mutations rather than the first page of a list endpoint. Groups above 50 mutations are chunked for evidence lookup. Annotation and evidence records never overwrite the original ingestion records.
 
 ## Postman: immediate result
 
@@ -36,7 +36,7 @@ Other analytical modules are not registered by this integration. Existing COSMIC
 
 ## Verification
 
-`npm test` runs all Vitest suites. Persistence tests invoke Python; install `contracts/python/requirements.txt` in your Python environment. Tests use disposable MongoDB instances and mocked external providers, never the configured application database. New tests exercise real case creation, MAF upload, storage reconstruction, the actual annotation mapper, clinical matching and durable worker artifacts, plus provider/annotation failures and profiles above the lookup batch limit.
+`npm test` runs all Vitest suites. Persistence tests invoke Python; install `ml/requirements.txt` in your Python environment. Tests use disposable MongoDB instances and mocked external providers, never the configured application database. New tests exercise real case creation, MAF upload, storage reconstruction, the actual annotation mapper, clinical matching and durable worker artifacts, plus provider/annotation failures and profiles above the lookup batch limit.
 
 ## Frontend background evaluations
 
@@ -46,6 +46,6 @@ GET /api/v1/analyses/:analysisId/clinical-evidence returns that report after the
 
 ## Shared-database worker isolation
 
-Set ANALYSIS_QUEUE_NAMESPACE to the same value in an API server and its matching worker. The local clinical workspace uses nisarg_clinical. The namespace prefixes analysis run, attempt, event and artifact collections; cases and mutation profiles remain shared. Workers on the default/other queues cannot claim namespaced jobs. Old analysis history remains in its original collections and is not deleted or migrated. New frontend runs create fresh analyses.
+Set ANALYSIS_QUEUE_NAMESPACE to the same value in an API server and its matching worker. The local clinical workspace uses clinical. The namespace prefixes analysis run, attempt, event and artifact collections; cases and mutation profiles remain shared. Workers on the default/other queues cannot claim namespaced jobs. Old analysis history remains in its original collections and is not deleted or migrated. New frontend runs create fresh analyses.
 
 GET /api/v1/health exposes analysisQueueNamespace; authenticated GET /api/v1/analysis/worker-health includes queueCollection. Worker startup logs the namespace and registered module versions. If any value differs between API and worker, restart both from the same configured checkout. Use a unique namespace for incompatible development registries.

@@ -30,7 +30,7 @@ const evidenceFixture = JSON.parse(readFileSync(new URL('../../contracts/fixture
 
 beforeAll(async()=>{
   db=await isolatedMongo();
-  const executable=process.env.PARAM_TEST_PYTHON ?? fileURLToPath(
+  const executable=process.env.CLONAL_TEST_PYTHON ?? fileURLToPath(
     new URL(process.platform==='win32'?'../../ml/.venv/Scripts/python.exe':'../../ml/.venv/bin/python',import.meta.url));
   // Port zero reserves a free port atomically inside the child process.
   python=spawn(executable,['-u','-c',
@@ -80,7 +80,7 @@ async function upload(purity=.8, {metadata={}, trunkAltReads=360}={}){
   const app=createApp({persistence:{models:db.models},analysis:{service},auth:{authService:{
     getUserById:async id=>({id,userId:id,name:'Synthetic demo',email:'demo@example.test',role:'doctor'}),
   }}});
-  const c=await request(app).post('/api/v1/cases').send({displayLabel:'SYNTHETIC Param integration'});
+  const c=await request(app).post('/api/v1/cases').send({displayLabel:'SYNTHETIC Clonal integration'});
   expect(c.status).toBe(201);
   const header='Hugo_Symbol\tNCBI_Build\tChromosome\tStart_Position\tEnd_Position\tReference_Allele\tTumor_Seq_Allele2\tTumor_Sample_Barcode\tt_ref_count\tt_alt_count\tt_depth';
   const rows=Array.from({length:36},(_,i)=>{
@@ -244,7 +244,7 @@ describe('uploaded MAF ? MongoDB ? actual Python service ? validated worker arti
     }
   },120000);
 
-  it('executes and persists all three Param modules with explicit hypothetical simulation',async()=>{
+  it('executes and persists all three Clonal modules with explicit hypothetical simulation',async()=>{
     const h=await upload();
     const run=await request(h.app).post('/api/v1/profiles/'+h.profileId+'/analyses').send({
       modules:['simulation'],

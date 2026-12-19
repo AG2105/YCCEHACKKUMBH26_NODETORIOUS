@@ -133,10 +133,10 @@ ml/
     API_CONTRACT.md
     ARCHITECTURE.md
     DATASETS.md
-    PARAM_IMPLEMENTATION.md
-    PARAM_VALIDATION.md
+    CLONAL_IMPLEMENTATION.md
+    CLONAL_VALIDATION.md
     TREE.md
-    WORK_DIVISION.md
+    MODULE_SCOPE.md
   evaluation/
     __init__.py
     ablation.py
@@ -153,12 +153,6 @@ ml/
   notebooks/
     .gitkeep
   pyproject.toml
-  requirements-api.txt
-  requirements-bio.txt
-  requirements-dev.txt
-  requirements-pyg.txt
-  requirements-torch.txt
-  requirements-viz.txt
   requirements.txt
   run_eval.py
   scripts/
@@ -176,8 +170,8 @@ ml/
     test_clones.py
     test_evaluation.py
     test_health.py
-    test_param_advanced.py
-    test_param_evaluation.py
+    test_clonal_advanced.py
+    test_clonal_evaluation.py
     test_parsers.py
     test_pathways.py
     test_pipeline.py

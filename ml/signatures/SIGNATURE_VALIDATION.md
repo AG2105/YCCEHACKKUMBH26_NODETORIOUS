@@ -79,7 +79,7 @@ The matched published spectrum contains 670 events. Computed minus published cou
 
 ## Regression and remaining validation gaps
 
-- **PASS.** All 215 Python tests passed in the isolated environment after installing the documented `ml/requirements-dev.txt`, supplying the verified COSMIC ID matrix, and using the project's pinned public-data fetcher. Pytest importlib mode plus the documented application imports and test-helper directory avoided a duplicate test-module name at collection. `MED03_NO_TRAIN=1` exercised the frozen predictor replay. Contract validation passed 28 schemas and 66 fixtures.
+- **PASS.** All 215 Python tests passed in the isolated environment after installing the documented `ml/requirements.txt`, supplying the verified COSMIC ID matrix, and using the project's pinned public-data fetcher. Pytest importlib mode plus the documented application imports and test-helper directory avoided a duplicate test-module name at collection. `MED03_NO_TRAIN=1` exercised the frozen predictor replay. Contract validation passed 28 schemas and 66 fixtures.
 - **PASS.** All 15 signature, pathway and panel profiling outputs matched the saved fingerprints. The original benchmark, Step 2 verification artifacts, predictor panel and profiling baselines were left intact. The changed validation code passed Ruff. Whole-ML lint still reports 13 existing violations, and the tree contains existing formatting differences.
 - **BLOCKED.** The original official MED-03 scoring rule, independent real exposure truth, complete matched native MAFs for the ten VCF specimens, and genome-wide raw ID83 concordance outside the tested MAF aliquot were outside the available evidence. The native MAF comparison used one complete aliquot and the VCF-to-MAF comparison used paired conversions. The full clinical applicability of either fitter was outside this validation.
 
@@ -90,8 +90,8 @@ Run from the repository root. The pinned SBS matrices and the indexed hs37d5 FAS
 ```powershell
 python -m venv --system-site-packages "$env:TEMP/med03-phase1-venv"
 $py = "$env:TEMP/med03-phase1-venv/Scripts/python.exe"
-& $py -m pip install -r ml/requirements-dev.txt
-& $py -B ml/scripts/fetch_param_validation.py
+& $py -m pip install -r ml/requirements.txt
+& $py -B ml/scripts/fetch_clonal_validation.py
 $env:PYTHONPATH = "$pwd/ml/tests;$pwd/ml;$pwd"
 $env:MED03_NO_TRAIN = '1'
 & $py -B -m pytest --import-mode=importlib -q -ra

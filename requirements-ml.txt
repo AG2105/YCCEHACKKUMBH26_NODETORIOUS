@@ -1,5 +1,0 @@
-numpy>=1.24
-scipy>=1.11
-pyfaidx>=0.8
-pytest>=7
-jsonschema>=4

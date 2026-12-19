@@ -2,7 +2,7 @@
 
 ## Target decision
 
-The [ML API notes](../docs/API_CONTRACT.md) and [reserved route](../app/api/routes/predictions.py) explicitly identify subtype classification. The [evaluation template](../../EVAL_REPORT.md) asks for a ten-oncogene baseline, AUROC or C-index and paired improvement. The [baseline stub](../app/engines/prediction/baseline.py) calls for a prespecified binary panel. The original competition brief was unavailable in the checkout and could not be independently located. No official list of ten genes, specific subtype, survival endpoint or treatment label was verified. The [team plan](../../docs/TEAM_OWNERSHIP.md) assigns resistance and simulation separately.
+The [ML API notes](../docs/API_CONTRACT.md) and [reserved route](../app/api/routes/predictions.py) explicitly identify subtype classification. The [evaluation template](../../EVAL_REPORT.md) asks for a ten-oncogene baseline, AUROC or C-index and paired improvement. The [baseline stub](../app/engines/prediction/baseline.py) calls for a prespecified binary panel. The original competition brief was unavailable in the checkout and could not be independently located. No official list of ten genes, specific subtype, survival endpoint or treatment label was verified. The [team plan](../../docs/MODULE_OWNERSHIP.md) assigns resistance and simulation separately.
 
 **Proposed research endpoint.** Among METABRIC primary breast tumours with a known published PAM50 plus claudin-low classification, distinguish the recorded Basal class from the other five named classes using only targeted somatic mutation calls. This is cross-sectional classification of a recorded expression-based subtype. It cannot establish triple-negative status, drug sensitivity, resistance, survival or prognosis.
 
@@ -16,7 +16,7 @@ The [ML API notes](../docs/API_CONTRACT.md) and [reserved route](../app/api/rout
 From repository root with Python 3.11.9, NumPy 2.3.5, SciPy 1.17.1 and scikit-learn 1.8.0. The single CLI download for METABRIC uses the pinned Datahub revision and an exact sorted-symbol checksum for the mutable panel endpoint. It fails on changed inputs. The Reactome download also verifies pinned HGNC and Reactome digests.
 
 ```powershell
-python -m pip install -r requirements-ml.txt -r contracts/python/requirements.txt numpy==2.3.5 scipy==1.17.1 scikit-learn==1.8.0 ruff==0.17.8
+python -m pip install -r ml/requirements.txt numpy==2.3.5 scipy==1.17.1 scikit-learn==1.8.0 ruff==0.17.8
 python -B -m ml.pathways.cli download
 python -B -m ml.prediction.cli download
 python -B -m ml.prediction.cli evaluate --output ml/prediction/data/replay

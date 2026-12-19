@@ -223,7 +223,7 @@ test('FE-05: renders gated signatures, pathways, clonal evolution, and unknown-a
   // Resistance with explicit UNKNOWN (null)
   await page.goto(`/app/analyses/${analysisId}/resistance`, { waitUntil: 'domcontentloaded' });
   await expect(page.getByRole('heading', { name: 'Resistance Radar' })).toBeVisible();
-  await expect(page.getByText('drug:vemurafenib')).toBeVisible();
+  await expect(page.getByText('drug:vemurafenib', { exact: true })).toBeVisible();
   await expect(page.getByText('— (null)')).toBeVisible();
 });
 

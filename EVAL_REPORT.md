@@ -37,7 +37,7 @@ The additional seeds use the same eight-signature generator. Forward reached 0.9
 
 Run from the repository root with the ML interpreter. Use python -m ml.signatures.recovery_audit for [aggregate results](docs/SIGNATURE_RECOVERY.json) after downloading both pinned COSMIC matrices. The audit retrieves pinned open PCAWG spectra and activities. Use --select with the benchmark or analyze CLI, or set SBS_FIT_METHOD=forward in the signature service. NNLS remains the default given the real-data gap and reconstruction tradeoff.
 
-[Param public evaluation](docs/PARAM_PUBLIC_DATA_VALIDATION.json) compares 804 primary AML VAFs to multisample cluster labels and checks 432 paired assay groups. For 351 groups, a single population with a fitted relative growth rate over one normalized interval predicts a held-out replicate. Mean absolute ratio error was 0.087073. The endpoint calculation is equivalent to carrying the training geometric mean forward. It cannot validate time dynamics, ancestry, patient-specific resistance or clinical outcomes.
+[Clonal public evaluation](docs/CLONAL_PUBLIC_DATA_VALIDATION.json) compares 804 primary AML VAFs to multisample cluster labels and checks 432 paired assay groups. For 351 groups, a single population with a fitted relative growth rate over one normalized interval predicts a held-out replicate. Mean absolute ratio error was 0.087073. The endpoint calculation is equivalent to carrying the training geometric mean forward. It cannot validate time dynamics, ancestry, patient-specific resistance or clinical outcomes.
 
 ## Predictive baseline and explainability
 
@@ -47,7 +47,7 @@ Run from the repository root with the ML interpreter. Use python -m ml.signature
 
 ## Clonal reconstruction
 
-Executed Param's existing controlled synthetic-case generator and label-invariant evaluation, seed 731 for generation, inference seed 42, six cases. Cases mix high/low CCF populations (0.85/0.17), purity 0.65–0.95, copy number 2/3, explicit multiplicity 1 and binomial read counts at depth 900–1599.
+Executed the clonal service existing controlled synthetic-case generator and label-invariant evaluation, seed 731 for generation, inference seed 42, six cases. Cases mix high/low CCF populations (0.85/0.17), purity 0.65–0.95, copy number 2/3, explicit multiplicity 1 and binomial read counts at depth 900–1599.
 
 - Mean adjusted Rand index: **0.9340866290**.
 - Mean optimally matched assignment accuracy: **0.9629629630**.
@@ -64,7 +64,7 @@ Live Ensembl/CIViC/STRING/UniProt/Reactome-backed worker results and source refe
 
 ## Automated and process validation
 
-Node: 235 passing tests. Python: 121 passing tests, 2 explicit skips. Canonical Node/Python schema/fixture suites: 28 schemas / 66 expected outcomes. Both linters pass with existing rules; no test suites were disabled. Exact final checks and worker outcomes are recorded in `docs/PHASE_6_7_REPORT.md`.
+Node: 235 passing tests. Python: 121 passing tests, 2 explicit skips. Canonical Node/Python schema/fixture suites: 28 schemas / 66 expected outcomes. Both linters pass with existing rules; no test suites were disabled. Exact final checks and worker outcomes are recorded in `EVAL_REPORT.md`.
 
 
 ## Newly merged teammate evaluation

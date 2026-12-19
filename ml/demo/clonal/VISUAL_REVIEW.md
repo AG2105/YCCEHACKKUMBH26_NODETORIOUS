@@ -29,6 +29,6 @@ The updated Postman collection includes a post-response pm.visualizer.set script
 
 The API warning wording was clarified without changing numerical algorithms or canonical response fields. The global CCF uncertainty envelope across mutations must not be described as a single clone's confidence interval.
 
-Import the updated Param.postman_collection.json under a new collection or replace the old collection deliberately. Send requests again and open the response Visualization tab. Existing AI-generated preview tabs and text will retain their saved content.
+Import the updated Clonal.postman_collection.json under a new collection or replace the old collection deliberately. Send requests again and open the response Visualization tab. Existing AI-generated preview tabs and text will retain their saved content.
 
 Verification executes all six generated Postman scripts using Node's built-in assertions and checks null handling and HTML escaping. It does not claim to operate the Postman desktop UI. The HTTP demo separately validates actual service responses and mathematical expectations.

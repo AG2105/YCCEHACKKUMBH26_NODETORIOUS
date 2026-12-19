@@ -1,4 +1,4 @@
-# Clinical evidence module (Nisarg)
+# Clinical evidence module (Evidence)
 
 Read-only CIViC GraphQL integration. No ML-generated drug claims or synthetic runtime fallback.
 

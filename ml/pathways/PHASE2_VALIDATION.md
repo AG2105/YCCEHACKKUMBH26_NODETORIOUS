@@ -83,7 +83,7 @@ For approval, add a versioned enrichment result alongside v1. Require integer ba
 Run from repository root with Python 3.11. Use fresh result filenames. Statsmodels is a validation-only dependency. The validation script uses assertions, so run without Python optimization.
 
 ```powershell
-python -m pip install -r requirements-ml.txt -r contracts/python/requirements.txt statsmodels==0.15.0 ruff==0.17.8
+python -m pip install -r ml/requirements.txt statsmodels==0.15.0 ruff==0.17.8
 python -B -m ml.pathways.cli download
 python -B -m ml.pathways.validation > phase2-validation.json
 python -B -m pytest -q ml/signatures/tests ml/pathways/tests

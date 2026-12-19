@@ -1,6 +1,6 @@
 # Helix research frontend
 
-Responsive React/Vite application for the MED-03 research pipeline. The landing page follows the supplied HELIXA reference, with locally generated DNA artwork and illustrative portraits. Asset notes and prompts are in [`public/images/helixa/ARTWORK.md`](public/images/helixa/ARTWORK.md). React Bits source attribution and license remain in `src/components/reactbits/`.
+Responsive React/Vite application for the MED-03 research pipeline. The landing page follows the supplied HELIXA reference, with locally generated DNA artwork and illustrative portraits. Asset notes and prompts are in [`public/images/helixa/ARTWORK.md`](public/images/helixa/ARTWORK.md).
 
 ## Run
 
@@ -38,7 +38,7 @@ npm run test:e2e
 
 If Chrome is installed locally, `PLAYWRIGHT_CHANNEL=chrome npm run test:e2e` uses it instead. Browser tests use synthetic network fixtures and never create records in the configured application database. They cover authentication contracts/session restore, case creation, upload, source-linked findings, partial failures, queued results, and desktop/mobile layouts. Backend tests separately verify the real auth, persistence and pipeline services with disposable databases.
 
-React Bits has scoped lint exceptions for upstream animation/ref patterns; application code keeps the full hooks rules. Google Fonts have system font fallbacks. Motion is reduced for users requesting reduced motion.
+Google Fonts have system font fallbacks. Motion is reduced for users requesting reduced motion.
 
 When sharing MongoDB with teammates, set ANALYSIS_QUEUE_NAMESPACE identically in your backend and worker; use a unique namespace for incompatible workers. The frontend Run action requests independentRerun so a previous failed run is not returned through deduplication. Skipped modules display their skipReason and an actionable explanation.
 

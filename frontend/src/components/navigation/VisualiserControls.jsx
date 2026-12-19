@@ -70,7 +70,7 @@ export default function VisualiserControls({ analysis, profile: suppliedProfile,
     onPanelChange('');
     navigate(visualiserUrl(view, { analysisId: id || undefined, profileId }));
   }
-  const caseItems = withCurrent(rows(cases).map(item => ({ id: item.caseId, label: item.displayLabel || item.caseId })), caseId, selectedCase.data?.caseId === caseId ? selectedCase.data.displayLabel : caseId || 'Current case');
+  const caseItems = withCurrent(rows(cases).map(item => ({ id: item.caseId, label: item.displayLabel || item.caseId })), caseId, selectedCase.data?.caseId === caseId ? selectedCase.data?.displayLabel : caseId || 'Current case');
   const profileItems = withCurrent(rows(profiles).map(item => ({ id: item.profileId, label: profileLabel(item) })), browseCaseId === caseId ? profileId : null, profile ? profileLabel(profile) : 'Current profile');
   const analysisLabel = run => {
     const slot = (run.modules || run.slots || []).find(item => item.moduleId === view.module);

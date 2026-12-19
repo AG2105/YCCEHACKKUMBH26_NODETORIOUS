@@ -19,7 +19,7 @@ import { validateContract } from '../src/contracts/validator.js';
 const root = fileURLToPath(new URL('../../',import.meta.url));
 const prefix = process.env.MED03_PCAWG_PREFIX;
 const stateless = process.env.MED03_STATELESS_ONLY === "true";
-const executable = process.env.PARAM_TEST_PYTHON ?? 'python';
+const executable = process.env.CLONAL_TEST_PYTHON ?? 'python';
 const expected = JSON.parse(readFileSync(new URL('../../ml/signatures/phase1_completion_results.json',import.meta.url)));
 
 function oraOracle(text, sample) {

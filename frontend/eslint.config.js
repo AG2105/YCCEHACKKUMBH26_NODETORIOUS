@@ -19,6 +19,4 @@ export default defineConfig([
     },
   },
   { files: ['tests/**/*.js', 'playwright.config.js'], languageOptions: { globals: globals.node } },
-  // Upstream animation source retains its ref patterns; application code uses the full hooks rules.
-  { files: ['src/components/reactbits/*.jsx'], rules: { 'react-hooks/refs': 'off', 'react-hooks/set-state-in-effect': 'off' } },
 ])

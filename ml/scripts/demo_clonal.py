@@ -82,7 +82,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--start-server", action="store_true")
     parser.add_argument("--base-url", default="http://127.0.0.1:8002")
-    parser.add_argument("--output", type=Path, default=ROOT/"demo/param")
+    parser.add_argument("--output", type=Path, default=ROOT/"demo/clonal")
     args = parser.parse_args()
     opener = build_opener(ProxyHandler({}))
     server = None
@@ -111,7 +111,7 @@ def main():
         outputs, items = {}, []
         args.output.mkdir(parents=True, exist_ok=True)
         for name, path, body, status, contract in build():
-            headers = {"Content-Type": "application/json", "X-Request-ID": "synthetic-param-demo"}
+            headers = {"Content-Type": "application/json", "X-Request-ID": "synthetic-clonal-demo"}
             request = Request(args.base_url+path, headers=headers,
                               data=json.dumps(body).encode() if body is not None else None)
             try:
@@ -165,12 +165,12 @@ def main():
         assert abs(sim["populationTrajectories"][1]["values"][-1]-.4) < 1e-7
         assert abs(sim["totalTumourBurden"][-1]-1.1) < 1e-7
         collection = {
-            "info": {"name": "Param reviewed visualizations",
+            "info": {"name": "Clonal research visualizations",
                      "description": "Synthetic data. Expected snapshots captured from the actual API.",
                      "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"},
             "variable": [{"key": "baseUrl", "value": args.base_url, "type": "string"}],
             "item": items}
-        (args.output/"Param.postman_collection.json").write_text(json.dumps(collection, indent=2))
+        (args.output/"Clonal.postman_collection.json").write_text(json.dumps(collection, indent=2))
         summary = {"synthetic": True, "verifiedAgainstLiveAPI": True, "requestsPassed": 6,
                    "expectedCCF": [.9, .2], "expectedExclusiveFractions": [.7, .2],
                    "expectedAssayRatios": [.5, 1], "expectedFinalPopulations": [.7, .4],

@@ -40,7 +40,7 @@ The [PCAWG reference README](https://object.genomeinformatics.org/icgc25k-open/P
 ## Reproduce from repository root
 
 ```powershell
-python -m pip install -r requirements-ml.txt -r contracts/python/requirements.txt
+python -m pip install -r ml/requirements.txt
 python -B -m reference.signatures.download_references --genome-build GRCh37
 python -B -m ml.signatures.pcawg_download
 python -B -m ml.signatures.pcawg inventory

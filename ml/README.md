@@ -1,4 +1,4 @@
-# OncoTrace AI · MED-03
+# HELIXA - MED-03
 
 ## Integrated visualiser services
 
@@ -7,7 +7,7 @@ and clonality, resistance, and simulation on `127.0.0.1:8002`. From the reposito
 
 ```sh
 python3.11 -m venv ml/.venv
-ml/.venv/bin/python -m pip install -r ml/requirements-dev.txt
+ml/.venv/bin/python -m pip install -r ml/requirements.txt
 npm --prefix backend run ml
 ```
 
@@ -46,7 +46,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\setup.ps1
 .\.venv\Scripts\python.exe -m app.main
 ```
 
-Setup uses the Python launcher with Python 3.11, a local virtual environment and pip. To install directly with an existing uv executable, use `uv venv --python 3.11 .venv` only for a new environment, then `uv pip install --python .venv/Scripts/python.exe -r requirements-dev.txt`. Activation is optional.
+Setup uses the Python launcher with Python 3.11, a local virtual environment and pip. To install directly with an existing uv executable, use `uv venv --python 3.11 .venv` only for a new environment, then `uv pip install --python .venv/Scripts/python.exe -r requirements.txt`. Activation is optional.
 
 ## Linux
 
@@ -62,18 +62,15 @@ Run from ml. Configuration uses process variables over ml/.env over defaults. To
 
 Open [Swagger](http://localhost:8001/docs), [health](http://localhost:8001/health) and [inventory](http://localhost:8001/api/v1/status). Swagger assets load from a CDN. Stop with Ctrl+C. The [API contract](docs/API_CONTRACT.md) distinguishes 501 pending work, 503 missing resources and 422 invalid inputs.
 
-## Dependency groups
+## Dependencies
 
-For a lightweight API-only environment, install requirements-api.txt with pytest. This supports the health, contract, parser validation and pipeline tests without any scientific packages.
+Install `ml/requirements.txt` from the repository root. It combines API, contract validation, CPU science, biological processing, visualization and development dependencies. The root `requirements-ml.txt` and separate requirement groups have been removed.
 
-requirements-api.txt includes approved jsonschema and referencing for canonical validation.
+Use Python 3.11. `pysam` and SigProfiler packages may require Linux or WSL when Windows wheels are unavailable; installation does not download genomic reference resources.
 
-requirements.txt includes the API and CPU science libraries. requirements-dev.txt includes those and pytest. For optional packages use the same installer with a different requirements file. Keep the default environment lean.
+PyTorch and PyTorch Geometric remain optional so the NetworkX baseline can run without them. Their version ranges and separate install commands are recorded as comments in `requirements.txt`. Install PyTorch first using its CPU wheel index, then install PyTorch Geometric.
 
-- requirements-bio.txt contains pysam and both SigProfiler packages. Prefer a separate Linux environment with the core requirements if Windows wheels are unavailable. Check the selected release against the core constraints before use.
-- requirements-torch.txt installs PyTorch. For CPU wheels use the PyTorch CPU index in a separate environment. Only then install requirements-pyg.txt for PyTorch Geometric.
-- requirements-viz.txt provides Plotly. D3.js belongs in a future frontend integration. Neither is needed at startup.
-
+`requirements.txt` pins the core dependencies to the recorded integration versions and includes the biological, visualization and development dependencies. There is no separate constraints file.
 
 ## Node integration
 
@@ -110,6 +107,6 @@ The joint engine is bounded to 16 samples, 5,000 loci and 7 inferred clones. Rep
 - training and evaluation separate development folds from held-out scoring. Run `python run_eval.py --help` with the environment interpreter. Pending runs exit nonzero. Record verified results in ../EVAL_REPORT.md.
 - tests uses a loopback Uvicorn server and synthetic data. notebooks is for exploration. Keep exports and private data out of version control.
 
-See [architecture](docs/ARCHITECTURE.md), [tree](docs/TREE.md) and [editable work plan](docs/WORK_DIVISION.md). The merged team plan assigns Param clonality, resistance and simulation, and Anuj signature, pathway and prediction analysis. See [Param implementation](docs/PARAM_IMPLEMENTATION.md) for the separate canonical service on port 8002. Start on separate branches, agree on shared schema changes first and add fixtures alongside each implementation. Replace each skipped specification with a deterministic test as its engine becomes available.
+See [architecture](docs/ARCHITECTURE.md), [tree](docs/TREE.md) and [editable work plan](docs/MODULE_SCOPE.md). The merged team plan assigns Clonal clonality, resistance and simulation, and Anuj signature, pathway and prediction analysis. See [Clonal implementation](docs/CLONAL_IMPLEMENTATION.md) for the separate canonical service on port 8002. Start on separate branches, agree on shared schema changes first and add fixtures alongside each implementation. Replace each skipped specification with a deterministic test as its engine becomes available.
 
-The Node analysis registry now calls Param through the canonical HTTP adapters. See [integration and independent public-data audit](../docs/PARAM_INTEGRATION.md) for workflow configuration, isolated end-to-end tests, reproducible dataset acquisition and remaining clinical validation limits.
+The Node analysis registry now calls Clonal through the canonical HTTP adapters. See [integration and independent public-data audit](../docs/CLONAL_INTEGRATION.md) for workflow configuration, isolated end-to-end tests, reproducible dataset acquisition and remaining clinical validation limits.

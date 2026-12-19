@@ -5,7 +5,7 @@ Python 3.11+, from the repository root. This module runs locally without a servi
 ## Setup and smoke test
 
 ```powershell
-python -m pip install -r requirements-ml.txt -r contracts/python/requirements.txt ruff
+python -m pip install -r ml/requirements.txt ruff
 python -B -m ml.pathways.cli download
 Set-Content genes.json '["BRCA1","BRCA2","RAD51","PALB2","BARD1","RAD51C","RAD51D"]' -Encoding ascii
 python -B -m ml.pathways.cli analyze --input genes.json --output enrichment.json --analysis-id example --contract-output pathway-v1.json

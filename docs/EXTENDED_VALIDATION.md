@@ -29,7 +29,7 @@ Use the existing environment and pinned PCAWG inputs. The outcome and indel scri
 ~~~powershell
 $env:PYTHONPATH = "$pwd\ml;$pwd"
 ml\.venv\Scripts\python.exe -m ml.signatures.pcawg_download
-ml\.venv\Scripts\python.exe ml/scripts/fetch_param_validation.py
+ml\.venv\Scripts\python.exe ml/scripts/fetch_clonal_validation.py
 ml\.venv\Scripts\python.exe -m ml.signatures.historical_audit
 ml\.venv\Scripts\python.exe -m evaluation.id83
 ml\.venv\Scripts\python.exe -m evaluation.outcomes
