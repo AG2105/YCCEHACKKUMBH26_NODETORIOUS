@@ -28,6 +28,7 @@ import {
 } from '../../contracts/api';
 import { queryKeys } from './keys';
 import { useAuth } from '../../features/auth/useAuth';
+import { buildAutoAnalysisPayload } from '../../features/ingestion/ingestionUtils';
 import { z } from 'zod';
 
 const ModulesListSchema = z.array(ModuleDescriptorSchema);
@@ -36,11 +37,45 @@ export const CASE_RESEARCH_MODULES = ['tumorResearch', 'clonalEvolution', 'resis
 function caseResearchOptions(scope, profileId) {
   return {
     queryKey: ['case-research', scope, profileId],
-    queryFn: () => api(`/profiles/${profileId}/analyses`, {
-      method: 'POST',
-      body: { modules: CASE_RESEARCH_MODULES, parameters: { tumorResearch: { network: true } } },
-      schema: AnalysisRunSchema,
-    }),
+    queryFn: async () => {
+      let body = { modules: CASE_RESEARCH_MODULES, parameters: { tumorResearch: { network: true } } };
+      try {
+        const [profile, mutRes, segRes] = await Promise.all([
+          api(`/profiles/${profileId}`),
+          api(`/profiles/${profileId}/mutations?page=1&limit=100`),
+          api(`/profiles/${profileId}/copy-number-segments?page=1&limit=100`).catch(() => ({ items: [] })),
+        ]);
+        const mutations = Array.isArray(mutRes?.items) ? [...mutRes.items] : [];
+        const totalMuts = mutRes?.pagination?.total ?? mutations.length;
+        for (let page = 2; mutations.length < totalMuts && page <= 10; page += 1) {
+          const next = await api(`/profiles/${profileId}/mutations?page=${page}&limit=100`);
+          if (!next?.items?.length) break;
+          mutations.push(...next.items);
+        }
+        const segments = Array.isArray(segRes?.items) ? [...segRes.items] : [];
+        const totalSegs = segRes?.pagination?.total ?? segments.length;
+        for (let page = 2; segments.length < totalSegs && page <= 10; page += 1) {
+          const next = await api(`/profiles/${profileId}/copy-number-segments?page=${page}&limit=100`).catch(() => ({ items: [] }));
+          if (!next?.items?.length) break;
+          segments.push(...next.items);
+        }
+        if (profile?.sampleMetadata?.length && mutations.length) {
+          const auto = buildAutoAnalysisPayload({
+            ...profile,
+            mutations,
+            copyNumberSegments: segments,
+          });
+          body = { modules: CASE_RESEARCH_MODULES, parameters: auto.parameters };
+        }
+      } catch {
+        // Fall back to baseline case research modules when profile metadata cannot be pre-fetched.
+      }
+      return api(`/profiles/${profileId}/analyses`, {
+        method: 'POST',
+        body,
+        schema: AnalysisRunSchema,
+      });
+    },
     staleTime: Infinity,
   };
 }

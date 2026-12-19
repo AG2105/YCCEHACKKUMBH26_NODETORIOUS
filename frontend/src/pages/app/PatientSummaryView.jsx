@@ -15,14 +15,24 @@ export default function PatientSummaryView({ analysisId, analysis, profile }) {
 
   const sigQuery = useAnalysisModuleResultQuery(analysisId, 'signatures', { enabled: isCompleted('signatures') });
   const pathQuery = useAnalysisModuleResultQuery(analysisId, 'pathways', { enabled: isCompleted('pathways') });
+  const tumorQuery = useAnalysisModuleResultQuery(analysisId, 'tumorResearch', { enabled: isCompleted('tumorResearch') });
   const cloneQuery = useAnalysisModuleResultQuery(analysisId, 'clonalEvolution', { enabled: isCompleted('clonalEvolution') });
   const evQuery = useAnalysisModuleResultQuery(analysisId, 'clinicalEvidence', { enabled: isCompleted('clinicalEvidence') });
 
   const mutations = mutationsQuery.data?.items || [];
   const uniqueGenes = [...new Set(mutations.map(m => m.gene).filter(Boolean))];
-  const pathways = pathQuery.data?.result?.data?.pathways || [];
+  const tumorStages = tumorQuery.data?.result?.data?.stages;
+  const legacyPathways = pathQuery.data?.result?.data?.pathways || [];
+  const pathways = legacyPathways.length ? legacyPathways : (tumorStages?.reactome_enrichment?.data?.pathways || []);
   const topPathways = pathways.slice(0, 4).map(p => p.name || p.pathwayId);
-  const sigIds = sigQuery.data?.result?.data?.detectedSignatureIds || [];
+  const legacySigIds = sigQuery.data?.result?.data?.detectedSignatureIds || [];
+  const tumorSigIds = [tumorStages?.sbs96_activities?.data, tumorStages?.id83_activities?.data]
+    .flatMap(fit => {
+      if (!fit) return [];
+      const rows = fit.signatures ?? Object.entries(fit.attributedCounts ?? {}).map(([signatureId, attributedMutationCount]) => ({ signatureId, attributedMutationCount }));
+      return rows.filter(row => row.attributedMutationCount > 0).map(row => row.signatureId);
+    });
+  const sigIds = legacySigIds.length ? legacySigIds : tumorSigIds;
   const clones = cloneQuery.data?.result?.data?.clones || [];
   const evidenceItems = evQuery.data?.result?.data || [];
 

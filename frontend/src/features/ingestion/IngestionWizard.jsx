@@ -17,11 +17,15 @@ import {
 import { Badge, Button, ErrorNotice } from '../../components/ui';
 import { ScientificLimitationNote } from '../../components/common/StateViews';
 import {
+  buildAutoAnalysisPayload,
   buildIngestionOptions,
+  DEFAULT_RESEARCH_METADATA,
   purityPercentToFraction,
   validateCopyNumberFile,
   validateMutationFile,
 } from './ingestionUtils';
+import { api } from '../../lib/api';
+import { AnalysisRunSchema } from '../../contracts/api';
 import {
   useInspectFileMutation,
   useNormalizeFileMutation,
@@ -78,6 +82,8 @@ export default function IngestionWizard({ researchCase, onPersisted, onDirtyChan
   const [multDraftId, setMultDraftId] = useState('');
   const [multDraftVal, setMultDraftVal] = useState('');
   const [multError, setMultError] = useState('');
+  const [quickRunning, setQuickRunning] = useState(false);
+  const [quickError, setQuickError] = useState(null);
 
   const fileInputRef = useRef(null);
   const cnInputRef = useRef(null);
@@ -90,6 +96,7 @@ export default function IngestionWizard({ researchCase, onPersisted, onDirtyChan
   const {
     register,
     getValues,
+    watch,
     trigger,
     formState: { errors: formErrors },
   } = useForm({
@@ -97,13 +104,8 @@ export default function IngestionWizard({ researchCase, onPersisted, onDirtyChan
     mode: 'onChange',
     defaultValues: {
       genomeBuild: '',
-      tumourPurityPercent: '',
-      ploidy: '',
-      sequencingType: '',
-      sampleType: '',
-      cancerType: '',
-      med03Provenance: '', med03Annotation: '', med03Somatic: false,
-      med03Complete: false, med03Assay: '', med03CallableGenes: '',
+      cancerType: researchCase.cancerType || 'Breast Cancer',
+      ...DEFAULT_RESEARCH_METADATA,
     },
   });
 
@@ -234,23 +236,87 @@ export default function IngestionWizard({ researchCase, onPersisted, onDirtyChan
     }
   }
 
-  async function handlePersist() {
-    if (!mutationFile || !selectedSample || !normalizeResult || uploadMutation.isPending) return;
-    const options = buildIngestionOptions({
-      caseId: researchCase.caseId,
-      selectedSample,
-      configValues: getValues(),
-      multiplicities,
+  async function launchAllModules(profileId, normalizedProfile) {
+    const payload = buildAutoAnalysisPayload(normalizedProfile);
+    const idempotencyKey = `run_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
+    return api(`/profiles/${profileId}/analyses`, {
+      method: 'POST',
+      body: payload,
+      headers: { 'Idempotency-Key': idempotencyKey },
+      schema: AnalysisRunSchema,
     });
+  }
+
+  async function handleQuickUploadAndRun() {
+    if (!mutationFile || quickRunning) return;
+    setQuickError(null);
+    setQuickRunning(true);
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
     try {
+      const inspected = await inspectMutation.mutateAsync({ file: mutationFile, signal: controller.signal });
+      setInspectResult(inspected);
+      if (inspected.sampleIds.length !== 1) {
+        setSelectedSample('');
+        setStep(1);
+        return;
+      }
+      const sample = inspected.sampleIds[0];
+      setSelectedSample(sample);
+      const options = buildIngestionOptions({
+        caseId: researchCase.caseId,
+        selectedSample: sample,
+        configValues: getValues(),
+        multiplicities,
+      });
+      const normalized = await normalizeMutation.mutateAsync({
+        file: mutationFile,
+        copyNumberFile,
+        options,
+        signal: controller.signal,
+      });
+      setNormalizeResult(normalized);
       const res = await uploadMutation.mutateAsync({
         file: mutationFile,
         copyNumberFile,
         options,
       });
-      onPersisted?.(res);
-    } catch {
-      // Surfaced via uploadMutation.error
+      const run = await launchAllModules(res.profile.profileId, normalized.profile);
+      onPersisted?.(res, run);
+    } catch (error) {
+      setQuickError(error);
+    } finally {
+      setQuickRunning(false);
+    }
+  }
+
+  async function handlePersist({ launchAll = false } = {}) {
+    if (!mutationFile || !selectedSample || !normalizeResult || uploadMutation.isPending || quickRunning) return;
+    setQuickError(null);
+    try {
+      const options = buildIngestionOptions({
+        caseId: researchCase.caseId,
+        selectedSample,
+        configValues: getValues(),
+        multiplicities,
+      });
+      const res = await uploadMutation.mutateAsync({
+        file: mutationFile,
+        copyNumberFile,
+        options,
+      });
+      if (launchAll) {
+        setQuickRunning(true);
+        const run = await launchAllModules(res.profile.profileId, normalizeResult.profile);
+        onPersisted?.(res, run);
+      } else {
+        onPersisted?.(res);
+      }
+    } catch (error) {
+      if (launchAll) setQuickError(error);
+    } finally {
+      if (launchAll) setQuickRunning(false);
     }
   }
 
@@ -354,21 +420,30 @@ export default function IngestionWizard({ researchCase, onPersisted, onDirtyChan
               {fileError}
             </p>
           )}
-          <ErrorNotice error={inspectMutation.error} />
+          <ErrorNotice error={quickError || inspectMutation.error} />
 
           <div className="wizard-actions">
             {mutationFile && (
-              <Button type="button" className="button-outline" onClick={removeMutationFile}>
+              <Button type="button" className="button-outline" disabled={quickRunning} onClick={removeMutationFile}>
                 Remove file
               </Button>
             )}
             <Button
               type="button"
-              disabled={!mutationFile || inspectMutation.isPending}
-              loading={inspectMutation.isPending}
+              className="button-outline"
+              disabled={!mutationFile || inspectMutation.isPending || quickRunning}
+              loading={inspectMutation.isPending && !quickRunning}
               onClick={runInspection}
             >
               Inspect file <ArrowRight size={16} />
+            </Button>
+            <Button
+              type="button"
+              disabled={!mutationFile || inspectMutation.isPending || quickRunning}
+              loading={quickRunning}
+              onClick={handleQuickUploadAndRun}
+            >
+              Upload &amp; run all modules <ArrowRight size={16} />
             </Button>
           </div>
         </section>
@@ -497,6 +572,14 @@ export default function IngestionWizard({ researchCase, onPersisted, onDirtyChan
             <Badge>{selectedSample}</Badge>
           </div>
 
+          <div className="info-notice">
+            <Info size={16} />
+            <span>
+              Default research settings are pre-filled (80% purity, WGS, PRIMARY, somatic report provenance) so all
+              modules can run right away. Edit any field below if your sample differs.
+            </span>
+          </div>
+
           <form className="config-grid" onSubmit={e => e.preventDefault()}>
             <label>
               User-selected genome build <span>(optional override)</span>
@@ -580,6 +663,9 @@ export default function IngestionWizard({ researchCase, onPersisted, onDirtyChan
             </label>
             <label>Somatic report source
               <input {...register('med03Provenance', { onChange: invalidatePreviews })} placeholder="Dataset and release or report provenance" />
+              {((watch('med03Somatic') || watch('med03Complete')) && !watch('med03Provenance')?.trim()) && (
+                <small className="field-error">Required to save the somatic/complete report attestation below.</small>
+              )}
             </label>
             <label>Gene annotation source
               <input {...register('med03Annotation', { onChange: invalidatePreviews })} />
@@ -894,24 +980,33 @@ export default function IngestionWizard({ researchCase, onPersisted, onDirtyChan
             biological validation. Persisting this profile does not automatically launch an analysis.
           </ScientificLimitationNote>
 
-          <ErrorNotice error={uploadMutation.error} />
+          <ErrorNotice error={quickError || uploadMutation.error} />
 
           <div className="wizard-actions">
             <Button
               type="button"
               className="button-outline"
-              disabled={uploadMutation.isPending}
+              disabled={uploadMutation.isPending || quickRunning}
               onClick={() => setStep(3)}
             >
               <ArrowLeft size={16} /> Back to preview
             </Button>
             <Button
               type="button"
-              loading={uploadMutation.isPending}
-              disabled={uploadMutation.isPending}
-              onClick={handlePersist}
+              className="button-outline"
+              loading={uploadMutation.isPending && !quickRunning}
+              disabled={uploadMutation.isPending || quickRunning}
+              onClick={() => handlePersist({ launchAll: false })}
             >
               Persist genomic profile <ArrowRight size={16} />
+            </Button>
+            <Button
+              type="button"
+              loading={quickRunning}
+              disabled={uploadMutation.isPending || quickRunning}
+              onClick={() => handlePersist({ launchAll: true })}
+            >
+              Persist &amp; run all modules <ArrowRight size={16} />
             </Button>
           </div>
         </section>

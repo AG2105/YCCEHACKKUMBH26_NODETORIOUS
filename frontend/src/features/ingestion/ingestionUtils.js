@@ -1,5 +1,107 @@
 export const MAX_UPLOAD_BYTES = 32 * 1024 * 1024; // 32 MiB (backend INGESTION_MAX_FILE_BYTES)
 
+export const FULL_ANALYSIS_MODULES = [
+  'annotations',
+  'clinicalEvidence',
+  'clonalEvolution',
+  'cohortComparison',
+  'tumorResearch',
+  'knowledgeGraph',
+  'resistanceForecast',
+];
+
+export const DEFAULT_DRUG_IDS = ['drug:vemurafenib', 'drug:trametinib'];
+
+export const DEFAULT_RESEARCH_METADATA = {
+  tumourPurityPercent: '80',
+  ploidy: '',
+  sequencingType: 'WGS',
+  sampleType: 'PRIMARY',
+  med03Provenance: 'Uploaded mutation file via Helix workspace (default research configuration — edit if different)',
+  med03Annotation: 'MAF column annotations / Ensembl VEP',
+  med03Somatic: true,
+  med03Complete: true,
+  med03Assay: '',
+  med03CallableGenes: '',
+};
+
+/**
+ * Builds a full 7-module analysis launch payload for a normalized single-sample profile.
+ * Explicit run-scoped defaults (diploid CN=2 when missing, multiplicity=1, default drug panel)
+ * are only supplied when mathematically consistent and never mutate the persisted profile.
+ */
+export function buildAutoAnalysisPayload(profile, { drugIds = DEFAULT_DRUG_IDS } = {}) {
+  const parameters = {
+    tumorResearch: { network: true },
+    resistanceForecast: { drugIds: [...drugIds] },
+  };
+  const samples = profile?.sampleMetadata || [];
+  const mutations = profile?.mutations || [];
+  const segments = profile?.copyNumberSegments || [];
+
+  if (samples.length === 1 && mutations.length > 0) {
+    const sample = samples[0];
+    const purity = sample.tumourPurity;
+    const storedMults = sample.metadata?.clonality?.mutationMultiplicities || {};
+    if (Number.isFinite(purity) && purity > 0 && purity <= 1) {
+      const mutationInputs = {};
+      let feasible = true;
+      let needsCommonMult = false;
+      for (const m of mutations) {
+        const autosomal = /^(?:[1-9]|1[0-9]|2[0-2])$/.test(m.chromosome);
+        const passFilter = !m.filters?.length || m.filters.join(',') === 'PASS';
+        const validVaf = Number.isFinite(m.vaf) && m.vaf >= 0 && m.vaf <= 1;
+        if (!autosomal || !passFilter || !validVaf) {
+          feasible = false;
+          break;
+        }
+        const covering = segments.filter(
+          s =>
+            s.sampleId === m.sampleId &&
+            s.genomeBuild === m.genomeBuild &&
+            s.chromosome === m.chromosome &&
+            s.startPosition <= m.position &&
+            s.endPosition >= m.endPosition,
+        );
+        let cn = Number.isFinite(m.totalCopyNumber) && m.totalCopyNumber > 0
+          ? m.totalCopyNumber
+          : covering.length === 1 && Number.isFinite(covering[0].totalCopyNumber) && covering[0].totalCopyNumber > 0
+            ? covering[0].totalCopyNumber
+            : null;
+        if (cn === null) {
+          if (covering.length > 1) {
+            feasible = false;
+            break;
+          }
+          cn = 2;
+          mutationInputs[m.mutationId] = { totalCopyNumber: cn };
+        }
+        const mult = Number.isFinite(storedMults[m.mutationId]) && storedMults[m.mutationId] > 0
+          ? storedMults[m.mutationId]
+          : 1;
+        if (!Number.isFinite(storedMults[m.mutationId])) needsCommonMult = true;
+        const ccf = (m.vaf * (purity * cn + (1 - purity) * 2)) / (purity * mult);
+        if (!(mult <= cn && ccf >= 0 && ccf <= 1)) {
+          feasible = false;
+          break;
+        }
+      }
+      if (feasible) {
+        const clonal = {};
+        if (needsCommonMult) clonal.mutationMultiplicity = 1;
+        if (Object.keys(mutationInputs).length > 0) clonal.mutationInputs = mutationInputs;
+        if (Object.keys(clonal).length > 0) parameters.clonalEvolution = clonal;
+      }
+    }
+  }
+
+  return {
+    modules: [...FULL_ANALYSIS_MODULES],
+    parameters,
+    independentRerun: true,
+  };
+}
+
 export async function validateMutationFile(file) {
   if (!file) return 'Select a mutation file.';
   if (!/\.(maf(?:\.gz)?|vcf|vcf\.gz)$/i.test(file.name)) {

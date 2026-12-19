@@ -9,6 +9,8 @@ import {
   useLaunchAnalysisMutation,
   useProfileReadinessQuery,
 } from '../../lib/query/hooks';
+import { api } from '../../lib/api';
+import { buildAutoAnalysisPayload, DEFAULT_DRUG_IDS } from '../../features/ingestion/ingestionUtils';
 
 import ClonalMeasurements from '../../components/navigation/ClonalMeasurements';
 
@@ -46,6 +48,7 @@ export default function ProfileAnalyzePage({ embedded = false, profileOverride, 
   const [idempotencyKey, setIdempotencyKey] = useState(makeIdempotencyKey);
   const [purity, setPurity] = useState('');
   const [mutationInputs, setMutationInputs] = useState({});
+  const [selectingAll, setSelectingAll] = useState(false);
 
   useEffect(() => {
     if (!embedded) document.title = 'Configure Analysis · Helix';
@@ -126,6 +129,70 @@ export default function ProfileAnalyzePage({ embedded = false, profileOverride, 
     .filter(Boolean);
   const drugIdsInvalid = needsDrugIds && parsedDrugIds.length === 0;
 
+  async function applyAutoDefaults() {
+    setSelectingAll(true);
+    try {
+      const [mutRes, segRes] = await Promise.all([
+        api(`/profiles/${profileId}/mutations?page=1&limit=100`),
+        api(`/profiles/${profileId}/copy-number-segments?page=1&limit=100`).catch(() => ({ items: [] })),
+      ]);
+      const mutations = Array.isArray(mutRes?.items) ? [...mutRes.items] : [];
+      const totalMuts = mutRes?.pagination?.total ?? mutations.length;
+      for (let page = 2; mutations.length < totalMuts && page <= 10; page += 1) {
+        const next = await api(`/profiles/${profileId}/mutations?page=${page}&limit=100`);
+        if (!next?.items?.length) break;
+        mutations.push(...next.items);
+      }
+      const segments = Array.isArray(segRes?.items) ? [...segRes.items] : [];
+      const totalSegs = segRes?.pagination?.total ?? segments.length;
+      for (let page = 2; segments.length < totalSegs && page <= 10; page += 1) {
+        const next = await api(`/profiles/${profileId}/copy-number-segments?page=${page}&limit=100`).catch(() => ({ items: [] }));
+        if (!next?.items?.length) break;
+        segments.push(...next.items);
+      }
+      const effectivePurity = purity !== '' && Number.isFinite(Number(purity))
+        ? Number(purity)
+        : profile?.sampleMetadata?.[0]?.tumourPurity ?? null;
+      const sampleMeta = (profile?.sampleMetadata || []).map((s, idx) =>
+        idx === 0 && effectivePurity !== null ? { ...s, tumourPurity: effectivePurity } : s,
+      );
+      const auto = buildAutoAnalysisPayload({
+        ...profile,
+        sampleMetadata: sampleMeta,
+        mutations,
+        copyNumberSegments: segments,
+      });
+      if (auto.parameters.clonalEvolution?.mutationMultiplicity !== undefined && mutationMultiplicity === '') {
+        setMutationMultiplicity(String(auto.parameters.clonalEvolution.mutationMultiplicity));
+      }
+      if (auto.parameters.clonalEvolution?.mutationInputs) {
+        setMutationInputs(prev => {
+          const next = { ...prev };
+          for (const [id, fields] of Object.entries(auto.parameters.clonalEvolution.mutationInputs)) {
+            if (next[id]?.totalCopyNumber === undefined && fields.totalCopyNumber !== undefined) {
+              next[id] = { ...next[id], totalCopyNumber: String(fields.totalCopyNumber) };
+            }
+          }
+          return next;
+        });
+      }
+    } catch {
+      // Keep current selections even if mutation prefetch fails; user can still fill missing inputs manually.
+    } finally {
+      setIdempotencyKey(makeIdempotencyKey());
+      setSelectingAll(false);
+    }
+  }
+
+  async function handleSelectAll() {
+    const selectableIds = moduleList.filter(isModuleSelectable).map(m => m.id);
+    if (!selectableIds.length) return;
+    setSelected(selectableIds);
+    setEnableNetwork(true);
+    if (!drugIdsInput.trim()) setDrugIdsInput(DEFAULT_DRUG_IDS.join(', '));
+    await applyAutoDefaults();
+  }
+
   async function handleLaunch() {
     if (selected.length === 0 || selectedBlocked || multiplicityInvalid || drugIdsInvalid || launchMutation.isPending) return;
     const parameters = Object.fromEntries(Object.entries(runParameters).filter(([id]) => plannedModules.includes(id)));
@@ -156,6 +223,15 @@ export default function ProfileAnalyzePage({ embedded = false, profileOverride, 
             Select available modules compatible with this profile ({profile?.mutationCount ?? '—'} mutations).
           </p>
         </div>
+        {!embedded ? (
+          <Button className="button-small" onClick={handleSelectAll} loading={selectingAll} disabled={modulesQuery.isLoading || !moduleList.some(isModuleSelectable) || selectingAll}>
+            Select all
+          </Button>
+        ) : needsClonalInputs && (
+          <Button className="button-small" onClick={applyAutoDefaults} loading={selectingAll} disabled={selectingAll}>
+            Apply defaults
+          </Button>
+        )}
         <Button className="button-outline button-small" onClick={() => { modulesQuery.refetch(); readinessQuery.refetch(); }} disabled={readinessQuery.isFetching}><RefreshCw size={14} /> Refresh readiness</Button>
         {!embedded && <Link to={`/app/profiles/${profileId}/analyses`} className="button button-outline button-small">
           Analysis history
@@ -163,12 +239,6 @@ export default function ProfileAnalyzePage({ embedded = false, profileOverride, 
       </div>
 
       <ErrorNotice error={launchMutation.error || readinessQuery.error} />
-      {selected.includes('tumorResearch') && <label className="checkbox-row">
-        <input type="checkbox" checked={enableNetwork} onChange={event => {
-          setEnableNetwork(event.target.checked);
-          setIdempotencyKey(makeIdempotencyKey());
-        }} /> Include experimental STRING propagation
-      </label>}
 
       {modulesQuery.isLoading || readinessQuery.isLoading ? (
         <SkeletonBlock rows={4} />
@@ -222,6 +292,22 @@ export default function ProfileAnalyzePage({ embedded = false, profileOverride, 
                   )}
                 </div>
 
+                {mod.id === 'tumorResearch' && checked && (
+                  <div className="module-param-box">
+                    <label className="checkbox-label">
+                      <input
+                        type="checkbox"
+                        checked={enableNetwork}
+                        onChange={event => {
+                          setEnableNetwork(event.target.checked);
+                          setIdempotencyKey(makeIdempotencyKey());
+                        }}
+                      />
+                      Include experimental STRING propagation
+                    </label>
+                    <p className="muted-note">Runs optional network propagation on the pinned STRING 12.0 204-gene panel subgraph.</p>
+                  </div>
+                )}
                 {mod.id === 'clonalEvolution' && checked && <div className="module-param-box"><label>Common mutation multiplicity (optional)<input type="number" min="1" step="1" aria-label="Common mutation multiplicity" value={mutationMultiplicity} onChange={event => { setMutationMultiplicity(event.target.value); setIdempotencyKey(makeIdempotencyKey()); }} placeholder="Use per-mutation values from the profile" /></label><p className="muted-note">Only supply a common value when it is justified for every mutation. Otherwise, use the per-mutation multiplicities imported with the profile.</p>{multiplicityInvalid && <p className="field-error">Multiplicity must be a positive number.</p>}</div>}
                 {mod.id === 'resistanceForecast' && checked && (
                   <div className="module-param-box">

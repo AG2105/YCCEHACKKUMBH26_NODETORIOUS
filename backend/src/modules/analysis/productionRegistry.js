@@ -30,12 +30,23 @@ export function createProductionRegistry(models, {
       const result = await pipeline.evaluate(context.profile, { signal: context.signal });
       context.signal?.throwIfAborted();
       await reports.save(context.analysisId, result, context.signal);
-      // The worker cannot publish partially unavailable data as a complete artifact.
-      if (result.status !== 'complete') {
-        const providerFailure = result.results.some(r => ['provider_unavailable', 'snapshot_miss'].includes(r.status));
-        throw new ExecutionFailure(providerFailure ? 'SERVICE_UNAVAILABLE' : 'VALIDATION_ERROR', providerFailure);
+      // The worker cannot publish provider outages or wholly unannotated profiles as complete.
+      // Partial runs caused strictly by noncoding/unannotated rows (no provider failure) complete with warnings.
+      const providerFailure = result.results.some(r => ['provider_unavailable', 'snapshot_miss'].includes(r.status));
+      if (providerFailure) {
+        throw new ExecutionFailure('SERVICE_UNAVAILABLE', true);
+      }
+      if (result.status === 'unavailable') {
+        throw new ExecutionFailure('VALIDATION_ERROR', false);
       }
       const warnings = result.results.flatMap(r => r.warnings).map(message => ({ code: 'EVIDENCE_CONTEXT', message }));
+      if (result.status === 'partial') {
+        const skippedCount = result.results.filter(r => r.status === 'insufficient_annotation').length + (result.unresolved?.length ?? 0);
+        warnings.push({
+          code: 'EVIDENCE_PARTIAL',
+          message: `${skippedCount} variant(s) had no protein-change annotation (e.g. intronic/noncoding) and were excluded from protein-based CIViC lookup.`,
+        });
+      }
       return {
         schemaVersion: '1.0.0', analysisId: context.analysisId, module: 'clinicalEvidence',
         moduleVersion: 'clinical-pipeline-2', status: 'COMPLETED', data: result.clinicalEvidence,

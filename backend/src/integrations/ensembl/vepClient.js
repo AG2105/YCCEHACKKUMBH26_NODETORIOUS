@@ -67,10 +67,11 @@ export function formatVepRegionVariant(mutation) {
 export class EnsemblVepClient {
   constructor({
     fetchImpl = globalThis.fetch,
-    batchSize = 200,
-    timeoutMs = 10000,
-    maxRetries = 2,
+    batchSize = 50,
+    timeoutMs = 25000,
+    maxRetries = 1,
     retryDelayMs = 500,
+    concurrency = 2,
     cacheFilePath = null,
   } = {}) {
     this.fetchImpl = fetchImpl;
@@ -78,6 +79,7 @@ export class EnsemblVepClient {
     this.timeoutMs = timeoutMs;
     this.maxRetries = maxRetries;
     this.retryDelayMs = retryDelayMs;
+    this.concurrency = Math.max(1, Math.min(4, concurrency));
     this.cacheFilePath = cacheFilePath;
     this.cache = new BoundedCache(10000);
 
@@ -146,39 +148,50 @@ export class EnsemblVepClient {
       }
     }
 
+    const chunks = [];
     for (let i = 0; i < uncached.length; i += this.batchSize) {
-      const chunk = uncached.slice(i, i + this.batchSize);
-      const variantLines = chunk.map((item,index) => formatVepRegionVariant({...item.mut,mutationId:`variant_${index}`}));
-
-      try {
-        const vepArray = await this._postBatch(baseUrl, variantLines,signal);
-        const byId = new Map();
-        for (const rec of vepArray) {
-          if (rec?.id) byId.set(rec.id, rec);
-        }
-
-        for (const [index,item] of chunk.entries()) {
-          const record = byId.get(`variant_${index}`) ?? null;
-          if (record) {
-            this.cache.set(item.key, record);
-          }
-          const outcome = {
-            vepRecord: record,
-            source: record ? 'ensembl_vep' : 'unavailable',
-          };
-          for (const mutationId of item.mutationIds) {
-            results.set(mutationId, outcome);
-          }
-        }
-      } catch {
-        signal?.throwIfAborted();
-        for (const item of chunk) {
-          for (const mutationId of item.mutationIds) {
-            results.set(mutationId, { vepRecord: null, source: 'unavailable' });
-          }
-        }
-      }
+      chunks.push(uncached.slice(i, i + this.batchSize));
     }
+
+    let nextChunk = 0;
+    await Promise.all(
+      Array.from({ length: Math.min(this.concurrency, chunks.length) }, async () => {
+        while (nextChunk < chunks.length) {
+          signal?.throwIfAborted();
+          const chunk = chunks[nextChunk++];
+          const variantLines = chunk.map((item,index) => formatVepRegionVariant({...item.mut,mutationId:`variant_${index}`}));
+
+          try {
+            const vepArray = await this._postBatch(baseUrl, variantLines,signal);
+            const byId = new Map();
+            for (const rec of vepArray) {
+              if (rec?.id) byId.set(rec.id, rec);
+            }
+
+            for (const [index,item] of chunk.entries()) {
+              const record = byId.get(`variant_${index}`) ?? null;
+              if (record) {
+                this.cache.set(item.key, record);
+              }
+              const outcome = {
+                vepRecord: record,
+                source: record ? 'ensembl_vep' : 'unavailable',
+              };
+              for (const mutationId of item.mutationIds) {
+                results.set(mutationId, outcome);
+              }
+            }
+          } catch {
+            signal?.throwIfAborted();
+            for (const item of chunk) {
+              for (const mutationId of item.mutationIds) {
+                results.set(mutationId, { vepRecord: null, source: 'unavailable' });
+              }
+            }
+          }
+        }
+      })
+    );
 
     if (uncached.length > 0) {
       this._persistDiskCache();

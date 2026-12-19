@@ -63,7 +63,12 @@ def profile_metadata(profile):
             and source is not None
             and not profile["dataQuality"]["rejectedCount"],
             annotation_source=_text(context.get("annotationSource")),
-            tumor_origin=(sample["cancerType"] or "").lower() or None,
+            tumor_origin=(
+                "breast"
+                if (sample["cancerType"] or "").strip().lower()
+                in {"breast", "breast cancer", "breast carcinoma", "invasive breast carcinoma"}
+                else (sample["cancerType"] or "").strip().lower() or None
+            ),
             specimen_type=(sample["sampleType"] or "").lower() or None,
             assay=_text(context.get("assay")),
             callable_genes=_symbols(context.get("callableGenes")),

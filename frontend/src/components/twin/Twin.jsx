@@ -4,7 +4,7 @@ import {useQueryClient} from '@tanstack/react-query'
 import {useUserScope} from '../../lib/query/hooks'
 import {Vector3} from 'three'
 import {Dna,Eye,EyeOff,Maximize,Pause,Play,RotateCcw,Scan,SkipBack,SkipForward,SplitSquareHorizontal} from 'lucide-react'
-import {normalize,sample} from './model'
+import {formatBurdenDelta,normalize,sample} from './model'
 import {loadLive,submit} from './data'
 import Tumor3D from './Tumor3D'
 import Whiteboard from './Whiteboard'
@@ -15,7 +15,7 @@ import './workspace-theme.css'
 
 const Chart=lazy(()=>import('./Chart'))
 const pct=x=>x==null?'Unavailable':(100*x).toFixed(1)+'%'
-const fmt=x=>x.toFixed(3)
+const fmt=x=>x>0&&x<0.001?'<0.001':x.toFixed(3)
 const camera=()=>({position:new Vector3(0,0,3.35),target:new Vector3(),leader:'right',take(side){this.leader=side}})
 const disclosure='Illustrative 3D representation of inferred tumor populations. Spatial arrangement is simulated, not reconstructed from medical imaging. Treatment trajectories are research simulations and are not clinically validated predictions.'
 
@@ -112,6 +112,7 @@ function Dashboard({data,demo,analysisId,status}){
       setStale(false)
       normalize(data.clones,result)
       store(s=>({...s,[label]:result,[label+' / untreated']:control}));change(label);play(true)
+      document.querySelector('.tt-stage')?.scrollIntoView({behavior:'smooth',block:'center'})
     }catch(e){fail(e.message);throw e}finally{wait(false)}
   }
   function resetView(){sync.current=camera();restart(n=>n+1);angle(40);rotate(false)}
@@ -135,14 +136,24 @@ function Dashboard({data,demo,analysisId,status}){
       <button title="Compare" aria-pressed={!!compare} onClick={()=>{sync.current.leader='right';setCompare(compare?'':'@initial')}}><SplitSquareHorizontal size={16}/> Compare</button>
       <button title="Fullscreen" onClick={()=>document.fullscreenElement?document.exitFullscreen():root.current.requestFullscreen().catch(()=>fail('Fullscreen unavailable'))}><Maximize size={17}/></button>
     </header>
-    <p className="tt-notice">{disclosure} Green indicates modeled reduction relative to control. It does not indicate healthy cells.</p>
-    <Whiteboard {...{data,demo,run,busy}} onDirty={()=>{request.current?.abort();setStale(true);play(false)}}/>
+    <p className="tt-notice">{disclosure} Blue indicates modeled reduction relative to control. It does not indicate healthy cells.</p>
+    {data.derivedFromCcf && <p className="tt-notice" role="status"><strong>Illustrative linear-nested fractions:</strong> Exclusive population fractions were not stored with this run, so subclone shares are shown using a linear-nested decomposition of CCF (not uniquely identifiable from single-sample bulk sequencing).</p>}
+    <Whiteboard {...{data,demo,run,busy,scenarios}} onDirty={()=>{request.current?.abort();setStale(true);play(false)}}/>
     {stale&&<p role="status">Experiment edited. The tumor still shows the last completed scenario.</p>}
-    <div className="tt-row"><label>Visualization mode<select value={mode} onChange={e=>setMode(e.target.value)}>
+    <div className="tt-row tt-status-bar"><label>Visualization mode<select value={mode} onChange={e=>setMode(e.target.value)}>
       <option>Treatment Response</option><option>Clone Identity</option></select></label>
-      {mode==='Treatment Response'&&<small>Red = active / persistent | Green = at most 50% of untreated | Amber = at most 90% | Slate = unknown. Resistance unavailable.</small>}
-      <span>Current / initial {fmt(frame.total)} / {fmt(model.initial)} ? {((frame.total/model.initial-1)*100).toFixed(1)}%
-      {controlFrame&&' ? Untreated '+fmt(controlFrame.total)}</span></div>
+      {mode==='Treatment Response'&&<small>Red = active / persistent · Blue = at most 50% of untreated · Amber = at most 90% · Slate = unknown. Resistance unavailable.</small>}
+      <span className="tt-burden-chip" aria-live="polite">
+        Current / initial <strong>{fmt(frame.total)} / {fmt(model.initial)}</strong> · <strong className={frame.total<model.initial-1e-6?'tt-delta-down':frame.total>model.initial+1e-6?'tt-delta-up':''}>{formatBurdenDelta(frame.total,model.initial)}</strong>
+        {controlFrame&&<> · Untreated <strong>{fmt(controlFrame.total)}</strong> ({formatBurdenDelta(frame.total,controlFrame.total)})</>}
+      </span></div>
+    {end>0&&<div className="tt-row tt-quick-play" role="group" aria-label="Quick simulation playback">
+      <button type="button" title="Restart" onClick={()=>stopAt(0)}><RotateCcw size={14}/></button>
+      <button type="button" className="tt-play" title={playing?'Pause':'Play'} onClick={()=>{if(day>=end)seek(0);play(!playing)}}>{playing?<><Pause size={15}/> Pause</>:<><Play size={15}/> Play</>}</button>
+      <strong>Day {day.toFixed(1)} / {end}</strong>
+      <input className="tt-grow" type="range" aria-label="Quick simulation day" min="0" max={end} step="any" value={day} onChange={e=>stopAt(+e.target.value)}/>
+      <select aria-label="Quick playback speed" value={speed} onChange={e=>setSpeed(+e.target.value)}>{[.5,1,2,4].map(n=><option key={n} value={n}>{n}×</option>)}</select>
+    </div>}
     {!demo&&<Treatment {...{data,run:(...args)=>run(...args).catch(()=>{}),busy}}/>}
     {busy&&<p role="status">Running the scenario in the analysis queue…</p>}
     {error&&<p role="alert">{error}</p>}
@@ -157,7 +168,11 @@ function Dashboard({data,demo,analysisId,status}){
             <div className="tt-row"><button className="tt-grow" onClick={()=>choose(id)} aria-pressed={id===selected}><i/>{id}<b>{pct(frame.shares[i])}</b></button>
             <button title={(off?'Show ':'Hide ')+id} onClick={()=>hide(off?hidden.filter(k=>k!==id):[...hidden,id])}>{off?<EyeOff size={15}/>:<Eye size={15}/>}</button></div>
             <div className="tt-track"><div style={{width:pct(frame.shares[i])}}/></div>
-            <small>{compare?fmt(prior.amounts[i])+' → '+fmt(frame.amounts[i])+' · '+pct(prior.shares[i])+' → '+pct(frame.shares[i]):'Resistance unknown'}</small>
+            <small>{compare
+              ? `${fmt(prior.amounts[i])} → ${fmt(frame.amounts[i])} · ${pct(prior.shares[i])} → ${pct(frame.shares[i])}`
+              : end>0
+                ? `${fmt(c.values[0])} → ${fmt(frame.amounts[i])} (${formatBurdenDelta(frame.amounts[i],c.values[0])})`
+                : 'Resistance unknown'}</small>
           </div>
         })}
         <button onClick={()=>{choose(null);hide([])}}>Show all</button>
@@ -196,7 +211,7 @@ function Dashboard({data,demo,analysisId,status}){
       </div>
       <div className="tt-row tt-phases">{model.events.length?model.events.map((e,i)=><button key={i} disabled={e.startTime>end} aria-pressed={day>=e.startTime&&day<e.endTime} onClick={()=>stopAt(e.startTime)}>{e.drugId} · {e.startTime}–{e.endTime} d</button>):'No treatment'}</div>
       <Suspense fallback="Loading chart…"><Chart {...{model,day,choose,selected}} seek={stopAt}/></Suspense>
-    </section>:<p>Baseline only. Run a simulation to enable playback.</p>}
+    </section>:<p className="tt-hint">Baseline only (Day 0). Add a CIViC therapy above and click <strong>Simulate &amp; play</strong> to calculate trajectories and animate the tumor.</p>}
     <details><summary>Assumptions & uncertainty</summary>
       {[...new Set([data.clonal,model.result,compare&&before.result].filter(Boolean))].map((r,i)=><div key={i}>
         {r.assumptions?.map(a=><p key={a}>{a}</p>)}{r.warnings?.map((w,j)=><p key={j}>{w.message}</p>)}<p>Uncertainty · {JSON.stringify(r.uncertainty??r.reconstructionConfidence)??'Unavailable'}</p></div>)}</details>
@@ -215,7 +230,7 @@ function Inspector({data,clone,share,isolate}){
   return <><h3 style={{color:clone.color}}>{clone.name||id}</h3><button onClick={isolate}>Isolate clone</button>
     <p>Parent · {clone.parentCloneId||'Unassigned'}<br/>Current share · {pct(share)}<br/>Initial exclusive · {pct(clone.exclusivePopulationFraction)}<br/>CCF · {pct(clone.cellularPrevalence)}<br/>Assignment confidence · {pct(clone.confidence)}</p>
     <h3>Mutations · {mutations.length}</h3><p>{[...genes].join(', ')||'Genes unavailable'}</p>
-    <div className="tt-table"><table><thead><tr><th>ID</th><th>VAF</th><th>CN</th></tr></thead><tbody>{mutations.map(m=><tr key={m.mutationId}><td style={{color:clone.color}}>{m.mutationId} {m.gene}</td><td>{pct(m.vaf)}</td><td>{m.totalCopyNumber??'—'}</td></tr>)}</tbody></table></div>
+    <div className="tt-table"><table><thead><tr><th>Mutation</th><th>VAF</th><th>CN</th></tr></thead><tbody>{mutations.map(m=><tr key={m.mutationId}><td className="tt-mut-cell" style={{color:clone.color}} title={m.mutationId}><strong>{m.gene||'Variant'}</strong>{m.proteinChange?` ${m.proteinChange}`:''}<small>{m.mutationId.replace(/^mutation:/,'').slice(0,10)}</small></td><td className="tt-num">{pct(m.vaf)}</td><td className="tt-num">{m.totalCopyNumber??'—'}</td></tr>)}</tbody></table></div>
     <h3>Pathways</h3>{paths?.map(p=>p.pathwayId).join(', ')||'Unavailable'}
     {data.evidence?.filter(e=>e.molecularProfile?.mutationIds?.some(m=>clone.mutationIds.includes(m))).map(e=>
       <article key={e.evidenceId}>{e.sourceDatabase} &middot; {e.sourceRecordId}<p>{e.summary}</p>{e.evidenceDirection}</article>)}

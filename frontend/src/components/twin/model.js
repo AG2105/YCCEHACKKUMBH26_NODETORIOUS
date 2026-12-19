@@ -36,6 +36,13 @@ export function sample(model,day) {
   const total=amounts.reduce((n,x)=>n+x,0)
   return {day:t,total,amounts,scale:Math.cbrt(total/initial),shares:amounts.map(v=>total?v/total:0)}
 }
+export function formatBurdenDelta(current, baseline) {
+  if (!Number.isFinite(current) || !Number.isFinite(baseline) || baseline <= 0) return 'Unavailable'
+  const pct = (current / baseline - 1) * 100
+  if (Math.abs(pct) < 0.05) return '0.0%'
+  return `${pct > 0 ? '+' : ''}${pct.toFixed(1)}%`
+}
+
 export function allocate(shares,budget){
   const counts=shares.map(v=>Math.floor(v*budget))
   if(!shares.some(Boolean))return counts

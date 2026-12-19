@@ -1,13 +1,17 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import { Badge, SourceLink } from '../../components/ui';
 import { ApiErrorState } from '../../components/common/StateViews';
+import { api } from '../../lib/api';
+import { queryKeys } from '../../lib/query/keys';
 import {
   useAnalysisModuleResultQuery,
   useAnalysisSimulationsQuery,
   useAnalysisStatusQuery,
   useCaseResearchQuery,
   useProfileAnalysesQuery,
+  useUserScope,
   CASE_RESEARCH_MODULES,
 } from '../../lib/query/hooks';
 
@@ -86,6 +90,7 @@ function PathwaySummary({ enrichment, network }) {
 
 function RunResults({ run }) {
   const analysisId = run?.analysisId;
+  const scope = useUserScope();
   const status = useAnalysisStatusQuery(analysisId, { poll: true });
   const analysis = status.data ?? run;
   const slots = analysis?.slots ?? analysis?.modules ?? [];
@@ -93,15 +98,29 @@ function RunResults({ run }) {
   const clones = slots.find(slot => slot.moduleId === 'clonalEvolution');
   const resistance = slots.find(slot => slot.moduleId === 'resistanceForecast');
   const evidence = slots.find(slot => slot.moduleId === 'clinicalEvidence');
+  const knowledgeGraph = slots.find(slot => slot.moduleId === 'knowledgeGraph');
+  const completedCount = slots.filter(slot => slot.status === 'COMPLETED').length;
   const tumorQuery = useAnalysisModuleResultQuery(analysisId, 'tumorResearch', { enabled: tumor?.status === 'COMPLETED' });
   const cloneQuery = useAnalysisModuleResultQuery(analysisId, 'clonalEvolution', { enabled: clones?.status === 'COMPLETED' });
   const resistanceQuery = useAnalysisModuleResultQuery(analysisId, 'resistanceForecast', { enabled: resistance?.status === 'COMPLETED' });
   const evidenceQuery = useAnalysisModuleResultQuery(analysisId, 'clinicalEvidence', { enabled: evidence?.status === 'COMPLETED' });
+  const clinicalReportQuery = useQuery({
+    queryKey: queryKeys.analysisClinicalEvidence(scope, analysisId),
+    queryFn: ({ signal }) => api(`/analyses/${analysisId}/clinical-evidence`, { signal }),
+    enabled: Boolean(analysisId) && evidence?.status === 'COMPLETED',
+    retry: false,
+    staleTime: 60_000,
+  });
   const simulations = useAnalysisSimulationsQuery(analysisId, { enabled: clones?.status === 'COMPLETED' });
   const stages = tumorQuery.data?.result?.data?.stages;
   const cloneRows = cloneQuery.data?.result?.data?.clones;
+  const unresolvedCount = cloneRows ? cloneRows.filter(clone => clone.classification === 'UNRESOLVED').length : 0;
   const pairs = resistanceQuery.data?.result?.data?.relationships;
   const evidenceRecords = evidenceQuery.data?.result?.data;
+  const crossContextCount = (clinicalReportQuery.data?.results ?? []).reduce((sum, outcome) => {
+    const items = [...(outcome.evidence ?? []), ...(outcome.assertions ?? [])];
+    return sum + items.filter(item => !item.match?.directlyApplicable && !item.publication?.retracted).length;
+  }, 0);
   const base = `/app/analyses/${analysisId}`;
   const signaturesRoute = !tumor && !slots.some(slot => slot.moduleId === 'signatures') ? undefined : `${base}/signatures`;
   const pathwaysRoute = !tumor && !slots.some(slot => slot.moduleId === 'pathways') ? undefined : `${base}/pathways`;
@@ -110,7 +129,9 @@ function RunResults({ run }) {
   return <>
     {analysis && <div className="page-actions">
       <Badge tone={tone}>{humanize(analysis.status)}</Badge>
+      {slots.length > 0 && <span className="muted">{completedCount} / {slots.length} modules completed</span>}
       <Link className="source-link" to={base}>Open analysis and execution details</Link>
+      {knowledgeGraph?.status === 'COMPLETED' && <Link className="source-link" to={`${base}/knowledge-graph`}>Open knowledge graph</Link>}
     </div>}
     {status.isError && <ApiErrorState error={status.error} onRetry={status.refetch} />}
     {tumorQuery.data?.result?.data?.input?.predictionContext?.syntheticFixture && <p>Synthetic fixture</p>}
@@ -131,7 +152,7 @@ function RunResults({ run }) {
           : <StageState stage={stages.prediction} />}</p> : <ModuleState slot={tumor} query={tumorQuery} hasRun={hasRun} />}
       </ResultCard>
       <ResultCard title="Trunk and branch clones" to={clones && `${base}/evolution`} action="Open clone tree, CCF and VAF">
-        {cloneRows ? <p>{cloneRows.length} clones · {cloneRows.filter(clone => clone.classification === 'TRUNK').length} trunk · {cloneRows.filter(clone => clone.classification === 'BRANCH').length} branch</p>
+        {cloneRows ? <p>{cloneRows.length} clones · {cloneRows.filter(clone => clone.classification === 'TRUNK').length} trunk · {cloneRows.filter(clone => clone.classification === 'BRANCH').length} branch{unresolvedCount > 0 ? ` · ${unresolvedCount} unresolved` : ''}</p>
           : <ModuleState slot={clones} query={cloneQuery} hasRun={hasRun}
               missing="Clonal analysis needs consistent VAF, tumour purity, copy number, and mutation multiplicity." />}
       </ResultCard>
@@ -148,7 +169,7 @@ function RunResults({ run }) {
       </ResultCard>
       <ResultCard title="Grounded CIViC therapy evidence" to={evidence && `${base}/evidence`} action="Open clinical evidence board">
         {Array.isArray(evidenceRecords) ? <>
-          <p>{evidenceRecords.length} context-matched evidence records.</p>
+          <p>{evidenceRecords.length} context-matched evidence records.{crossContextCount > 0 ? ` ${crossContextCount} cross-context CIViC records retrieved.` : ''}</p>
           {evidenceRecords.slice(0, 2).map(record => <p key={record.evidenceId}>
             <SourceLink href={record.sourceUrl}>{record.sourceDatabase} · {record.sourceRecordId}</SourceLink>
           </p>)}
@@ -163,9 +184,13 @@ function ProfileResults({ profile, isArchived }) {
   const [selectedRunId, setSelectedRunId] = useState('');
   const query = useProfileAnalysesQuery(profile.profileId, { page });
   const savedRuns = query.data?.items ?? [];
-  const fullRun = savedRuns.find(item => CASE_RESEARCH_MODULES.every(
+  const hasAllModules = item => CASE_RESEARCH_MODULES.every(
     id => (item.slots ?? item.modules ?? []).some(slot => slot.moduleId === id),
-  ));
+  );
+  const isCompletedRun = item => hasAllModules(item) && CASE_RESEARCH_MODULES.every(
+    id => (item.slots ?? item.modules ?? []).find(slot => slot.moduleId === id)?.status === 'COMPLETED',
+  );
+  const fullRun = savedRuns.find(isCompletedRun) ?? savedRuns.find(hasAllModules);
   const shouldQueue = !isArchived && page === 1 && query.isSuccess && !fullRun;
   const automatic = useCaseResearchQuery(profile.profileId, shouldQueue);
   const autoRun = page === 1 ? automatic.data : null;

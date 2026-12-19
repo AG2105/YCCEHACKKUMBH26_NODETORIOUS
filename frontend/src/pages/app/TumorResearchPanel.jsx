@@ -1,4 +1,4 @@
-﻿import { useState } from 'react';
+﻿import { useMemo, useRef, useState } from 'react';
 import { useAnalysisModuleResultQuery } from '../../lib/query/hooks';
 import LazyPlotlyChart from '../../components/charts/LazyPlotlyChart';
 import LazyCytoscapeGraph from '../../components/charts/LazyCytoscapeGraph';
@@ -8,7 +8,7 @@ const number = value => typeof value === 'number' ? value.toPrecision(4) : '—'
 const percent = value => typeof value === 'number' ? `${(value * 100).toFixed(2)}%` : '—';
 
 function Details({ title, values }) {
-  return <details><summary>{title}</summary><pre className="json-mini">{JSON.stringify(values, null, 2)}</pre></details>;
+  return <details style={{ marginTop: 14 }}><summary style={{ cursor: 'pointer', fontWeight: 500, padding: '6px 0' }}>{title}</summary><pre className="json-mini">{JSON.stringify(values, null, 2)}</pre></details>;
 }
 
 function ResultsTable({ columns, rows, batchSize = 25 }) {
@@ -92,18 +92,275 @@ function Spectrum({ title, spectrum, activities }) {
   </section>;
 }
 
+function StringNetworkCard({ result, network }) {
+  const observed = result?.observedGraphCoverage;
+  const graph = result?.graph;
+  const rawNodes = result?.displayGraph?.nodes ?? [];
+  const rawEdges = result?.displayGraph?.edges ?? [];
+  const baseMin = Number(graph?.confidence ?? 700);
+  const [scope, setScope] = useState('focused');
+  const [minScore, setMinScore] = useState(baseMin);
+  const [query, setQuery] = useState('');
+  const [selectedId, setSelectedId] = useState('');
+  const cyRef = useRef(null);
+
+  const normalizedEdges = useMemo(
+    () => rawEdges.map(edge => ({
+      ...edge,
+      score: edge.weight <= 1 ? Math.round(edge.weight * 1000) : Math.round(edge.weight),
+    })),
+    [rawEdges],
+  );
+
+  const { nodes, edges, nodeMap } = useMemo(() => {
+    const byId = new Map(rawNodes.map(n => [n.id, n]));
+    const activeEdges = normalizedEdges.filter(e => e.score >= minScore);
+    let keptIds = new Set();
+
+    if (scope === 'full') {
+      keptIds = new Set(rawNodes.map(n => n.id));
+    } else {
+      const directIds = rawNodes.filter(n => n.direct).map(n => n.id);
+      directIds.forEach(id => keptIds.add(id));
+      const directSet = new Set(directIds);
+      const neighborWeight = new Map();
+      for (const e of activeEdges) {
+        if (directSet.has(e.source) && !directSet.has(e.target)) {
+          neighborWeight.set(e.target, Math.max(neighborWeight.get(e.target) ?? 0, e.score));
+        } else if (directSet.has(e.target) && !directSet.has(e.source)) {
+          neighborWeight.set(e.source, Math.max(neighborWeight.get(e.source) ?? 0, e.score));
+        }
+      }
+      const topNeighbors = [...neighborWeight.entries()]
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 26)
+        .map(([id]) => id);
+      topNeighbors.forEach(id => keptIds.add(id));
+    }
+
+    const term = query.trim().toUpperCase();
+    const visibleEdges = activeEdges.filter(e => keptIds.has(e.source) && keptIds.has(e.target));
+    const degree = new Map();
+    for (const e of visibleEdges) {
+      degree.set(e.source, (degree.get(e.source) ?? 0) + 1);
+      degree.set(e.target, (degree.get(e.target) ?? 0) + 1);
+    }
+
+    const visibleNodes = rawNodes
+      .filter(n => keptIds.has(n.id))
+      .map(n => ({
+        ...n,
+        degree: degree.get(n.id) ?? 0,
+        matched: Boolean(term) && n.id.toUpperCase().includes(term),
+        propagatedScore: result?.propagatedScores?.[n.id] ?? null,
+      }));
+    return {
+      nodes: visibleNodes,
+      edges: visibleEdges,
+      nodeMap: new Map(visibleNodes.map(n => [n.id, n])),
+      rawById: byId,
+    };
+  }, [rawNodes, normalizedEdges, minScore, scope, query, result?.propagatedScores]);
+
+  const directNodes = useMemo(
+    () => rawNodes.filter(n => n.direct).sort((a, b) => a.id.localeCompare(b.id)),
+    [rawNodes],
+  );
+
+  const focusedNode = selectedId && nodeMap.has(selectedId) ? nodeMap.get(selectedId) : null;
+  const focusedPartners = useMemo(() => {
+    if (!focusedNode) return [];
+    return edges
+      .filter(e => e.source === focusedNode.id || e.target === focusedNode.id)
+      .map(e => {
+        const partnerId = e.source === focusedNode.id ? e.target : e.source;
+        return { id: partnerId, score: e.score, weight: e.weight, direct: Boolean(nodeMap.get(partnerId)?.direct) };
+      })
+      .sort((a, b) => b.score - a.score);
+  }, [focusedNode, edges, nodeMap]);
+
+  const elements = useMemo(() => {
+    const partnerIds = new Set(focusedPartners.map(p => p.id));
+    return [
+      ...nodes.map(gene => {
+        const classes = [gene.direct ? 'direct' : 'associated'];
+        if (focusedNode?.id === gene.id) classes.push('focused');
+        else if (focusedNode && !partnerIds.has(gene.id)) classes.push('dimmed');
+        if (gene.matched) classes.push('matched');
+        return {
+          data: {
+            id: gene.id,
+            label: scope === 'full' && !gene.direct && !gene.matched && focusedNode?.id !== gene.id ? '' : gene.id,
+            size: gene.direct ? 34 : Math.min(26, Math.max(15, 13 + gene.degree * 1.4)),
+          },
+          classes: classes.join(' '),
+        };
+      }),
+      ...edges.map((edge, idx) => {
+        const connected = focusedNode && (edge.source === focusedNode.id || edge.target === focusedNode.id);
+        const classes = focusedNode ? (connected ? 'edge-active' : 'edge-dim') : '';
+        return {
+          data: { id: `${edge.source}-${edge.target}-${idx}`, source: edge.source, target: edge.target, weight: edge.weight, score: edge.score, relationship: '' },
+          classes,
+        };
+      }),
+    ];
+  }, [nodes, edges, scope, focusedNode, focusedPartners]);
+
+  const styleSheet = useMemo(() => [
+    { selector: 'node', style: { width: 'data(size)', height: 'data(size)', 'border-width': 2, 'border-color': '#ffffff', 'font-weight': 500, 'font-size': scope === 'full' ? 9 : 11, color: '#1e3a5f', 'text-background-color': '#ffffff', 'text-background-opacity': 0.82, 'text-background-padding': 2, 'text-background-shape': 'roundrectangle' } },
+    { selector: 'node.direct', style: { 'background-color': '#1d74d8', 'border-color': '#dbeeff', 'border-width': 3, 'font-weight': 700, color: '#10355d' } },
+    { selector: 'node.associated', style: { 'background-color': '#d98a1c' } },
+    { selector: 'node.matched', style: { 'border-color': '#10355d', 'border-width': 3.5 } },
+    { selector: 'node.focused', style: { 'border-color': '#0f2f52', 'border-width': 4, 'z-index': 20 } },
+    { selector: 'node.dimmed', style: { opacity: 0.22 } },
+    { selector: 'edge', style: { 'target-arrow-shape': 'none', 'line-color': '#7ab3eb', width: 'mapData(weight, 0.7, 1, 1, 3.2)', opacity: scope === 'full' ? 'mapData(weight, 0.7, 1, 0.08, 0.45)' : 'mapData(weight, 0.7, 1, 0.22, 0.75)' } },
+    { selector: 'edge.edge-active', style: { 'line-color': '#1d74d8', width: 2.8, opacity: 0.92, 'z-index': 10 } },
+    { selector: 'edge.edge-dim', style: { opacity: 0.06 } },
+  ], [scope]);
+
+  const layout = useMemo(() => (
+    scope === 'full'
+      ? { name: 'cose', animate: false, numIter: 500, idealEdgeLength: 75, nodeRepulsion: 6000, padding: 28 }
+      : { name: 'cose', animate: false, numIter: 700, idealEdgeLength: 105, nodeRepulsion: 12000, gravity: 0.25, padding: 38 }
+  ), [scope]);
+
+  const selectGene = id => {
+    setSelectedId(prev => (prev === id ? '' : id));
+    const cy = cyRef.current;
+    if (!cy) return;
+    if (!id || selectedId === id) {
+      cy.fit(undefined, 36);
+      return;
+    }
+    const target = cy.getElementById(id);
+    if (target.length) {
+      cy.animate({ center: { eles: target.closedNeighborhood() }, duration: 250 });
+    }
+  };
+
+  return <section className="str-card">
+    <div className="str-head">
+      <div>
+        <h3>Experimental STRING propagation</h3>
+        <p className="str-sub">Protein–protein interaction neighborhood seeded from this sample&apos;s mutated genes.</p>
+      </div>
+      {result?.status && <span className="str-status-pill">{reason(result.status)}</span>}
+    </div>
+    <Status title="Propagation" stage={network} />
+    {network?.reasons?.includes('explicit_network_opt_in_required') && (
+      <p className="muted-note">To run STRING network propagation, launch a new analysis and check <strong>Include experimental STRING propagation</strong> on the <code>tumorResearch</code> card.</p>
+    )}
+    {observed && <div className="str-kpis">
+      <div><strong>{observed.query_genes_in_graph} / {observed.query_genes}</strong><span>Mutated genes in graph</span></div>
+      <div><strong>{observed.nodes}</strong><span>Panel nodes</span></div>
+      <div><strong>{normalizedEdges.length}</strong><span>Associations</span></div>
+      <div><strong>≥ {graph?.confidence ?? 700}</strong><span>Min STRING score</span></div>
+      <div><strong>{graph?.release ?? '12.0'}</strong><span>STRING release</span></div>
+    </div>}
+
+    {rawNodes.length > 0 && <>
+      <div className="str-toolbar">
+        <div className="str-seg" role="group" aria-label="Network view scope">
+          <button type="button" aria-pressed={scope === 'focused'} onClick={() => { setScope('focused'); setSelectedId(''); }}>Focused subnetwork</button>
+          <button type="button" aria-pressed={scope === 'full'} onClick={() => { setScope('full'); setSelectedId(''); }}>Full {rawNodes.length}-node panel</button>
+        </div>
+        <label className="str-control">
+          <span>Min score <strong>{minScore}</strong></span>
+          <input type="range" min={baseMin} max={980} step={10} value={minScore} onChange={e => setMinScore(+e.target.value)} />
+        </label>
+        <input className="str-search" aria-label="Find gene in STRING graph" placeholder="Find gene (e.g. ERBB2)…" value={query} onChange={e => setQuery(e.target.value)} />
+        <button type="button" className="button button-outline button-small" onClick={() => { setSelectedId(''); setQuery(''); cyRef.current?.fit(undefined, 36); }}>Reset view</button>
+      </div>
+
+      <div className="str-legend">
+        <span><i className="str-dot str-dot-direct" /> Direct mutated gene</span>
+        <span><i className="str-dot str-dot-assoc" /> Propagated neighbor</span>
+        <span className="str-showing">Showing {nodes.length} nodes · {edges.length} edges{scope === 'focused' ? ' (top neighbors)' : ''}</span>
+      </div>
+
+      <div className="str-body">
+        <div className="str-canvas">
+          <LazyCytoscapeGraph
+            cyRef={cyRef}
+            elements={elements}
+            styleSheet={styleSheet}
+            layout={layout}
+            height={460}
+            onSelectNode={data => selectGene(data.id)}
+          />
+        </div>
+        <aside className="str-inspector" aria-label="Gene inspector">
+          {focusedNode ? <>
+            <div className="str-inspector-head">
+              <strong>{focusedNode.id}</strong>
+              <span className={`str-tag ${focusedNode.direct ? 'str-tag-direct' : 'str-tag-assoc'}`}>
+                {focusedNode.direct ? 'Direct mutation' : 'Propagated'}
+              </span>
+            </div>
+            <dl className="str-dl">
+              <div><dt>Degree</dt><dd>{focusedNode.degree}</dd></div>
+              <div><dt>Propagation score</dt><dd>{number(focusedNode.propagatedScore)}</dd></div>
+            </dl>
+            <h4>Connected partners ({focusedPartners.length})</h4>
+            {focusedPartners.length ? <ul className="str-partners">
+              {focusedPartners.slice(0, 12).map(p => (
+                <li key={p.id}>
+                  <button type="button" onClick={() => selectGene(p.id)}>
+                    <i className={`str-dot ${p.direct ? 'str-dot-direct' : 'str-dot-assoc'}`} />
+                    <span>{p.id}</span>
+                    <b>{p.score}</b>
+                  </button>
+                </li>
+              ))}
+            </ul> : <p className="muted-note">Isolated at score ≥ {minScore}.</p>}
+            <button type="button" className="button button-outline button-small" onClick={() => selectGene('')}>Clear selection</button>
+          </> : <>
+            <h4>Mutated genes ({directNodes.length})</h4>
+            <p className="muted-note">Click a gene pill or any node to inspect its propagation score and STRING partners.</p>
+            <div className="str-gene-pills">
+              {directNodes.map(gene => (
+                <button key={gene.id} type="button" onClick={() => { if (scope === 'focused' && !nodeMap.has(gene.id)) setScope('full'); selectGene(gene.id); }}>
+                  {gene.id}
+                </button>
+              ))}
+            </div>
+          </>}
+        </aside>
+      </div>
+
+      <p className="str-scope-note">
+        Restricted to the 204-gene assay panel and development controls. Off-graph or isolated mutated genes retain their own mass and cannot propagate.
+      </p>
+
+      <details style={{ marginTop: 12 }}><summary style={{ cursor: 'pointer', fontWeight: 500, padding: '6px 0' }}>STRING edge confidence ({edges.length} shown of {normalizedEdges.length} associations)</summary>
+        <ResultsTable rows={edges} columns={[
+          ['Gene',row=>row.source], ['Associated gene',row=>row.target], ['STRING score',row=>row.score], ['Edge weight',row=>number(row.weight)],
+        ]} />
+      </details>
+    </>}
+    {result?.warnings?.length > 0 && <details className="str-warnings"><summary>Graph notes &amp; warnings ({result.warnings.length})</summary><ul>{result.warnings.map(w => <li key={w}>{w}</li>)}</ul></details>}
+  </section>;
+}
+
 function Pathways({ enrichment, network }) {
   const ora = enrichment?.data;
   const result = network?.data;
-  const observed = result?.observedGraphCoverage;
-  const graph = result?.graph;
-  const associations = result?.displayGraph;
-  return <section className="panel compact-panel">
-    <h2>Reactome over-representation</h2>
+  return <section className="panel compact-panel str-page">
+    <div className="str-head">
+      <div>
+        <h2>Reactome over-representation</h2>
+        <p className="str-sub">Hypergeometric enrichment with Benjamini–Hochberg FDR correction against the curated Reactome pathway library.</p>
+      </div>
+    </div>
     <Status title="Enrichment" stage={enrichment} />
     {ora?.pathways && <>
-      <p>{ora.testedPathways} tested pathways · {ora.backgroundSize} background genes</p>
-      <p>{ora.method} · {ora.backgroundMode} background · {ora.querySize} tested query genes</p>
+      <div className="str-kpis">
+        <div><strong>{ora.testedPathways.toLocaleString()}</strong><span>Pathways tested</span></div>
+        <div><strong>{ora.backgroundSize.toLocaleString()}</strong><span>Background genes</span></div>
+        <div><strong>{ora.querySize}</strong><span>Query genes</span></div>
+        <div><strong>{ora.backgroundMode}</strong><span>Background mode</span></div>
+      </div>
       <ResultsTable rows={ora.pathways} columns={[
         ['Rank',(_,index)=>index+1], ['Pathway',row=>row.name],
         ['Reactome ID',row=><a href={`https://reactome.org/content/detail/${encodeURIComponent(row.pathwayId)}`}>{row.pathwayId}</a>],
@@ -113,38 +370,22 @@ function Pathways({ enrichment, network }) {
       <Details title="Reactome background and annotation diagnostics" values={Object.fromEntries(Object.entries(ora).filter(([key])=>key !== 'pathways'))} />
     </>}
     {ora && !ora.pathways && <Details title="Reactome annotation diagnostics" values={ora} />}
-    <h3>Experimental STRING propagation</h3>
-    <Status title="Propagation" stage={network} />
-    {observed && <p>{observed.query_genes_in_graph} of {observed.query_genes} input genes in the {observed.nodes}-node panel graph · STRING {graph?.release} · {reason(result.status)}</p>}
-    {graph && <p>Minimum STRING evidence score {graph.confidence} / 1000 · {graph.weighted ? 'Confidence-weighted edges' : 'Unweighted edges'}</p>}
-    {result?.warnings?.map(warning=><p key={warning}>{warning}</p>)}
-    {associations?.nodes.length > 0 && <>
-      <p>Dark green marks directly mutated genes. Amber marks propagated associations. Edge opacity follows STRING weight.</p>
-      <LazyCytoscapeGraph elements={[
-        ...associations.nodes.map(gene=>({data:{id:gene.id,label:gene.id},classes:gene.direct?'direct':'associated'})),
-        ...associations.edges.map(edge=>({data:{...edge,relationship:''}})),
-      ]} styleSheet={[
-        {selector:'node.associated',style:{'background-color':'#b38431'}},
-        {selector:'edge',style:{'target-arrow-shape':'none',opacity:'mapData(weight, 0, 1, 0.15, 0.85)'}},
-      ]}/>
-      <details><summary>STRING edge confidence ({associations.edges.length} associations)</summary>
-        <ResultsTable rows={associations.edges} columns={[
-          ['Gene',row=>row.source], ['Associated gene',row=>row.target], ['Edge weight',row=>number(row.weight)],
-        ]} />
-      </details>
-    </>}
-    {result?.pathways && <ResultsTable rows={result.pathways} batchSize={10} columns={[
-      ['Rank',row=>row.rank ?? '—'], ['Pathway',row=>`${row.name} (${row.pathwayId})`],
-      ['Graph coverage',row=>`${row.networkMemberCount} / ${row.size}`], ['Excess mean score',row=>number(row.network?.excessMean)],
-      ['Ranked genes and scores',row=><>
-        {row.rankedGenes.map(gene=>`${gene.gene} ${number(gene.score)}${gene.direct ? ' (direct)' : ''}`).join(', ') || '—'}
-        {row.network && <details><summary>Pathway score components</summary>
-          <dl>{Object.entries(row.network).map(([key,value])=><div key={key}><dt>{key}</dt><dd>{number(value)}</dd></div>)}</dl>
-          <p>Direct overlap {row.directOverlap.join(', ') || '—'}</p>
-        </details>}
-      </>],
-    ]} />}
-    {result?.attributions && <details><summary>Gene contributions to propagated scores</summary>
+    <StringNetworkCard result={result} network={network} />
+    {result?.pathways && <div className="str-ranked-wrap">
+      <h3>Propagated pathway ranking</h3>
+      <ResultsTable rows={result.pathways} batchSize={10} columns={[
+        ['Rank',row=>row.rank ?? '—'], ['Pathway',row=>`${row.name} (${row.pathwayId})`],
+        ['Graph coverage',row=>`${row.networkMemberCount} / ${row.size}`], ['Excess mean score',row=>number(row.network?.excessMean)],
+        ['Ranked genes and scores',row=><>
+          {row.rankedGenes.map(gene=>`${gene.gene} ${number(gene.score)}${gene.direct ? ' (direct)' : ''}`).join(', ') || '—'}
+          {row.network && <details><summary>Pathway score components</summary>
+            <dl>{Object.entries(row.network).map(([key,value])=><div key={key}><dt>{key}</dt><dd>{number(value)}</dd></div>)}</dl>
+            <p>Direct overlap {row.directOverlap.join(', ') || '—'}</p>
+          </details>}
+        </>],
+      ]} />
+    </div>}
+    {result?.attributions && <details style={{ marginTop: 14 }}><summary style={{ cursor: 'pointer', fontWeight: 500, padding: '6px 0' }}>Gene contributions to propagated scores</summary>
       {Object.entries(result.attributions).map(([gene,attribution])=><div key={gene}>
         <p><strong>{gene}</strong> · Propagated score {number(result.propagatedScores?.[gene])} · {reason(attribution.status)}</p>
         <ul>{attribution.sources.map(source=><li key={source.gene}>{source.gene} · {number(source.score)}</li>)}</ul>
@@ -162,6 +403,11 @@ function Prediction({ prediction, context }) {
     {context?.syntheticFixture && <p>Synthetic fixture</p>}
     <Status title="Prediction" stage={prediction} />
     {!score && context?.model_version && <p>Model {context.model_version}</p>}
+    {!score && prediction?.reasons?.length > 0 && (
+      <p className="muted-note">
+        This research classifier only scores <strong>GRCh37</strong> primary breast <strong>PANEL</strong> samples with verified <strong>METABRIC_173</strong> assay provenance and callable gene coverage, and abstains outside that domain to avoid unreliable subtype calls.
+      </p>
+    )}
     {!score && context?.incompatibility && <Details title="Applicability diagnostics" values={context.incompatibility} />}
     {score && <>
       <p>{score.predicted_class} · Basal probability {percent(score.basal_probability)} · Classification threshold {percent(score.threshold)} · Model {score.model_version}</p>

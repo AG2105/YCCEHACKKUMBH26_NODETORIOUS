@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { sendSuccess } from '../../utils/responses.js';
 import { assertInput } from '../profiles/persistence.errors.js';
+import { clinicalReportStore } from '../evidence/evidence.reports.js';
 // Each scenario is an independent durable analysis, using the existing queue/artifact model.
 export function simulationRoutes(service) {
  const router=Router();
@@ -15,6 +16,22 @@ export function simulationRoutes(service) {
   if(evidenceSlot?.artifactId){
     const evidence=await service.readArtifact(evidenceSlot.artifactId);
     for(const row of evidence.data??[])for(const drug of row.therapyIds??[])allowed.add(drug);
+    if(requested.some(id=>!allowed.has(id))){
+      const sourceId=evidenceSlot.reusedFrom?evidence.analysisId:req.params.analysisId;
+      try{
+        const report=await clinicalReportStore(service.models.AnalysisRun.db).read(sourceId);
+        for(const outcome of report?.results??[]){
+          for(const item of [...(outcome.evidence??[]),...(outcome.assertions??[])]){
+            if(item.publication?.retracted)continue;
+            for(const therapy of item.therapies??[]){
+              if(therapy?.id)allowed.add(`civic:therapy:${therapy.id}`);
+            }
+          }
+        }
+      }catch(err){
+        if(err?.statusCode!==404)throw err;
+      }
+    }
   }
   assertInput(requested.every(id=>allowed.has(id)),'Drug identifier has no evidence or response result in this analysis',400,'VALIDATION_ERROR');
   const reuseEvidence=evidenceSlot?.moduleVersion===service.registry.get('clinicalEvidence')?.moduleVersion && evidenceSlot;

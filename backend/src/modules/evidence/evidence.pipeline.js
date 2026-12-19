@@ -7,6 +7,16 @@ import { assertInput } from '../profiles/persistence.errors.js';
 import { buildEvidenceGraph } from './evidence.graph.js';
 import { clinicalEvidenceHandover } from './evidence.handover.js';
 
+const NON_CODING_CONSEQUENCES = new Set([
+  'intron', 'igr', 'intergenic', '3\'utr', '5\'utr', '3\'flank', '5\'flank',
+  'rna', 'silent', 'synonymous_variant', 'intron_variant', 'intergenic_variant',
+  '3_prime_utr_variant', '5_prime_utr_variant',
+]);
+const isExplicitlyNonCoding = mutation =>
+  Boolean(mutation.gene) &&
+  Boolean(mutation.consequence) &&
+  NON_CODING_CONSEQUENCES.has(String(mutation.consequence).trim().toLowerCase());
+
 // Adapter between Pallav's immutable canonical profiles, Vedansh's annotation service,
 // and the strict clinical evidence lookup contract. Never writes invented annotations.
 export function createClinicalPipeline(models, { annotate = annotateMutationProfile, evidenceService } = {}) {
@@ -25,7 +35,7 @@ export function createClinicalPipeline(models, { annotate = annotateMutationProf
     const results = [], annotationResults = [], unresolved = [];
     for (const sample of profile.sampleMetadata) {
       const mutations = profile.mutations.filter(m => m.sampleId === sample.sampleId);
-      const needsAnnotation = mutations.filter(m => !m.gene || !m.proteinChange);
+      const needsAnnotation = mutations.filter(m => (!m.gene || !m.proteinChange) && !isExplicitlyNonCoding(m));
       const annotated = needsAnnotation.length ? await annotate({
         sampleId: sample.sampleId, genomeBuild: sample.genomeBuild, mutations: needsAnnotation,
       },{signal}) : { annotatedMutations: [] };

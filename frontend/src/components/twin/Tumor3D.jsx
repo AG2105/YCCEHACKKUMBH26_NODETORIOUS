@@ -89,7 +89,7 @@ export default function Tumor3D({label,frame,auto,side,sync,fov,...props}){
   const [available,setAvailable]=useState(supported)
   const [fps,setFps]=useState(0)
   return <section className="tt-view" aria-label={label}>
-    <div className="tt-caption">{label} · Day {frame.day.toFixed(1)}<strong>{frame.total.toFixed(3)} <small>relative burden</small></strong></div>
+    <div className="tt-caption">{label} · Day {frame.day.toFixed(1)}<strong>{frame.total>0&&frame.total<0.001?'<0.001':frame.total.toFixed(3)} <small>relative burden</small></strong></div>
     {!frame.total?<div className="tt-center">No remaining modeled burden</div>:!available?
     <div className="tt-center">WebGL 2 unavailable. Explore the population charts below.</div>:
     <ErrorBoundary><Canvas gl={{antialias:false,alpha:true}} camera={{position:[0,0,3.35],fov:40,near:.01,far:200}} dpr={props.budget<=800 ? .7 : props.budget<=1200 ? 1 : [1,1.6]}

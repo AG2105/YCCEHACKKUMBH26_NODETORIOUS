@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { buildIngestionOptions, purityPercentToFraction } from '../features/ingestion/ingestionUtils';
+import {
+  buildAutoAnalysisPayload,
+  buildIngestionOptions,
+  DEFAULT_DRUG_IDS,
+  FULL_ANALYSIS_MODULES,
+  purityPercentToFraction,
+} from '../features/ingestion/ingestionUtils';
 
 describe('purityPercentToFraction', () => {
   it('returns null for blank input', () => {
@@ -37,5 +43,35 @@ describe('buildIngestionOptions', () => {
     expect(opts.metadata.tumourPurity).toBe(0.8);
     expect(opts.metadata.ploidy).toBeUndefined();
     expect(opts.metadata.metadata.clonality.mutationMultiplicities).toEqual({ m1: 2 });
+  });
+});
+
+describe('buildAutoAnalysisPayload', () => {
+  it('supplies explicit run-scoped CN=2 and multiplicity=1 defaults for feasible single-sample MAF profiles', () => {
+    const payload = buildAutoAnalysisPayload({
+      sampleMetadata: [{ sampleId: 'S1', tumourPurity: 0.8, metadata: {} }],
+      copyNumberSegments: [],
+      mutations: [
+        { mutationId: 'm1', sampleId: 'S1', genomeBuild: 'GRCh38', chromosome: '17', position: 100, endPosition: 100, vaf: 0.36, totalCopyNumber: null, filters: ['PASS'] },
+      ],
+    });
+    expect(payload.modules).toEqual(FULL_ANALYSIS_MODULES);
+    expect(payload.parameters.tumorResearch).toEqual({ network: true });
+    expect(payload.parameters.resistanceForecast).toEqual({ drugIds: DEFAULT_DRUG_IDS });
+    expect(payload.parameters.clonalEvolution).toEqual({
+      mutationMultiplicity: 1,
+      mutationInputs: { m1: { totalCopyNumber: 2 } },
+    });
+  });
+
+  it('omits clonal defaults when VAF exceeds feasible CCF at diploid CN=2', () => {
+    const payload = buildAutoAnalysisPayload({
+      sampleMetadata: [{ sampleId: 'S1', tumourPurity: 0.5, metadata: {} }],
+      copyNumberSegments: [],
+      mutations: [
+        { mutationId: 'm1', sampleId: 'S1', genomeBuild: 'GRCh38', chromosome: '17', position: 100, endPosition: 100, vaf: 0.45, totalCopyNumber: null, filters: ['PASS'] },
+      ],
+    });
+    expect(payload.parameters.clonalEvolution).toBeUndefined();
   });
 });
