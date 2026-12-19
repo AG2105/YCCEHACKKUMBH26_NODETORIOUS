@@ -11,7 +11,7 @@ from app.core.exceptions import ResourceUnavailable
 from app.services.pathway_adapter import analyze as pathways
 from app.services.prediction_adapter import run_counterfactual, run_prediction
 from app.services.signature_adapter import analyze as signatures
-from app.services.signature_adapter import capabilities
+from app.services.signature_adapter import benchmark_recovery, capabilities
 from app.services.tumor_research_adapter import anchor_rows, ora_profile
 from app.services.tumor_research_adapter import run as tumor_research
 
@@ -40,6 +40,11 @@ def available():
 @app.post("/api/v1/signatures/analyze")
 def signature_analysis(payload: Annotated[dict, Body()]):
     return signatures(payload)
+
+
+@app.post("/api/v1/signatures/benchmark")
+def signature_benchmark(payload: Annotated[dict | None, Body()] = None):
+    return benchmark_recovery(payload)
 
 
 @app.post("/api/v1/pathways/analyze")

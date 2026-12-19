@@ -1,4 +1,5 @@
 import TumorResearchPanel from './TumorResearchPanel';
+import SignatureRecoveryBenchmark from '../../components/SignatureRecoveryBenchmark';
 import { useEffect, useMemo } from 'react';
 import { useOutletContext, useParams } from 'react-router-dom';
 import { Activity } from 'lucide-react';
@@ -174,6 +175,7 @@ function CanonicalPage() {
   return (
     <ResultStateGate state={state} title="Mutational Signatures">
       {state.data && <SignatureResultView data={state.data} envelope={state.envelope} />}
+      <SignatureRecoveryBenchmark />
     </ResultStateGate>
   );
 }
