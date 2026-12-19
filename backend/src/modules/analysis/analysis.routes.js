@@ -1,3 +1,5 @@
+import { z } from 'zod';
+import { requestJson } from '../../clients/http.js';
 import { literatureRoutes } from '../literature/literature.routes.js';
 import { reportRoutes } from '../reports/report.routes.js';
 import {Router} from 'express';
@@ -15,6 +17,8 @@ export function analysisRoutes(options={}){
  router.get('/analyses/:analysisId/clinical-evidence',endpoint(async req=>{const run=await service.get(req.params.analysisId);const slot=run.slots.find(s=>s.moduleId==='clinicalEvidence');assertInput(slot&&['COMPLETED','FAILED'].includes(slot.status),'Clinical report is still pending',409,'SERVICE_UNAVAILABLE');const sourceId=slot.reusedFrom&&slot.artifactId?(await service.readArtifact(slot.artifactId)).analysisId:req.params.analysisId;return clinicalReportStore(service.models.AnalysisRun.db).read(sourceId);}));
  router.get('/capabilities',endpoint(()=>({schemaVersion:'capabilities-1',researchOnly:true,modules:service.registry.list(),unavailable:{clinicalTrials:'No integrated trial discovery service'},availableWithPrerequisites:{literature:'PubMed on-demand literature search with publication metadata and available abstracts; not curated treatment evidence',prediction:'Conditional METABRIC_173 research classifier in tumorResearch',indelSignatures:'Pinned GRCh37 WGS ID83 fitting in tumorResearch',cohortComparison:'Descriptive comparison of observed gene symbols against imported cBioPortal cohorts; no cancer diagnosis or clinical prediction',similarTumours:'Gene-overlap reference lookup against imported cohorts; not clinically validated'},signatureGate:'SIGNATURE_ML_ENABLED requires verified matching FASTA/index and COSMIC matrix; service readiness is checked at execution'})));
  router.get('/analysis/modules',endpoint(()=>service.registry.list()));
+ const signatureBenchmarkSchema=z.object({seed:z.coerce.number().int().min(0).max(2147483647).default(42),genomeBuild:z.enum(['GRCh38','GRCh37']).default('GRCh38')}).strict();
+ router.post('/signatures/benchmark',endpoint(async req=>{const parsed=signatureBenchmarkSchema.safeParse(req.body??{});assertInput(parsed.success,'Invalid signature benchmark request payload',400,'VALIDATION_ERROR');const baseUrl=process.env.SIGNATURE_ML_SERVICE_URL??'http://localhost:8001';return requestJson(new URL('/api/v1/signatures/benchmark',baseUrl),{provider:'ML',method:'POST',timeoutMs:60000,maxBytes:4194304,headers:{'Content-Type':'application/json','X-Request-ID':req.id},body:JSON.stringify(parsed.data)});}));
  router.get('/analysis/history',endpoint(async req=>{
   const rawLimit=Number(req.query.limit??20),limit=Number.isFinite(rawLimit)?Math.min(Math.max(Math.trunc(rawLimit),1),100):20;
   const cases=await service.persistence.Case.find({ownerId:req.user.userId}).select({caseId:1,externalCaseId:1,cancerType:1,_id:0}).lean();

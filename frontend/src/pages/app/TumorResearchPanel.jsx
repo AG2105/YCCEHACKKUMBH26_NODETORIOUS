@@ -1,4 +1,5 @@
-﻿import { useState } from 'react';
+import { useState } from 'react';
+import SignatureRecoveryBenchmark from '../../components/SignatureRecoveryBenchmark';
 import { useAnalysisModuleResultQuery } from '../../lib/query/hooks';
 import LazyPlotlyChart from '../../components/charts/LazyPlotlyChart';
 import LazyCytoscapeGraph from '../../components/charts/LazyCytoscapeGraph';
@@ -199,6 +200,7 @@ export default function TumorResearchPanel({ analysis, section }) {
     {synthetic && <p>Synthetic fixture</p>}
     <Spectrum title="SBS96" spectrum={stages.sbs96_spectrum} activities={stages.sbs96_activities} />
     <Spectrum title="ID83" spectrum={stages.id83_spectrum} activities={stages.id83_activities} />
+    <SignatureRecoveryBenchmark defaultBuild={runDetails.genomeBuild || 'GRCh38'} />
   </>;
   return <>
     <Prediction prediction={stages.prediction} context={input?.predictionContext} />
