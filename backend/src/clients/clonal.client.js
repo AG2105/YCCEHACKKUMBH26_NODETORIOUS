@@ -1,3 +1,4 @@
+import { mlUrl, mlHeaders } from './ml.transport.js';
 import { MlClient } from './ml.js';
 import { Buffer } from 'node:buffer';
 import { validateContract } from '../contracts/validator.js';
@@ -27,7 +28,7 @@ export function createClonalClient({
 } = {}) {
   const url = new URL(baseUrl);
   if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password
-      || url.search || url.hash || url.pathname !== '/'
+      || url.search || url.hash
       || !Number.isInteger(timeoutMs) || timeoutMs <= 0) {
     throw new Error('Invalid clonal client configuration');
   }
@@ -44,8 +45,8 @@ export function createClonalClient({
       const timer = globalThis.AbortSignal.timeout(timeoutMs);
       const combined = signal ? globalThis.AbortSignal.any([signal, timer]) : timer;
       try {
-        const response = await fetchImpl(new URL(route[0], url), {
-          method: 'POST', headers: {
+        const response = await fetchImpl(mlUrl(baseUrl, route[0]), {
+          method: 'POST', headers: { ...mlHeaders(),
             'Content-Type': 'application/json',
             'X-Request-ID': /^[A-Za-z0-9_-]{1,64}$/.test(requestId ?? '') ? requestId : 'clonal-adapter',
           }, body: JSON.stringify(payload), signal: combined,

@@ -1,3 +1,4 @@
+import { mlUrl, mlHeaders } from '../../clients/ml.transport.js';
 import { Buffer } from 'node:buffer';
 import { createHash, randomUUID } from 'node:crypto';
 import { readInput } from './upload/fileValidator.js';
@@ -35,8 +36,8 @@ async function mafAnchors(rows, build) {
   for(let offset=0;offset<pending.length;offset+=5000) {
     const batch=pending.slice(offset,offset+5000);
     try {
-      const response=await requestJson(new URL('/api/v2/maf/anchor',process.env.SIGNATURE_ML_SERVICE_URL??'http://localhost:8001'),{
-        provider:'ML',method:'POST',timeoutMs:12000,maxBytes:4194304,headers:{'Content-Type':'application/json'},
+      const response=await requestJson(mlUrl(process.env.SIGNATURE_ML_SERVICE_URL??'http://localhost:8001','/api/v2/maf/anchor'),{
+        provider:'ML',method:'POST',timeoutMs:12000,maxBytes:4194304,headers:{...mlHeaders(),'Content-Type':'application/json'},
         body:JSON.stringify({build,rows:batch.map(([,variant])=>variant)}),
       });
       requireValue(Array.isArray(response.rows)&&response.rows.length===batch.length,'Invalid indel normalization response');

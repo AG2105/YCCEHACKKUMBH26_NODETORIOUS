@@ -3,7 +3,18 @@ import { initializeAnalyses } from '../models/analysis.js';
 import { initializePersistence } from '../models/persistence.js';
 import { logger } from './logger.js';
 
+let connectionPromise;
+
 export async function connectDatabase() {
+  if (connectionPromise) return connectionPromise;
+  connectionPromise = openDatabase().catch(error => {
+    connectionPromise = undefined;
+    throw error;
+  });
+  return connectionPromise;
+}
+
+async function openDatabase() {
   const uri = process.env.MONGODB_URI;
 
   if (!uri?.trim()) {
@@ -11,7 +22,7 @@ export async function connectDatabase() {
   }
 
   try {
-    await mongoose.connect(uri, { serverSelectionTimeoutMS: 30000 });
+    await mongoose.connect(uri, { serverSelectionTimeoutMS: 30000, maxPoolSize: 5, minPoolSize: 0 });
     await initializePersistence();
     await initializeAnalyses();
   } catch (error) {
@@ -28,5 +39,6 @@ export async function connectDatabase() {
 }
 
 export async function disconnectDatabase() {
+  connectionPromise = undefined;
   await mongoose.disconnect();
 }

@@ -66,6 +66,11 @@ Open [Swagger](http://localhost:8001/docs), [health](http://localhost:8001/healt
 
 Install `ml/requirements.txt` from the repository root. It combines API, contract validation, CPU science, biological processing, visualization and development dependencies. The root `requirements-ml.txt` and separate requirement groups have been removed.
 
+The root `requirements.txt` is a separate inference-only dependency set for the
+[single-project Vercel deployment](../docs/VERCEL_DEPLOYMENT.md). It excludes
+training, visualization and development tools; local setup still uses this
+directory's requirements.
+
 Use Python 3.11. `pysam` and SigProfiler packages may require Linux or WSL when Windows wheels are unavailable; installation does not download genomic reference resources.
 
 PyTorch and PyTorch Geometric remain optional so the NetworkX baseline can run without them. Their version ranges and separate install commands are recorded as comments in `requirements.txt`. Install PyTorch first using its CPU wheel index, then install PyTorch Geometric.

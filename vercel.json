@@ -1,0 +1,35 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "npm ci --prefix backend && npm ci --prefix frontend",
+  "buildCommand": "npm run build",
+  "outputDirectory": "frontend/dist",
+  "functions": {
+    "api/index.js": {
+      "maxDuration": 300,
+      "includeFiles": "{contracts,reference}/**"
+    },
+    "api/analysis-queue.js": {
+      "maxDuration": 300,
+      "includeFiles": "{contracts,reference}/**",
+      "experimentalTriggers": [
+        { "type": "queue/v2beta", "topic": "helixa-analysis", "retryAfterSeconds": 10 }
+      ]
+    },
+    "api/scientific.py": {
+      "maxDuration": 240,
+      "excludeFiles": "{frontend/**,backend/**,node_modules/**,.git/**,ml/.venv*/**,ml/tests/**,ml/demo/**,ml/evaluation/**,ml/**/tests/**,ml/**/__pycache__/**}"
+    },
+    "api/clonal.py": {
+      "maxDuration": 240,
+      "excludeFiles": "{frontend/**,backend/**,node_modules/**,.git/**,ml/.venv*/**,ml/tests/**,ml/demo/**,ml/evaluation/**,ml/**/tests/**,ml/**/__pycache__/**,ml/data/reference/genome/**}"
+    }
+  },
+  "rewrites": [
+    { "source": "/internal/scientific/:path*", "destination": "/api/scientific" },
+    { "source": "/internal/clonal/:path*", "destination": "/api/clonal" },
+    { "source": "/api/v1/:path*", "destination": "/api/index" },
+    { "source": "/api/health", "destination": "/api/index" },
+    { "source": "/((?!api(?:/|$)|internal(?:/|$)|assets(?:/|$)).*)", "destination": "/index.html" }
+  ]
+}

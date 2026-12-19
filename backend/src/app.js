@@ -24,6 +24,8 @@ import { createEvidenceRouter } from './modules/evidence/evidence.routes.js';
 import { requestContext } from './middleware/requestContext.js';
 import { sendSuccess } from './utils/responses.js';
 import { createProductionRegistry } from './modules/analysis/productionRegistry.js';
+import { blobUploadRoutes } from './modules/ingestion/upload/blob.js';
+import { createClonalClient } from './clients/clonal.client.js';
 
 export function createApp({ auth = {}, databaseState = () => mongoose.connection.readyState, evidenceService, clinicalPipeline, annotations = {}, ingestion = {}, persistence = {}, analysis = {}, researchData = {} } = {}) {
   const app = express();
@@ -33,6 +35,18 @@ export function createApp({ auth = {}, databaseState = () => mongoose.connection
   app.use(cors({ exposedHeaders: ['X-Request-ID'] }));
   app.use(express.json({ limit: '1mb' }));
   app.use(express.urlencoded({ extended: false, limit: '1mb' }));
+  if (process.env.VERCEL === '1') {
+    app.use((_req, res, next) => {
+      res.json = function (body) {
+        this.setHeader('Content-Type', 'application/json; charset=utf-8');
+        this.removeHeader('Content-Length');
+        this.write(JSON.stringify(body));
+        this.end();
+        return this;
+      };
+      next();
+    });
+  }
 
   function health(req, res) {
     const state = databaseState();
@@ -53,6 +67,11 @@ export function createApp({ auth = {}, databaseState = () => mongoose.connection
   app.get('/api/v1/health', health);
   app.use('/api/v1/auth', createAuthRouter(auth));
   app.use('/api/v1', requireAuth({ secret: auth.jwtSecret }));
+  app.use('/api/v1/uploads', blobUploadRoutes());
+  app.post('/api/v1/simulation/run', async (req, res) => {
+    const result = await createClonalClient().call('simulation', req.body, { requestId: req.id });
+    sendSuccess(req, res, result);
+  });
   app.use('/api/v1', resourceAccess(persistence.models ?? persistenceModels(), analysis.models));
   app.use('/api/v1/drugs', createDrugsRouter(researchData));
   app.use('/api/v1/cohorts', createCohortsRouter(researchData));

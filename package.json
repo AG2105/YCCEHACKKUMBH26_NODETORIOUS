@@ -1,0 +1,11 @@
+{
+  "name": "helixa",
+  "private": true,
+  "type": "module",
+  "engines": { "node": "22.x" },
+  "scripts": {
+    "build": "python3 scripts/prepare_vercel_resources.py && npm --prefix frontend run build",
+    "test:deployment": "node --test tests/deployment.test.js",
+    "dev": "bash start.sh"
+  }
+}

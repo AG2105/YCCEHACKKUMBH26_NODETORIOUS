@@ -144,7 +144,7 @@ export function useAnalysisEvents(analysisId, status) {
           parser.feed(decoder.decode(value, { stream: true }));
         }
 
-        if (!cancelled && sseStateRef.current.needsResync) {
+        if (!cancelled) {
           sseStateRef.current.needsResync = false;
           retryTimer = setTimeout(connect, 500);
         }

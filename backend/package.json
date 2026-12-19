@@ -31,6 +31,8 @@
   },
   "dependencies": {
     "@gmod/vcf": "^7.4.1",
+    "@vercel/blob": "^3.0.0",
+    "@vercel/queue": "^0.12.1",
     "ajv": "^8.20.0",
     "ajv-formats": "^3.0.1",
     "cors": "^2.8.6",

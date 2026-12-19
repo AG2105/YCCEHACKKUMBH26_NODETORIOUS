@@ -1,3 +1,4 @@
+import { ingestionBody } from '../uploads';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '../api';
 import {
@@ -413,22 +414,12 @@ export function useArchiveCaseMutation(caseId) {
   });
 }
 
-function buildIngestionForm({ file, copyNumberFile, options }) {
-  const form = new FormData();
-  form.append('file', file);
-  if (copyNumberFile) form.append('copyNumber', copyNumberFile);
-  if (options && Object.keys(options).length > 0) {
-    form.append('options', JSON.stringify(options));
-  }
-  return form;
-}
-
 export function useInspectFileMutation() {
   return useMutation({
-    mutationFn: ({ file, options, signal }) =>
+    mutationFn: async ({ file, options, signal }) =>
       api('/ingestion/inspect', {
         method: 'POST',
-        body: buildIngestionForm({ file, options }),
+        body: await ingestionBody({ file, options, signal }),
         signal,
         schema: IngestionInspectSchema,
       }),
@@ -437,10 +428,10 @@ export function useInspectFileMutation() {
 
 export function useNormalizeFileMutation() {
   return useMutation({
-    mutationFn: ({ file, copyNumberFile, options, signal }) =>
+    mutationFn: async ({ file, copyNumberFile, options, signal }) =>
       api('/ingestion/normalize', {
         method: 'POST',
-        body: buildIngestionForm({ file, copyNumberFile, options }),
+        body: await ingestionBody({ file, copyNumberFile, options, signal }),
         signal,
         schema: IngestionNormalizeSchema,
       }),
@@ -451,7 +442,7 @@ export function useUploadProfileMutation(caseId) {
   const qc = useQueryClient();
   const scope = useUserScope();
   return useMutation({
-    mutationFn: ({ file, copyNumberFile, options, genomeBuild, selectedSample }) => {
+    mutationFn: async ({ file, copyNumberFile, options, genomeBuild, selectedSample }) => {
       const resolvedOptions =
         options ||
         (genomeBuild || selectedSample
@@ -459,7 +450,7 @@ export function useUploadProfileMutation(caseId) {
           : {});
       return api(`/cases/${caseId}/profiles`, {
         method: 'POST',
-        body: buildIngestionForm({ file, copyNumberFile, options: resolvedOptions }),
+        body: await ingestionBody({ file, copyNumberFile, options: resolvedOptions }),
         schema: ProfileUploadResponseSchema,
       });
     },

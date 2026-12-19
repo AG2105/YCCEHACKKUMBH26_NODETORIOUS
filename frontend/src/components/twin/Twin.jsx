@@ -1,3 +1,4 @@
+import {api} from '../../lib/api'
 import {useCallback,useEffect,useMemo,useRef,useState,lazy,Suspense} from 'react'
 import {useOutletContext,useParams} from 'react-router-dom'
 import {useQueryClient} from '@tanstack/react-query'
@@ -98,10 +99,7 @@ function Dashboard({data,demo,analysisId,status}){
           resistanceResult:{schemaVersion:'1.0.0',analysisId:'synthetic',relationships:[],
             modelVersion:'synthetic',assumptions:['SYNTHETIC'],warnings:[]},...params,researchOnly:true}
         void exclusivePopulationFractions
-        const response=await fetch('/twin-engine/simulation/run',{method:'POST',headers:{'Content-Type':'application/json'},
-          body:JSON.stringify(payload),signal:active.signal})
-        if(!response.ok)throw Error('Synthetic engine unavailable or rejected the request. Start the clonal service on port 8002.')
-        return response.json()
+        return api('/simulation/run',{method:'POST',body:payload,signal:active.signal})
       }
       const result=await execute(config)
       const control=await execute({...config,hypotheticalTherapySchedule:[],

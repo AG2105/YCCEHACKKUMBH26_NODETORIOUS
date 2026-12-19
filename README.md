@@ -45,6 +45,11 @@ Scientific inference uses computational modules. An assistant response is not a 
 
 ## Local setup
 
+For one Vercel project containing the frontend, API, queued worker and Python ML
+inference, see [single-project Vercel deployment](docs/VERCEL_DEPLOYMENT.md).
+Deploy from the repository root; MongoDB Atlas and private Blob storage provide
+persistence. Scientific reference resources must be configured separately.
+
 Use Node.js compatible with `backend/package.json` (22.13+, 24 or 26+) and Python 3.11. MongoDB must be installed or available through a reachable MongoDB URI. Bash is required for `start.sh`; on Windows use Git Bash.
 
 From the repository root:
@@ -58,7 +63,7 @@ ml/.venv/bin/python -m pip install -r ml/requirements.txt
 
 On Windows, create the environment with `py -3.11 -m venv ml/.venv`, then use `ml/.venv/Scripts/python.exe` in place of `ml/.venv/bin/python`. Biological packages such as pysam and SigProfiler may require Linux or WSL if Windows wheels are unavailable.
 
-All Python dependency declarations are in [ml/requirements.txt](ml/requirements.txt). Core versions retain the recorded integration pins. PyTorch and PyTorch Geometric are optional; their separate install commands are documented in the same file. No model weights, genome downloads or database provisioning are performed by the launcher.
+Local Python dependencies are in [ml/requirements.txt](ml/requirements.txt); the root [requirements.txt](requirements.txt) contains the smaller Vercel inference runtime. Core versions retain the recorded integration pins. PyTorch and PyTorch Geometric are optional; their separate install commands are documented in the local requirements. No model weights, genome downloads or database provisioning are performed by the launcher.
 
 Create `backend/.env` from [backend/.env.example](backend/.env.example) if it does not already exist. Set `MONGODB_URI` and an unpredictable `JWT_SECRET` of at least 32 characters. Keep secrets in the ignored environment file. For custom ML settings, copy [ml/.env.example](ml/.env.example) to `ml/.env` if needed. Google sign-in requires matching frontend and backend client settings; email/password authentication is also available.
 
